@@ -1,9 +1,5 @@
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-export const example = sqliteTable("example", {
-  id: text().primaryKey(),
-});
-
 export const recordStatuses = ["prospect", "contact", "negotiation", "won"] as const;
 
 export const records = sqliteTable("records", {

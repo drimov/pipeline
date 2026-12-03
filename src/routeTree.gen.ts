@@ -10,17 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
-import { Route as ExampleRouteImport } from './routes/example'
 import { Route as kanbanIndexRouteImport } from './routes/(kanban)/index'
 
 const DesignSystemRoute = DesignSystemRouteImport.update({
   id: '/design-system',
   path: '/design-system',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExampleRoute = ExampleRouteImport.update({
-  id: '/example',
-  path: '/example',
   getParentRoute: () => rootRouteImport,
 } as any)
 const kanbanIndexRoute = kanbanIndexRouteImport.update({
@@ -31,31 +25,27 @@ const kanbanIndexRoute = kanbanIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/design-system': typeof DesignSystemRoute
-  '/example': typeof ExampleRoute
   '/': typeof kanbanIndexRoute
 }
 export interface FileRoutesByTo {
   '/design-system': typeof DesignSystemRoute
-  '/example': typeof ExampleRoute
   '/': typeof kanbanIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/design-system': typeof DesignSystemRoute
-  '/example': typeof ExampleRoute
   '/(kanban)/': typeof kanbanIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/design-system' | '/example' | '/'
+  fullPaths: '/design-system' | '/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/design-system' | '/example' | '/'
-  id: '__root__' | '/design-system' | '/example' | '/(kanban)/'
+  to: '/design-system' | '/'
+  id: '__root__' | '/design-system' | '/(kanban)/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   DesignSystemRoute: typeof DesignSystemRoute
-  ExampleRoute: typeof ExampleRoute
   kanbanIndexRoute: typeof kanbanIndexRoute
 }
 
@@ -66,13 +56,6 @@ declare module '@tanstack/react-router' {
       path: '/design-system'
       fullPath: '/design-system'
       preLoaderRoute: typeof DesignSystemRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/example': {
-      id: '/example'
-      path: '/example'
-      fullPath: '/example'
-      preLoaderRoute: typeof ExampleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(kanban)/': {
@@ -87,7 +70,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   DesignSystemRoute: DesignSystemRoute,
-  ExampleRoute: ExampleRoute,
   kanbanIndexRoute: kanbanIndexRoute,
 }
 export const routeTree = rootRouteImport
