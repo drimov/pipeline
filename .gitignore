@@ -13,3 +13,9 @@ __unconfig*
 todos.json
 .env.*
 !.env.example
+
+# SQLite
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
