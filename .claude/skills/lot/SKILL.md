@@ -1,0 +1,54 @@
+---
+name: lot
+description: Process a lot from lots.md following the project process: approved plan, TDD, evidence, then a PR proposal. Use when the user types "/lot N" or asks to work on a lot.
+---
+
+# lot · how we build a lot
+
+This skill defines the project process. It applies to every lot without being restated.
+Argument: the lot number ($ARGUMENTS).
+
+## 1. Prepare
+
+- Work on the `dev` branch, up to date with main: `git checkout dev && git pull origin main`, then `vp install`.
+- Read lot $ARGUMENTS in lots.md, then INTENT.md and the rules in .claude/rules/.
+
+## 2. Plan, then wait for my approval
+
+- Tasks, layer by layer: presentation, service, data.
+- For each acceptance criterion: the test(s) that prove it, and the layer tested (unit/jsdom or e2e).
+- If a criterion is unclear or impossible to test, flag it.
+- STOP: wait for my approval of the plan and criteria before writing code.
+- Once approved, save the plan as `doc/plans/plan-lot-$ARGUMENTS.md`.
+
+## 3. Execute with TDD
+
+- Write the tests first. They cover the three layers (service, presentation, data), plus `e2e/` for the browser → server function → browser path.
+- Run `vp test` and `vp run test:e2e`: they fail. Keep this red output.
+- Write the code, layer by layer, until `vp test` and `vp run test:e2e` pass.
+- A single commit for the lot: `feat(lot-$ARGUMENTS): <lot title>`.
+
+## 4. Verify
+
+- `vp check` passes (format, lint, types).
+- `vp test` and `vp run test:e2e` pass in full.
+- Every criterion has its test.
+- The red output was seen before the code.
+- The rules in .claude/rules/ are followed.
+
+## 5. Open the PR
+
+- Once everything is green, open the PR from dev to main (`gh pr create`) and give me the link.
+- In the body: the checked criteria, the test for each criterion, the red then green output of `vp test` and `vp run test:e2e`.
+
+## Commit naming
+
+- `feat(lot-N): <lot title>`: a lot.
+- `fix(lot-N): <what is fixed>`: a fix.
+- `chore: <what>`: setup, tooling.
+- `docs: <what>`: documentation.
+
+## Rules
+
+- Stay within the lot. An out-of-scope idea: flag it, don't code it.
+- Never merge: merging is mine.
