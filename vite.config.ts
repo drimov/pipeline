@@ -71,6 +71,8 @@ const config = defineConfig({
           ],
         },
       },
+      // Server functions are where the current date is created and injected into services.
+      { files: ["src/services/*-server.ts"], rules: { "no-restricted-globals": "off" } },
       {
         files: ["src/data/**"],
         rules: {
@@ -89,6 +91,19 @@ const config = defineConfig({
         rules: { "no-restricted-globals": "off", "typescript/no-non-null-assertion": "off" },
       },
       { files: ["src/data/__tests__/**"], rules: { "no-restricted-imports": "off" } },
+      {
+        files: ["src/routes/__tests__/**", "src/components/**/__tests__/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                { group: ["node:sqlite", "@/data/db", "@/data/*-repository"], message: LAYERS },
+              ],
+            },
+          ],
+        },
+      },
     ],
     options: { typeAware: true, typeCheck: true },
   },
@@ -98,6 +113,17 @@ const config = defineConfig({
       include: ["src/services/**/*-service.ts"],
       thresholds: { 100: true },
     },
+    projects: [
+      { test: { name: "node", include: ["src/**/__tests__/**/*.test.ts"], environment: "node" } },
+      {
+        test: {
+          name: "dom",
+          include: ["src/**/__tests__/**/*.test.tsx"],
+          environment: "jsdom",
+          setupFiles: ["src/test-setup.ts"],
+        },
+      },
+    ],
   },
   resolve: { tsconfigPaths: true },
   plugins: lazyPlugins(() => [

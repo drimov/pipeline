@@ -1,14 +1,26 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 
-import { Button } from "@/components/ui/button";
+import { KanbanBoard } from "@/components/kanban-board";
+import { RecordForm } from "@/components/record-form";
+import { createRecord, getBoard } from "@/services/record-server";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+  loader: () => getBoard(),
+  component: KanbanPage,
+});
 
-function Home() {
+function KanbanPage() {
+  const board = Route.useLoaderData();
+  const router = useRouter();
+
   return (
-    <main className="flex flex-col items-start gap-4 p-8">
+    <main className="flex flex-col gap-8 p-8">
       <h1 className="text-4xl">Pipeline</h1>
-      <Button>Commencer</Button>
+      <RecordForm
+        onSubmit={(data) => createRecord({ data })}
+        onCreated={() => router.invalidate()}
+      />
+      <KanbanBoard board={board} />
     </main>
   );
 }

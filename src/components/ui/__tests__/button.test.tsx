@@ -1,38 +1,39 @@
-import { renderToString } from "react-dom/server";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { Button } from "@/components/ui/button";
 
 describe("Button (shadcn)", () => {
   it("applique les classes du variant par défaut", () => {
-    const html = renderToString(<Button>Valider</Button>);
+    render(<Button>Valider</Button>);
 
-    expect(html).toContain('data-slot="button"');
-    expect(html).toContain("bg-primary");
-    expect(html).toContain("Valider");
+    const button = screen.getByRole("button", { name: "Valider" });
+    expect(button.dataset.slot).toBe("button");
+    expect(button.className).toContain("bg-primary");
   });
 
   it("fusionne les classes passées en prop", () => {
-    const html = renderToString(
+    render(
       <Button variant="outline" className="px-10">
         Annuler
       </Button>,
     );
 
-    expect(html).toContain("border");
-    expect(html).toContain("px-10");
+    const { classList } = screen.getByRole("button", { name: "Annuler" });
+    expect(classList.contains("border")).toBe(true);
+    expect(classList.contains("px-10")).toBe(true);
     // tailwind-merge (via cn) retire le padding par défaut écrasé
-    expect(html).not.toContain("px-4");
+    expect(classList.contains("px-4")).toBe(false);
   });
 
   it("rend l'enfant avec asChild", () => {
-    const html = renderToString(
+    render(
       <Button asChild>
         <a href="/records">Fiches</a>
       </Button>,
     );
 
-    expect(html).toMatch(/^<a [^>]*href="\/records"/);
-    expect(html).not.toContain("<button");
+    expect(screen.getByRole("link", { name: "Fiches" }).getAttribute("href")).toBe("/records");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

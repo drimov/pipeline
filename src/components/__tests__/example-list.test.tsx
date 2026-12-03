@@ -1,17 +1,18 @@
-import { renderToString } from "react-dom/server";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
 import { ExampleList } from "@/components/example-list";
 
 describe("ExampleList", () => {
   it("affiche les identifiants", () => {
-    const html = renderToString(<ExampleList items={[{ id: "a" }, { id: "b" }]} />);
+    render(<ExampleList items={[{ id: "a" }, { id: "b" }]} />);
 
-    expect(html).toContain("<li>a</li>");
-    expect(html).toContain("<li>b</li>");
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["a", "b"]);
   });
 
   it("affiche un message quand la liste est vide", () => {
-    expect(renderToString(<ExampleList items={[]} />)).toContain("Aucun élément");
+    render(<ExampleList items={[]} />);
+
+    expect(screen.getByText("Aucun élément")).toBeTruthy();
   });
 });
