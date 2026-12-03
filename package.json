@@ -6,7 +6,8 @@
     "dev": "vp dev --port 3000",
     "generate-routes": "vp build",
     "build": "vp build",
-    "preview": "vp preview"
+    "preview": "vp preview",
+    "test": "vp test"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
