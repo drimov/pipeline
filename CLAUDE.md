@@ -14,7 +14,7 @@ Domain code doesn't exist yet.
 - SQLite via Node's built-in `node:sqlite` (`src/data/db.ts`, file `pipeline.db`, gitignored). Server-only: the presentation layer reaches it through `createServerFn` in `src/services/*-server.ts`.
 - TanStack Start (SSR), file-based routing. `src/routeTree.gen.ts` is generated (by `vp dev`/`vp build`): never edit it.
 - shadcn/ui: `pnpm dlx shadcn@latest add <name>` (`shadcn init` is interactive and unnecessary). `cn` comes from the `cn` package, not clsx + tailwind-merge.
-- Tests in `src/tests/` (mirroring the layers). Import from `vite-plus`/`vite-plus/test`, never `vite`/`vitest` (lint error). Route components are lazy: render `Route.options.component` with `react-dom/static` `prerender`.
+- Tests live next to the code they cover, in a `__tests__` folder (`src/routes/__tests__` is excluded from routing by `routeFileIgnorePattern` in `vite.config.ts`). Import from `vite-plus`/`vite-plus/test`, never `vite`/`vitest` (lint error). Route components are lazy: render `Route.options.component` with `react-dom/static` `prerender`.
 - `vite` is overridden to `@voidzero-dev/vite-plus-core` in both `pnpm-workspace.yaml` (catalog) and `package.json` (`pnpm.overrides`): bump them together.
 
 ## Conventions
