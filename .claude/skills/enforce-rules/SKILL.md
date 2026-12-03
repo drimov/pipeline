@@ -15,7 +15,7 @@ Argument: a rule file ($ARGUMENTS); none means every file in `.claude/rules/`.
 ## 2. Find a standard rule
 
 - `vp lint --rules -f json` lists the rules of the installed Oxlint (plain `--rules` prints nothing under Vite+): pick from it only.
-- Common matches: `no-restricted-imports` (paths with `importNames`, patterns), `no-restricted-globals`, `unicorn/filename-case`, `react/forbid-dom-props`.
+- Common matches: `no-restricted-imports` (paths with `importNames`, patterns), `no-restricted-globals`, `unicorn/filename-case`, `react/forbid-dom-props`, `react/forbid-elements` (plain list of element names: no shared message, a comment above says why).
 - No standard rule fits: ask the user. Never write a JS plugin or a custom rule on your own.
 
 ## 3. Configure
@@ -32,5 +32,6 @@ Argument: a rule file ($ARGUMENTS); none means every file in `.claude/rules/`.
 
 ## 5. Update the rule
 
-- "How to check": what `vp lint` enforces (rule names), then what stays in review.
+- Keep the rule's bullets: they are read before writing code, so it is right the first time.
+- "How to check": `vp check` (lint included), then only what stays in review. No list of lint rule names: `vite.config.ts` is the source.
 - `vp check` and `vp test` pass.

@@ -12,4 +12,4 @@ paths:
 
 ## How to check
 
-`vp check` and `vp test --coverage` (100% on `*.service.ts`). `vp lint` enforces: no `Date` global outside `*.functions.ts` (`no-restricted-globals`), no import from `@/data/db`, components or routes (`no-restricted-imports`). In review: test written before the code.
+`vp check` and `vp test --coverage` (100% on `*.service.ts`). In review: test written before the code.

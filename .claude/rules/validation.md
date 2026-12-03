@@ -8,8 +8,9 @@ paths:
 # Validation
 
 - Effect Schema only, on the client (forms) and on the server (server function inputs).
+- Forms validate on the client before sending, then the server validates again: both use the same schema.
 - Schemas live in `src/services/<name>.validator.ts`, which also exports their Standard Schema for `.validator()`.
 
 ## How to check
 
-`vp lint` forbids importing `Schema` outside `*.validator.ts`. In review: no validation without Effect Schema.
+`vp check`. In review: no validation without Effect Schema, forms validate before sending.

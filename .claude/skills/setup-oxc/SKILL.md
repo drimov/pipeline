@@ -16,7 +16,9 @@ Everything inline, no constants: long but explicit.
 
 ## 2. Formatter: `fmt` block
 
-- Oxfmt defaults (Prettier-compatible): add no style option (`singleQuote`, `semi`, `printWidth`…) unless the user asks.
+- `printWidth: 80` (Oxfmt defaults to 100), `semi: false`, `trailingComma: "none"`.
+- `sortImports: true`; `sortTailwindcss: { stylesheet: "./src/styles.css", functions: ["cn", "cva"] }` (Tailwind v4 stylesheet, class helpers).
+- Other options keep the Oxfmt defaults (Prettier-compatible) unless the user asks.
 - `ignorePatterns`: generated files (`src/routeTree.gen.ts`, `drizzle/**`) and files that must stay byte for byte (a comment says why).
 - `.vscode/settings.json`: `"oxc.fmt.disableNestedConfig": true`, so the editor follows the root config.
 - `vp fmt` once, then `vp fmt --check` passes.

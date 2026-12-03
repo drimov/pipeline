@@ -14,4 +14,4 @@ paths:
 
 ## How to check
 
-`vp check` and `vp test`. `vp lint` enforces: no import from services, components or routes (`no-restricted-imports`). In review: a transaction around every multi-query write, no migration edited.
+`vp check` and `vp test`. In review: a transaction around every multi-query write, no migration edited.
