@@ -104,6 +104,11 @@ const config = defineConfig({
           ],
         },
       },
+      // The Base UI Label is a bare <label> receiving htmlFor through props; call sites are checked via labelComponents.
+      {
+        files: ["src/components/ui/label.tsx"],
+        rules: { "jsx-a11y/label-has-associated-control": "off" },
+      },
     ],
     options: { typeAware: true, typeCheck: true },
   },

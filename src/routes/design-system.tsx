@@ -38,6 +38,12 @@ const statuses = [
   { variant: "refused", label: "Refusé" },
 ] as const;
 
+const statusItems = Object.fromEntries(
+  statuses.filter((s) => s.variant !== "refused").map((s) => [s.variant, s.label]),
+);
+
+const sortItems = { newest: "Plus récents d'abord", oldest: "Plus anciens d'abord" };
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-4 border-t border-foreground pt-4">
@@ -130,7 +136,7 @@ function DesignSystem() {
           </Label>
           <div className="flex flex-col gap-1.5 text-sm font-medium">
             <span id="status-label">Statut</span>
-            <Select defaultValue="negotiation">
+            <Select items={statusItems} defaultValue="negotiation">
               <SelectTrigger aria-labelledby="status-label" className="w-full">
                 <SelectValue />
               </SelectTrigger>
@@ -147,7 +153,7 @@ function DesignSystem() {
           </div>
           <div className="flex flex-col gap-1.5 text-sm font-medium">
             <span id="sort-label">Tri (avec placeholder)</span>
-            <Select>
+            <Select items={sortItems}>
               <SelectTrigger aria-labelledby="sort-label" className="w-full">
                 <SelectValue placeholder="Choisir un ordre" />
               </SelectTrigger>

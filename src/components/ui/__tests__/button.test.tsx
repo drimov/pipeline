@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 describe("Button (shadcn)", () => {
   it("applique les classes du variant par défaut", () => {
@@ -26,14 +26,16 @@ describe("Button (shadcn)", () => {
     expect(classList.contains("px-4")).toBe(false);
   });
 
-  it("rend l'enfant avec asChild", () => {
+  it("donne l'apparence d'un bouton à un lien via buttonVariants", () => {
     render(
-      <Button asChild>
-        <a href="/records">Fiches</a>
-      </Button>,
+      <a href="/records" className={buttonVariants({ variant: "outline" })}>
+        Fiches
+      </a>,
     );
 
-    expect(screen.getByRole("link", { name: "Fiches" }).getAttribute("href")).toBe("/records");
+    const link = screen.getByRole("link", { name: "Fiches" });
+    expect(link.getAttribute("href")).toBe("/records");
+    expect(link.classList.contains("rounded-full")).toBe(true);
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
