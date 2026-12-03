@@ -1,0 +1,30 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "id": "93d189f7-41ee-450e-8f87-89ad50d44b03",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "ddl": [
+    {
+      "name": "example",
+      "entityType": "tables"
+    },
+    {
+      "table": "example",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "example",
+      "name": "example_pk",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ],
+  "renames": []
+}
