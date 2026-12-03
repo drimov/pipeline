@@ -48,6 +48,63 @@ describe("RecordInput", () => {
     expect(paths).toEqual([["email"], ["phone"]]);
   });
 
+  it.each(["firstName", "lastName"])("rejette un %s de moins de 3 caractères", (field) => {
+    for (const value of ["A", "Lu", " Lu "]) {
+      expect(validate({ ...complete, [field]: value }).issues).toEqual([
+        { path: [field], message: "3 caractères minimum" },
+      ]);
+    }
+  });
+
+  it("accepte un prénom et un nom de 3 caractères", () => {
+    expect(validate({ ...complete, firstName: "Léa", lastName: "Roy" }).issues).toBeUndefined();
+  });
+
+  it.each([
+    "ana",
+    "ana@",
+    "ana@exemple",
+    "@exemple.fr",
+    "ana durand@exemple.fr",
+    "ana@exemple..fr",
+    "ana@-exemple.fr",
+    "ana@exemple.fr.",
+    "ana@exem_ple.fr",
+  ])("rejette l'email mal formé « %s »", (email) => {
+    expect(validate({ ...complete, email }).issues).toEqual([
+      { path: ["email"], message: "Adresse email invalide" },
+    ]);
+  });
+
+  it.each(["ana.durand+crm@atelier-durand.fr", "ANA@EXEMPLE.COM", "o'neil@mail.exemple.co.uk"])(
+    "accepte l'email « %s »",
+    (email) => {
+      expect(validate({ ...complete, email }).issues).toBeUndefined();
+    },
+  );
+
+  it.each([
+    "06 12 34 56 78",
+    "0612345678",
+    "+33 6 12 34 56 78",
+    "06.12.34.56.78",
+    "06-12-34-56-78",
+  ])("accepte le téléphone « %s »", (phone) => {
+    expect(validate({ ...complete, phone }).issues).toBeUndefined();
+  });
+
+  it.each([
+    ["avec des lettres", "06 12 ab 56 78"],
+    ["avec des parenthèses", "+33 (6) 12 34 56"],
+    ["avec un + ailleurs qu'en tête", "33+612345678"],
+    ["trop court", "12345"],
+    ["trop long", "+33 6 12 34 56 78 90 12"],
+  ])("rejette un téléphone %s", (_, phone) => {
+    expect(validate({ ...complete, phone }).issues).toEqual([
+      { path: ["phone"], message: "Numéro de téléphone invalide" },
+    ]);
+  });
+
   it("accepte une fiche sans entreprise", () => {
     const { company: _, ...withoutCompany } = complete;
 

@@ -93,7 +93,7 @@ const config = defineConfig({
       },
       { files: ["src/data/__tests__/**"], rules: { "no-restricted-imports": "off" } },
       {
-        files: ["src/routes/__tests__/**", "src/components/**/__tests__/**"],
+        files: ["src/routes/**/__tests__/**", "src/components/**/__tests__/**"],
         rules: {
           "no-restricted-imports": [
             "error",

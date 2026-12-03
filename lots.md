@@ -6,17 +6,26 @@ Ordre : 1 → 2 → 3 → 4 → 5 (fiches), puis 6 → 7 → 8 (tâches), 9 apr�
 
 L'utilisateur ouvre le kanban, remplit le formulaire (prénom, nom, email, téléphone, entreprise facultative) et valide. La fiche apparaît dans la colonne « Prospect ».
 
+Règles de saisie (espaces en début et fin ignorés) :
+
+- Prénom, nom : obligatoires, 3 caractères minimum.
+- Email : obligatoire, adresse bien formée.
+- Téléphone : obligatoire, 6 à 20 caractères : chiffres, espaces, points, tirets, avec un + facultatif en tête.
+- Entreprise : facultative.
+
 - [ ] Étant donné un kanban vide, quand j'ajoute une fiche complète, alors elle apparaît dans la colonne « Prospect ».
 - [ ] Étant donné le formulaire sans email (ou prénom, nom, téléphone), quand je valide, alors la fiche n'est pas créée et le champ manquant est signalé.
+- [ ] Étant donné un prénom ou un nom de moins de 3 caractères, un email mal formé ou un téléphone avec des lettres, quand je valide, alors la fiche n'est pas créée et le champ est signalé.
 - [ ] Étant donné le formulaire sans entreprise, quand je valide, alors la fiche est créée.
 - [ ] Étant donné une fiche ajoutée, quand je recharge la page, alors elle est toujours dans « Prospect ».
 
 ## Lot 2 · Déplacer une fiche entre les statuts
 
-Sur le kanban (quatre colonnes), l'utilisateur change le statut d'une carte. Il peut inverser l'ordre des cartes, triées par défaut de la plus récente à la plus ancienne.
+Sur le kanban (quatre colonnes), l'utilisateur change le statut d'une carte en la glissant-déposant dans une autre colonne, à la souris ou au clavier. Il peut inverser l'ordre des cartes, triées par défaut de la plus récente à la plus ancienne.
 
-- [ ] Étant donné une fiche en « Prospect », quand je la passe en « Négociation », alors elle apparaît dans « Négociation » et plus dans « Prospect ».
-- [ ] Étant donné une fiche en « Gagné », quand je la repasse en « Prospect », alors elle apparaît dans « Prospect » (déplacement libre).
+- [ ] Étant donné une fiche en « Prospect », quand je la glisse dans « Négociation », alors elle apparaît dans « Négociation » et plus dans « Prospect ».
+- [ ] Étant donné une fiche en « Gagné », quand je la glisse dans « Prospect », alors elle apparaît dans « Prospect » (déplacement libre).
+- [ ] Étant donné une fiche sélectionnée au clavier, quand je la déplace vers une autre colonne et confirme, alors elle apparaît dans cette colonne.
 - [ ] Étant donné deux fiches dans une colonne, quand j'ouvre le kanban, alors la plus récente est en premier ; quand j'active le filtre, alors l'ordre s'inverse.
 - [ ] Étant donné un statut changé, quand je recharge la page, alors la fiche est toujours dans la nouvelle colonne.
 

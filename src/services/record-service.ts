@@ -4,13 +4,35 @@ import type { CrmRecord, RecordRepository, RecordStatus } from "@/data/record-re
 
 export type { CrmRecord, RecordStatus };
 
-const Required = Schema.Trim.check(Schema.isNonEmpty({ message: "Champ obligatoire" }));
+const isFilled = Schema.isNonEmpty({ message: "Champ obligatoire" }).abort();
+
+const Name = Schema.Trim.check(
+  isFilled,
+  Schema.isMinLength(3, { message: "3 caractères minimum" }),
+);
+
+// The WHATWG HTML rule browsers apply to type="email", requiring at least one dot in the domain.
+const emailPattern =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+
+const Email = Schema.Trim.check(
+  isFilled,
+  Schema.isPattern(emailPattern, { message: "Adresse email invalide" }),
+);
+
+const invalidPhone = { message: "Numéro de téléphone invalide" };
+
+const Phone = Schema.Trim.check(
+  isFilled,
+  Schema.isPattern(/^\+?[\d .-]+$/, invalidPhone).abort(),
+  Schema.isBetweenLength(6, 20, invalidPhone),
+);
 
 export const RecordInput = Schema.Struct({
-  firstName: Required,
-  lastName: Required,
-  email: Required,
-  phone: Required,
+  firstName: Name,
+  lastName: Name,
+  email: Email,
+  phone: Phone,
   company: Schema.optional(Schema.Trim),
 });
 

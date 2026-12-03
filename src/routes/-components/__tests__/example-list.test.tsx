@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { ExampleList } from "@/components/example-list";
+import { ExampleList } from "@/routes/-components/example-list";
 
 describe("ExampleList", () => {
   it("affiche les identifiants", () => {

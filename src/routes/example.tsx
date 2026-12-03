@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ExampleList } from "@/components/example-list";
+import { ExampleList } from "@/routes/-components/example-list";
 import { listExamples } from "@/services/example-server";
 
 export const Route = createFileRoute("/example")({
