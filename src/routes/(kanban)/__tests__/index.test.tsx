@@ -10,11 +10,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createInMemoryRecordRepository } from "@/data/record-repository-fake";
 import { Route } from "@/routes/(kanban)/index";
-import { createRecordService } from "@/services/record-service";
+import { createRecordService } from "@/services/record.service";
 
 const { getBoard } = vi.hoisted(() => ({ getBoard: vi.fn() }));
 
-vi.mock("@/services/record-server", () => ({ getBoard, createRecord: vi.fn() }));
+vi.mock("@/services/record.functions", () => ({ getBoard, createRecord: vi.fn() }));
 
 function renderIndex() {
   const rootRoute = createRootRoute();

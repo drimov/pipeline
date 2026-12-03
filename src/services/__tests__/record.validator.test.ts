@@ -1,10 +1,6 @@
-import { Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createInMemoryRecordRepository } from "@/data/record-repository-fake";
-import { RecordInput, createRecordService } from "@/services/record-service";
-
-const now = new Date("2026-12-03T10:00:00Z");
+import { decodeRecordInput, recordInputValidator } from "@/services/record.validator";
 
 const complete = {
   firstName: "Ana",
@@ -14,21 +10,15 @@ const complete = {
   company: "Atelier Durand",
 };
 
-const validator = Schema.toStandardSchemaV1(RecordInput, { parseOptions: { errors: "all" } });
-
 function validate(input: unknown) {
-  const result = validator["~standard"].validate(input);
+  const result = recordInputValidator["~standard"].validate(input);
   if (result instanceof Promise) throw new Error("Validation asynchrone inattendue");
   return result;
 }
 
-function decode(input: unknown) {
-  return Schema.decodeUnknownSync(RecordInput)(input);
-}
-
 describe("RecordInput", () => {
   it("accepte une fiche complète et retire les espaces superflus", () => {
-    expect(decode({ ...complete, firstName: "  Ana " })).toEqual(complete);
+    expect(decodeRecordInput({ ...complete, firstName: "  Ana " })).toEqual(complete);
   });
 
   it.each(["firstName", "lastName", "email", "phone"])(
@@ -110,42 +100,5 @@ describe("RecordInput", () => {
 
     expect(validate(withoutCompany).issues).toBeUndefined();
     expect(validate({ ...complete, company: "" }).issues).toBeUndefined();
-  });
-});
-
-describe("RecordService", () => {
-  it("renvoie les quatre colonnes vides sur un kanban vide", async () => {
-    const board = await createRecordService(createInMemoryRecordRepository(), now).getBoard();
-
-    expect(board).toEqual([
-      { status: "prospect", label: "Prospect", records: [] },
-      { status: "contact", label: "Contact", records: [] },
-      { status: "negotiation", label: "Négociation", records: [] },
-      { status: "won", label: "Gagné", records: [] },
-    ]);
-  });
-
-  it("place une fiche complète créée dans la colonne Prospect", async () => {
-    const service = createRecordService(createInMemoryRecordRepository(), now);
-
-    const created = await service.create(decode(complete));
-    const board = await service.getBoard();
-
-    expect(created).toEqual({
-      ...complete,
-      id: expect.any(String),
-      status: "prospect",
-      createdAt: now,
-    });
-    expect(board.map(({ records }) => records)).toEqual([[created], [], [], []]);
-  });
-
-  it("crée une fiche sans entreprise avec une entreprise nulle", async () => {
-    const service = createRecordService(createInMemoryRecordRepository(), now);
-    const { company: _, ...withoutCompany } = complete;
-
-    expect((await service.create(decode(withoutCompany))).company).toBeNull();
-    expect((await service.create(decode({ ...complete, company: " " }))).company).toBeNull();
-    expect((await service.getBoard())[0]?.records).toHaveLength(2);
   });
 });

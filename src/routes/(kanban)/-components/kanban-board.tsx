@@ -2,7 +2,7 @@ import { cn } from "cn";
 
 import { RecordCard } from "@/routes/(kanban)/-components/record-card";
 import { statusRule } from "@/routes/(kanban)/-components/status-styles";
-import type { Board } from "@/services/record-service";
+import type { Board } from "@/services/record.service";
 
 export function KanbanBoard({ board }: { board: Board }) {
   return (

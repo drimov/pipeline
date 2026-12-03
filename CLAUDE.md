@@ -11,7 +11,7 @@ Domain code doesn't exist yet.
 ## Architecture
 
 - Three layers, each importing only the one below: presentation (`src/routes/`, `src/components/ui/`) → service (`src/services/`) → data (`src/data/`). Rules per layer live in `.claude/rules/`.
-- SQLite through Drizzle on Node's built-in `node:sqlite` (`src/data/`, file `pipeline.db`, gitignored; migrations generated in `drizzle/`). Server-only: the presentation layer reaches it through `createServerFn` in `src/services/*-server.ts`.
+- SQLite through Drizzle on Node's built-in `node:sqlite` (`src/data/`, file `pipeline.db`, gitignored; migrations generated in `drizzle/`). Server-only: the presentation layer reaches it through `createServerFn` in `src/services/*.functions.ts`.
 - TanStack Start (SSR), file-based routing. `src/routeTree.gen.ts` is generated (by `vp dev`/`vp build`): never edit it.
 - shadcn/ui: `pnpm dlx shadcn@latest add <name>` (`shadcn init` is interactive and unnecessary). `cn` comes from the `cn` package, not clsx + tailwind-merge.
 - Tests live next to the code they cover, in a `__tests__` folder (`src/routes/__tests__` is excluded from routing by `routeFileIgnorePattern` in `vite.config.ts`). Import from `vite-plus`/`vite-plus/test`, never `vite`/`vitest` (lint error).

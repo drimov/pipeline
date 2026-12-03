@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { CrmRecord } from "@/services/record-service";
+import type { CrmRecord } from "@/services/record.service";
 
 export function RecordCard({ record, statusLabel }: { record: CrmRecord; statusLabel: string }) {
   return (

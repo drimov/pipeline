@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fieldErrorsFrom, type FieldErrors } from "@/lib/field-errors";
-import type { RecordInput } from "@/services/record-service";
+import type { RecordInput } from "@/services/record.validator";
 
 type Field = keyof typeof RecordInput.Encoded;
 

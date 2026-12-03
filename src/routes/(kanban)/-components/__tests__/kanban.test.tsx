@@ -1,16 +1,14 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Schema } from "effect";
 import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 
+import { createInMemoryRecordRepository } from "@/data/record-repository-fake";
 import { AddRecordDialog } from "@/routes/(kanban)/-components/add-record-dialog";
 import { KanbanBoard } from "@/routes/(kanban)/-components/kanban-board";
 import { RecordForm } from "@/routes/(kanban)/-components/record-form";
-import { createInMemoryRecordRepository } from "@/data/record-repository-fake";
-import { type Board, RecordInput, createRecordService } from "@/services/record-service";
-
-const validator = Schema.toStandardSchemaV1(RecordInput, { parseOptions: { errors: "all" } });
+import { type Board, createRecordService } from "@/services/record.service";
+import { type RecordInput, recordInputValidator } from "@/services/record.validator";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -22,7 +20,7 @@ async function renderKanban() {
 
   // Mirrors createServerFn: a failed validator throws its issues as JSON.
   async function submit(input: typeof RecordInput.Encoded) {
-    const result = await validator["~standard"].validate(input);
+    const result = await recordInputValidator["~standard"].validate(input);
     if (result.issues) throw new Error(JSON.stringify(result.issues, undefined, 2));
     return service.create(result.value);
   }

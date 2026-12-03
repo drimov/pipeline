@@ -1,7 +1,7 @@
 import { cn } from "cn";
 
 import { statusDot } from "@/routes/(kanban)/-components/status-styles";
-import type { Board } from "@/services/record-service";
+import type { Board } from "@/services/record.service";
 
 export function StatusSummary({ board }: { board: Board }) {
   return (

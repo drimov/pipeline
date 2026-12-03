@@ -1,4 +1,4 @@
-import type { RecordStatus } from "@/services/record-service";
+import type { RecordStatus } from "@/services/record.service";
 
 export const statusRule: Record<RecordStatus, string> = {
   prospect: "border-status-prospect",

@@ -1,10 +1,10 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { AddRecordDialog } from "@/routes/(kanban)/-components/add-record-dialog";
-import { AppSidebar } from "@/routes/-components/app-sidebar";
 import { KanbanBoard } from "@/routes/(kanban)/-components/kanban-board";
 import { StatusSummary } from "@/routes/(kanban)/-components/status-summary";
-import { createRecord, getBoard } from "@/services/record-server";
+import { AppSidebar } from "@/routes/-components/app-sidebar";
+import { createRecord, getBoard } from "@/services/record.functions";
 
 export const Route = createFileRoute("/(kanban)/")({
   loader: () => getBoard(),
