@@ -9,7 +9,8 @@ paths:
 - Calls services only (`@/services/*-server`, types from `@/services/*-service`).
 - Data through the route `loader` or a server function, never `useEffect`.
 - No business logic: sorting, filtering and computations come from the service.
-- shadcn components only (`pnpm dlx shadcn@latest add <name>`). If none fits, create one in `src/components/ui/` on their model (`cn`, theme tokens).
+- shadcn components only, in `src/components/ui/` (`pnpm dlx shadcn@latest add <name>`). If none fits, create one there on their model (`cn`, theme tokens).
+- Custom components live next to the route that uses them, in a `-components/` folder (the `-` prefix keeps it out of routing). The index route sits in a group folder such as `(kanban)/` to get its own. Components shared by several routes go in `src/routes/-components/`.
 - Colors: theme token classes only (`bg-primary`, `text-muted-foreground`). New token in `src/styles.css`, light and dark.
 - Every field has its `<Label>`, every image its `alt`.
 
