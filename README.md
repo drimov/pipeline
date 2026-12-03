@@ -17,13 +17,16 @@ The `pipeline.db` database is created on first run, and the migrations in `drizz
 
 ## Commands
 
-| Command              | Purpose                                                                    |
-| -------------------- | -------------------------------------------------------------------------- |
-| `vp run dev`         | Development server (port 3000)                                             |
-| `vp check`           | Formatting, lint and type checking                                         |
-| `vp test`            | Tests                                                                      |
-| `vp test --coverage` | Tests with coverage (100% required on services)                            |
-| `vp run db:generate` | Generates a migration in `drizzle/` after a change to `src/data/schema.ts` |
+| Command              | Purpose                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `vp run dev`         | Development server (port 3000)                                                              |
+| `vp check`           | Formatting, lint and type checking                                                          |
+| `vp test`            | Tests                                                                                       |
+| `vp test --coverage` | Tests with coverage (100% required on services)                                             |
+| `vp run test:e2e`    | End-to-end tests (Playwright, `e2e/`) on a dev server (port 3100) with a throwaway database |
+| `vp run db:generate` | Generates a migration in `drizzle/` after a change to `src/data/schema.ts`                  |
+
+Before the first end-to-end run, install the browser: `vp exec playwright install chromium`.
 
 ## Visuals
 

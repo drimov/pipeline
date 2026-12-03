@@ -23,3 +23,8 @@ todos.json
 # Test coverage
 coverage
 
+
+# Playwright
+e2e/.data
+e2e/.results
+playwright-report

@@ -15,6 +15,7 @@ Domain code doesn't exist yet.
 - TanStack Start (SSR), file-based routing. `src/routeTree.gen.ts` is generated (by `vp dev`/`vp build`): never edit it.
 - shadcn/ui: `pnpm dlx shadcn@latest add <name>` (`shadcn init` is interactive and unnecessary). `cn` comes from the `cn` package, not clsx + tailwind-merge.
 - Tests live next to the code they cover, in a `__tests__` folder (`src/routes/__tests__` is excluded from routing by `routeFileIgnorePattern` in `vite.config.ts`). Import from `vite-plus`/`vite-plus/test`, never `vite`/`vitest` (lint error).
+- End-to-end tests (Playwright) live in `e2e/`, one spec per lot, and cover what jsdom cannot: the real browser → server function → browser path. `vp run test:e2e` starts its own dev server on a throwaway database.
 - `vite` is overridden to `@voidzero-dev/vite-plus-core` in both `pnpm-workspace.yaml` (catalog) and `package.json` (`pnpm.overrides`): bump them together.
 
 ## Conventions

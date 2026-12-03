@@ -1,0 +1,25 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const port = 3100;
+
+export default defineConfig({
+  testDir: "e2e",
+  outputDir: "e2e/.results",
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: [["list"]],
+  use: {
+    baseURL: `http://localhost:${port}`,
+    locale: "fr-FR",
+    trace: "retain-on-failure",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: `node e2e/reset-database.ts && vp dev --port ${port}`,
+    url: `http://localhost:${port}`,
+    env: { DATABASE_PATH: "e2e/.data/e2e.db" },
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
