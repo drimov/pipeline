@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { openDatabase } from "@/data/db";
-import { createSqliteExampleRepository } from "@/data/example-repository";
+import { createExampleRepository } from "@/data/example-repository";
+import { example } from "@/data/schema";
 
-describe("ExampleRepository (SQLite)", () => {
+describe("ExampleRepository", () => {
   it("renvoie une liste vide sur une base neuve", async () => {
-    const repository = createSqliteExampleRepository(openDatabase(":memory:"));
-
-    expect(await repository.list()).toEqual([]);
+    expect(await createExampleRepository(openDatabase(":memory:")).list()).toEqual([]);
   });
 
-  it("renvoie les lignes enregistrées", async () => {
+  it("renvoie les lignes enregistrées, triées par id", async () => {
     const db = openDatabase(":memory:");
-    db.exec("INSERT INTO example (id) VALUES ('a'), ('b')");
+    await db.insert(example).values([{ id: "b" }, { id: "a" }]);
 
-    expect(await createSqliteExampleRepository(db).list()).toEqual([{ id: "a" }, { id: "b" }]);
+    expect(await createExampleRepository(db).list()).toEqual([{ id: "a" }, { id: "b" }]);
   });
 });

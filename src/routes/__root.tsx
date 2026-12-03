@@ -4,7 +4,7 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 
 import { ThemeToggle, themeInitScript } from "@/components/theme-toggle";
 
-import appCss from "../styles.css?url";
+import appCss from "@/styles.css?url";
 
 export const Route = createRootRoute({
   head: () => ({

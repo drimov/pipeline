@@ -1,17 +1,20 @@
-import type { DatabaseSync } from "node:sqlite";
+import { asc } from "drizzle-orm";
 
-export type Example = { id: string };
+import { getDatabase, type Database } from "@/data/db";
+import { example } from "@/data/schema";
+
+export type Example = typeof example.$inferSelect;
 
 export interface ExampleRepository {
   list(): Promise<Example[]>;
 }
 
-export function createSqliteExampleRepository(db: DatabaseSync): ExampleRepository {
+export function createExampleRepository(db: Database): ExampleRepository {
   return {
-    list: async () =>
-      db
-        .prepare("SELECT id FROM example ORDER BY id")
-        .all()
-        .map((row) => ({ id: String(row.id) })),
+    list: () => db.select().from(example).orderBy(asc(example.id)),
   };
+}
+
+export function getExampleRepository() {
+  return createExampleRepository(getDatabase());
 }

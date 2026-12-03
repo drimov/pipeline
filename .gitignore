@@ -19,3 +19,9 @@ todos.json
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Test coverage
+coverage
+
+# Drizzle migrations
+drizzle

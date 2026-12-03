@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -14,18 +16,18 @@ import {
 export const Route = createFileRoute("/design-system")({ component: DesignSystem });
 
 const colors = [
-  "background",
-  "foreground",
-  "card",
-  "primary",
-  "secondary",
-  "muted",
-  "muted-foreground",
-  "accent",
-  "destructive",
-  "border",
-  "input",
-  "ring",
+  { name: "background", className: "bg-background" },
+  { name: "foreground", className: "bg-foreground" },
+  { name: "card", className: "bg-card" },
+  { name: "primary", className: "bg-primary" },
+  { name: "secondary", className: "bg-secondary" },
+  { name: "muted", className: "bg-muted" },
+  { name: "muted-foreground", className: "bg-muted-foreground" },
+  { name: "accent", className: "bg-accent" },
+  { name: "destructive", className: "bg-destructive" },
+  { name: "border", className: "bg-border" },
+  { name: "input", className: "bg-input" },
+  { name: "ring", className: "bg-ring" },
 ] as const;
 
 const statuses = [
@@ -57,9 +59,9 @@ function DesignSystem() {
 
       <Section title="Couleurs">
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-          {colors.map((name) => (
+          {colors.map(({ name, className }) => (
             <div key={name} className="flex flex-col gap-1">
-              <div className="h-12 border border-border" style={{ background: `var(--${name})` }} />
+              <div className={cn("h-12 border border-border", className)} />
               <span className="font-mono text-xs text-muted-foreground">{name}</span>
             </div>
           ))}
@@ -107,25 +109,25 @@ function DesignSystem() {
 
       <Section title="Champs">
         <div className="grid gap-5 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
+          <Label className="flex-col items-stretch gap-1.5">
             Prénom
             <Input defaultValue="Camille" />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
+          </Label>
+          <Label className="flex-col items-stretch gap-1.5">
             Nom
             <Input defaultValue="Rouaix" />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium sm:col-span-2">
+          </Label>
+          <Label className="flex-col items-stretch gap-1.5 sm:col-span-2">
             E-mail
             <Input defaultValue="camille@atelier" aria-invalid />
             <span className="text-xs font-normal text-destructive">Adresse e-mail invalide.</span>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
+          </Label>
+          <Label className="flex-col items-stretch gap-1.5">
             <span>
               Entreprise <span className="font-normal text-muted-foreground">(facultatif)</span>
             </span>
             <Input placeholder="Nom de l'entreprise" />
-          </label>
+          </Label>
           <div className="flex flex-col gap-1.5 text-sm font-medium">
             <span id="status-label">Statut</span>
             <Select defaultValue="negotiation">

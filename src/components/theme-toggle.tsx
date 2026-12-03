@@ -4,10 +4,6 @@ import { Button } from "@/components/ui/button";
 
 const STORAGE_KEY = "theme";
 
-/**
- * Runs before first paint (inlined in <head>) so the page never flashes the wrong theme.
- * Uses the stored choice, otherwise the system preference.
- */
 export const themeInitScript = `(function(){try{var t=localStorage.getItem("${STORAGE_KEY}");var d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){}})()`;
 
 export function ThemeToggle() {
