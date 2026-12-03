@@ -1,7 +1,7 @@
-import { cleanup } from "@testing-library/react";
-import { afterEach } from "vite-plus/test";
+import { cleanup } from "@testing-library/react"
+import { afterEach } from "vite-plus/test"
 
 // jsdom does not implement scrolling; TanStack Router resets the scroll on every navigation.
-window.scrollTo = () => {};
+window.scrollTo = () => {}
 
-afterEach(cleanup);
+afterEach(cleanup)

@@ -1,15 +1,15 @@
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react"
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button"
 
-const STORAGE_KEY = "theme";
+const STORAGE_KEY = "theme"
 
-export const themeInitScript = `(function(){try{var t=localStorage.getItem("${STORAGE_KEY}");var d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){}})()`;
+export const themeInitScript = `(function(){try{var t=localStorage.getItem("${STORAGE_KEY}");var d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){}})()`
 
 export function ThemeToggle() {
   function toggle() {
-    const dark = document.documentElement.classList.toggle("dark");
-    localStorage.setItem(STORAGE_KEY, dark ? "dark" : "light");
+    const dark = document.documentElement.classList.toggle("dark")
+    localStorage.setItem(STORAGE_KEY, dark ? "dark" : "light")
   }
 
   return (
@@ -22,5 +22,5 @@ export function ThemeToggle() {
       <Sun className="dark:hidden" />
       <Moon className="hidden dark:block" />
     </Button>
-  );
+  )
 }

@@ -1,34 +1,34 @@
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { TanStackDevtools } from "@tanstack/react-devtools";
+import { TanStackDevtools } from "@tanstack/react-devtools"
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
+import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools"
 
-import { ThemeToggle, themeInitScript } from "@/routes/-components/theme-toggle";
+import { ThemeToggle, themeInitScript } from "@/routes/-components/theme-toggle"
 
-import appCss from "@/styles.css?url";
+import appCss from "@/styles.css?url"
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       {
-        charSet: "utf-8",
+        charSet: "utf-8"
       },
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1",
+        content: "width=device-width, initial-scale=1"
       },
       {
-        title: "Pipeline",
-      },
+        title: "Pipeline"
+      }
     ],
     links: [
       {
         rel: "stylesheet",
-        href: appCss,
-      },
-    ],
+        href: appCss
+      }
+    ]
   }),
-  shellComponent: RootDocument,
-});
+  shellComponent: RootDocument
+})
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
@@ -44,17 +44,17 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         {children}
         <TanStackDevtools
           config={{
-            position: "bottom-right",
+            position: "bottom-right"
           }}
           plugins={[
             {
               name: "Tanstack Router",
-              render: <TanStackRouterDevtoolsPanel />,
-            },
+              render: <TanStackRouterDevtoolsPanel />
+            }
           ]}
         />
         <Scripts />
       </body>
     </html>
-  );
+  )
 }

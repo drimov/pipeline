@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs"
 
-rmSync("e2e/.data", { recursive: true, force: true });
-mkdirSync("e2e/.data", { recursive: true });
+rmSync("e2e/.data", { recursive: true, force: true })
+mkdirSync("e2e/.data", { recursive: true })

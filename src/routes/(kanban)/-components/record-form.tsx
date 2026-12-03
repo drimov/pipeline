@@ -1,47 +1,47 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react"
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { fieldErrorsFrom, type FieldErrors } from "@/lib/field-errors";
-import type { RecordInput } from "@/services/record.validator";
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { fieldErrorsFrom, type FieldErrors } from "@/lib/field-errors"
+import type { RecordInput } from "@/services/record.validator"
 
-type Field = keyof typeof RecordInput.Encoded;
+type Field = keyof typeof RecordInput.Encoded
 
 const fields: ReadonlyArray<{
-  name: Field;
-  label: string;
-  type: string;
-  optional?: boolean;
-  wide?: boolean;
+  name: Field
+  label: string
+  type: string
+  optional?: boolean
+  wide?: boolean
 }> = [
   { name: "firstName", label: "Prénom", type: "text" },
   { name: "lastName", label: "Nom", type: "text" },
   { name: "email", label: "Email", type: "email", wide: true },
   { name: "phone", label: "Téléphone", type: "tel" },
-  { name: "company", label: "Entreprise", type: "text", optional: true },
-];
+  { name: "company", label: "Entreprise", type: "text", optional: true }
+]
 
 export function RecordForm({
   onSubmit,
   onCreated,
-  onCancel,
+  onCancel
 }: {
-  onSubmit: (input: typeof RecordInput.Encoded) => Promise<unknown>;
-  onCreated: () => Promise<void> | void;
-  onCancel?: () => void;
+  onSubmit: (input: typeof RecordInput.Encoded) => Promise<unknown>
+  onCreated: () => Promise<void> | void
+  onCancel?: () => void
 }) {
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [failed, setFailed] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [failed, setFailed] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
     const value = (name: Field) => {
-      const entry = data.get(name);
-      return typeof entry === "string" ? entry : "";
-    };
+      const entry = data.get(name)
+      return typeof entry === "string" ? entry : ""
+    }
 
     try {
       await onSubmit({
@@ -49,35 +49,46 @@ export function RecordForm({
         lastName: value("lastName"),
         email: value("email"),
         phone: value("phone"),
-        company: value("company"),
-      });
+        company: value("company")
+      })
     } catch (error) {
-      const fieldErrors = fieldErrorsFrom(error);
-      setErrors(fieldErrors ?? {});
-      setFailed(!fieldErrors);
-      return;
+      const fieldErrors = fieldErrorsFrom(error)
+      setErrors(fieldErrors ?? {})
+      setFailed(!fieldErrors)
+      return
     }
 
-    form.reset();
-    setErrors({});
-    setFailed(false);
-    await onCreated();
+    form.reset()
+    setErrors({})
+    setFailed(false)
+    await onCreated()
   }
 
   return (
-    <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6">
+    <form
+      noValidate
+      onSubmit={(event) => void handleSubmit(event)}
+      className="flex flex-col gap-6"
+    >
       <div className="grid gap-5 sm:grid-cols-2">
         {fields.map(({ name, label, type, optional, wide }) => {
-          const error = errors[name];
+          const error = errors[name]
           return (
             <div
               key={name}
-              className={wide ? "flex flex-col gap-1.5 sm:col-span-2" : "flex flex-col gap-1.5"}
+              className={
+                wide
+                  ? "flex flex-col gap-1.5 sm:col-span-2"
+                  : "flex flex-col gap-1.5"
+              }
             >
               <Label htmlFor={name}>
                 {label}
                 {optional && (
-                  <span className="font-normal text-muted-foreground"> (facultatif)</span>
+                  <span className="font-normal text-muted-foreground">
+                    {" "}
+                    (facultatif)
+                  </span>
                 )}
               </Label>
               <Input
@@ -93,7 +104,7 @@ export function RecordForm({
                 </p>
               )}
             </div>
-          );
+          )
         })}
       </div>
       {failed && (
@@ -110,5 +121,5 @@ export function RecordForm({
         <Button type="submit">Ajouter</Button>
       </div>
     </form>
-  );
+  )
 }

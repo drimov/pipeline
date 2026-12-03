@@ -1,19 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { cn } from "cn";
+import { createFileRoute } from "@tanstack/react-router"
+import { cn } from "cn"
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  SelectValue
+} from "@/components/ui/select"
 
-export const Route = createFileRoute("/design-system")({ component: DesignSystem });
+export const Route = createFileRoute("/design-system")({
+  component: DesignSystem
+})
 
 const colors = [
   { name: "background", className: "bg-background" },
@@ -27,30 +29,41 @@ const colors = [
   { name: "destructive", className: "bg-destructive" },
   { name: "border", className: "bg-border" },
   { name: "input", className: "bg-input" },
-  { name: "ring", className: "bg-ring" },
-] as const;
+  { name: "ring", className: "bg-ring" }
+] as const
 
 const statuses = [
   { variant: "prospect", label: "Prospect" },
   { variant: "contact", label: "Contact" },
   { variant: "negotiation", label: "Négociation" },
   { variant: "won", label: "Gagné" },
-  { variant: "refused", label: "Refusé" },
-] as const;
+  { variant: "refused", label: "Refusé" }
+] as const
 
 const statusItems = Object.fromEntries(
-  statuses.filter((s) => s.variant !== "refused").map((s) => [s.variant, s.label]),
-);
+  statuses
+    .filter((s) => s.variant !== "refused")
+    .map((s) => [s.variant, s.label])
+)
 
-const sortItems = { newest: "Plus récents d'abord", oldest: "Plus anciens d'abord" };
+const sortItems = {
+  newest: "Plus récents d'abord",
+  oldest: "Plus anciens d'abord"
+}
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children
+}: {
+  title: string
+  children: React.ReactNode
+}) {
   return (
     <section className="flex flex-col gap-4 border-t border-foreground pt-4">
       <h2 className="text-2xl">{title}</h2>
       {children}
     </section>
-  );
+  )
 }
 
 function DesignSystem() {
@@ -68,7 +81,9 @@ function DesignSystem() {
           {colors.map(({ name, className }) => (
             <div key={name} className="flex flex-col gap-1">
               <div className={cn("h-12 border border-border", className)} />
-              <span className="font-mono text-xs text-muted-foreground">{name}</span>
+              <span className="font-mono text-xs text-muted-foreground">
+                {name}
+              </span>
             </div>
           ))}
         </div>
@@ -84,18 +99,25 @@ function DesignSystem() {
       <Section title="Typographie">
         <p className="font-serif text-5xl italic">Pipeline</p>
         <p className="font-serif text-2xl italic">À contacter aujourd'hui</p>
-        <p>Trois relances en retard, deux prévues aujourd'hui. Commencez par les plus anciennes.</p>
-        <p className="text-xs text-muted-foreground">Dernière modification · il y a 2 h</p>
+        <p>
+          Trois relances en retard, deux prévues aujourd'hui. Commencez par les
+          plus anciennes.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Dernière modification · il y a 2 h
+        </p>
         <div className="flex gap-6 font-mono text-2xl tabular-nums">
           {[
             ["12", "Prospects"],
             ["7", "Contacts"],
             ["4", "Négociation"],
-            ["5", "À relancer"],
+            ["5", "À relancer"]
           ].map(([n, label]) => (
             <span key={label}>
               {n}
-              <span className="block font-sans text-xs text-muted-foreground">{label}</span>
+              <span className="block font-sans text-xs text-muted-foreground">
+                {label}
+              </span>
             </span>
           ))}
         </div>
@@ -126,11 +148,16 @@ function DesignSystem() {
           <Label className="flex-col items-stretch gap-1.5 sm:col-span-2">
             E-mail
             <Input defaultValue="camille@atelier" aria-invalid />
-            <span className="text-xs font-normal text-destructive">Adresse e-mail invalide.</span>
+            <span className="text-xs font-normal text-destructive">
+              Adresse e-mail invalide.
+            </span>
           </Label>
           <Label className="flex-col items-stretch gap-1.5">
             <span>
-              Entreprise <span className="font-normal text-muted-foreground">(facultatif)</span>
+              Entreprise{" "}
+              <span className="font-normal text-muted-foreground">
+                (facultatif)
+              </span>
             </span>
             <Input placeholder="Nom de l'entreprise" />
           </Label>
@@ -179,7 +206,9 @@ function DesignSystem() {
                   CR
                 </div>
                 <div>
-                  <p className="font-serif text-xl leading-tight italic">Camille Rouaix</p>
+                  <p className="font-serif text-xl leading-tight italic">
+                    Camille Rouaix
+                  </p>
                   <p className="text-xs text-muted-foreground">Atelier Brume</p>
                 </div>
               </div>
@@ -190,7 +219,9 @@ function DesignSystem() {
               <span>06 12 34 56 78</span>
             </div>
             <div className="flex items-center justify-between border-t border-border pt-2 text-xs">
-              <span className="font-semibold text-destructive">Relance en retard · 28 nov.</span>
+              <span className="font-semibold text-destructive">
+                Relance en retard · 28 nov.
+              </span>
               <Button variant="ghost" size="sm">
                 Ouvrir
               </Button>
@@ -199,5 +230,5 @@ function DesignSystem() {
         </div>
       </Section>
     </main>
-  );
+  )
 }

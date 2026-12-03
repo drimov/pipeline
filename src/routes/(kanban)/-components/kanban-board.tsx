@@ -1,8 +1,8 @@
-import { cn } from "cn";
+import { cn } from "cn"
 
-import { RecordCard } from "@/routes/(kanban)/-components/record-card";
-import { statusRule } from "@/routes/(kanban)/-components/status-styles";
-import type { Board } from "@/services/record.service";
+import { RecordCard } from "@/routes/(kanban)/-components/record-card"
+import { statusRule } from "@/routes/(kanban)/-components/status-styles"
+import type { Board } from "@/services/record.service"
 
 export function KanbanBoard({ board }: { board: Board }) {
   return (
@@ -13,7 +13,7 @@ export function KanbanBoard({ board }: { board: Board }) {
           aria-labelledby={`column-${column.status}`}
           className={cn(
             "flex min-w-0 flex-col gap-4 border-t-[3px] pt-3",
-            statusRule[column.status],
+            statusRule[column.status]
           )}
         >
           <div className="flex min-h-10 items-baseline justify-between gap-2">
@@ -38,5 +38,5 @@ export function KanbanBoard({ board }: { board: Board }) {
         </section>
       ))}
     </div>
-  );
+  )
 }

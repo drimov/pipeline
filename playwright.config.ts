@@ -1,6 +1,6 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test"
 
-const port = 3100;
+const port = 3100
 
 export default defineConfig({
   testDir: "e2e",
@@ -12,7 +12,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     locale: "fr-FR",
-    trace: "retain-on-failure",
+    trace: "retain-on-failure"
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
@@ -20,6 +20,6 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     env: { DATABASE_PATH: "e2e/.data/e2e.db" },
     reuseExistingServer: false,
-    timeout: 120_000,
-  },
-});
+    timeout: 120_000
+  }
+})

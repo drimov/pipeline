@@ -1,6 +1,11 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
 
-export const recordStatuses = ["prospect", "contact", "negotiation", "won"] as const;
+export const recordStatuses = [
+  "prospect",
+  "contact",
+  "negotiation",
+  "won"
+] as const
 
 export const records = sqliteTable("records", {
   id: text()
@@ -12,5 +17,5 @@ export const records = sqliteTable("records", {
   phone: text().notNull(),
   company: text(),
   status: text({ enum: recordStatuses }).notNull(),
-  createdAt: integer({ mode: "timestamp_ms" }).notNull(),
-});
+  createdAt: integer({ mode: "timestamp_ms" }).notNull()
+})

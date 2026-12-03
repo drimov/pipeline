@@ -1,12 +1,22 @@
-import tailwindcss from "@tailwindcss/vite";
-import { devtools } from "@tanstack/devtools-vite";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import viteReact from "@vitejs/plugin-react";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import tailwindcss from "@tailwindcss/vite"
+import { devtools } from "@tanstack/devtools-vite"
+import { tanstackStart } from "@tanstack/react-start/plugin/vite"
+import viteReact from "@vitejs/plugin-react"
+import { defineConfig, lazyPlugins } from "vite-plus"
 
 const config = defineConfig({
   // doc/visuels mirrors the published design canvases byte for byte.
-  fmt: { ignorePatterns: ["src/routeTree.gen.ts", "doc/visuels/**", "drizzle/**"] },
+  fmt: {
+    printWidth: 80,
+    semi: false,
+    trailingComma: "none",
+    sortImports: true,
+    sortTailwindcss: {
+      stylesheet: "./src/styles.css",
+      functions: ["cn", "cva"]
+    },
+    ignorePatterns: ["src/routeTree.gen.ts", "doc/visuels/**", "drizzle/**"]
+  },
   lint: {
     ignorePatterns: ["src/routeTree.gen.ts"],
     plugins: ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
@@ -32,8 +42,8 @@ const config = defineConfig({
         "error",
         {
           labelComponents: ["Label"],
-          controlComponents: ["Input", "Textarea", "SelectTrigger"],
-        },
+          controlComponents: ["Input", "Textarea", "SelectTrigger"]
+        }
       ],
       "no-restricted-imports": [
         "error",
@@ -42,23 +52,25 @@ const config = defineConfig({
             {
               name: "@tanstack/react-start",
               importNames: ["createServerFn"],
-              message: "createServerFn only in *.functions.ts files (see .claude/rules/naming.md).",
+              message:
+                "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
             },
             {
               name: "effect",
               importNames: ["Schema"],
               message:
-                "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md).",
-            },
+                "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md)."
+            }
           ],
           patterns: [
             {
               group: ["node:sqlite"],
-              message: "Import forbidden by the layered architecture (see .claude/rules/).",
-            },
-          ],
-        },
-      ],
+              message:
+                "Import forbidden by the layered architecture (see .claude/rules/)."
+            }
+          ]
+        }
+      ]
     },
     overrides: [
       {
@@ -72,22 +84,23 @@ const config = defineConfig({
                   name: "@tanstack/react-start",
                   importNames: ["createServerFn"],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md).",
+                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
                 },
                 {
                   name: "effect",
                   importNames: ["Schema"],
                   message:
-                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md).",
-                },
+                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md)."
+                }
               ],
               patterns: [
                 {
                   group: ["node:sqlite", "@/data/*"],
-                  message: "Import forbidden by the layered architecture (see .claude/rules/).",
-                },
-              ],
-            },
+                  message:
+                    "Import forbidden by the layered architecture (see .claude/rules/)."
+                }
+              ]
+            }
           ],
           // Colors come from theme classes only: no inline style.
           "react/forbid-dom-props": ["error", { forbid: ["style"] }],
@@ -95,10 +108,17 @@ const config = defineConfig({
           "react/forbid-elements": [
             "error",
             {
-              forbid: ["button", "input", "select", "textarea", "label", "dialog"],
-            },
-          ],
-        },
+              forbid: [
+                "button",
+                "input",
+                "select",
+                "textarea",
+                "label",
+                "dialog"
+              ]
+            }
+          ]
+        }
       },
       {
         files: ["src/services/**"],
@@ -111,31 +131,37 @@ const config = defineConfig({
                   name: "@tanstack/react-start",
                   importNames: ["createServerFn"],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md).",
+                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
                 },
                 {
                   name: "effect",
                   importNames: ["Schema"],
                   message:
-                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md).",
-                },
+                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md)."
+                }
               ],
               patterns: [
                 {
-                  group: ["node:sqlite", "@/data/db", "@/components/*", "@/routes/*"],
-                  message: "Import forbidden by the layered architecture (see .claude/rules/).",
-                },
-              ],
-            },
+                  group: [
+                    "node:sqlite",
+                    "@/data/db",
+                    "@/components/*",
+                    "@/routes/*"
+                  ],
+                  message:
+                    "Import forbidden by the layered architecture (see .claude/rules/)."
+                }
+              ]
+            }
           ],
           "no-restricted-globals": [
             "error",
             {
               name: "Date",
-              message: "Receive the current date as a parameter.",
-            },
-          ],
-        },
+              message: "Receive the current date as a parameter."
+            }
+          ]
+        }
       },
       {
         files: ["src/services/*.functions.ts"],
@@ -148,20 +174,26 @@ const config = defineConfig({
                   name: "effect",
                   importNames: ["Schema"],
                   message:
-                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md).",
-                },
+                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md)."
+                }
               ],
               patterns: [
                 {
-                  group: ["node:sqlite", "@/data/db", "@/components/*", "@/routes/*"],
-                  message: "Import forbidden by the layered architecture (see .claude/rules/).",
-                },
-              ],
-            },
+                  group: [
+                    "node:sqlite",
+                    "@/data/db",
+                    "@/components/*",
+                    "@/routes/*"
+                  ],
+                  message:
+                    "Import forbidden by the layered architecture (see .claude/rules/)."
+                }
+              ]
+            }
           ],
           // Server functions are where the current date is created and injected into services.
-          "no-restricted-globals": "off",
-        },
+          "no-restricted-globals": "off"
+        }
       },
       {
         files: ["src/services/*.validator.ts"],
@@ -174,18 +206,24 @@ const config = defineConfig({
                   name: "@tanstack/react-start",
                   importNames: ["createServerFn"],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md).",
-                },
+                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
+                }
               ],
               patterns: [
                 {
-                  group: ["node:sqlite", "@/data/db", "@/components/*", "@/routes/*"],
-                  message: "Import forbidden by the layered architecture (see .claude/rules/).",
-                },
-              ],
-            },
-          ],
-        },
+                  group: [
+                    "node:sqlite",
+                    "@/data/db",
+                    "@/components/*",
+                    "@/routes/*"
+                  ],
+                  message:
+                    "Import forbidden by the layered architecture (see .claude/rules/)."
+                }
+              ]
+            }
+          ]
+        }
       },
       {
         files: ["src/data/**"],
@@ -198,35 +236,36 @@ const config = defineConfig({
                   name: "@tanstack/react-start",
                   importNames: ["createServerFn"],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md).",
+                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
                 },
                 {
                   name: "effect",
                   importNames: ["Schema"],
                   message:
-                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md).",
-                },
+                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md)."
+                }
               ],
               patterns: [
                 {
                   group: ["@/services/*", "@/components/*", "@/routes/*"],
-                  message: "Import forbidden by the layered architecture (see .claude/rules/).",
-                },
-              ],
-            },
-          ],
-        },
+                  message:
+                    "Import forbidden by the layered architecture (see .claude/rules/)."
+                }
+              ]
+            }
+          ]
+        }
       },
       {
         files: ["**/__tests__/**"],
         rules: {
           "no-restricted-globals": "off",
-          "typescript/no-non-null-assertion": "off",
-        },
+          "typescript/no-non-null-assertion": "off"
+        }
       },
       {
         files: ["src/data/__tests__/**"],
-        rules: { "no-restricted-imports": "off" },
+        rules: { "no-restricted-imports": "off" }
       },
       {
         files: ["src/routes/**/__tests__/**", "src/components/**/__tests__/**"],
@@ -239,68 +278,69 @@ const config = defineConfig({
                   name: "@tanstack/react-start",
                   importNames: ["createServerFn"],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md).",
+                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
                 },
                 {
                   name: "effect",
                   importNames: ["Schema"],
                   message:
-                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md).",
-                },
+                    "Effect Schema only in *.validator.ts files (see .claude/rules/validation.md)."
+                }
               ],
               patterns: [
                 {
                   group: ["node:sqlite", "@/data/db", "@/data/*-repository"],
-                  message: "Import forbidden by the layered architecture (see .claude/rules/).",
-                },
-              ],
-            },
-          ],
-        },
+                  message:
+                    "Import forbidden by the layered architecture (see .claude/rules/)."
+                }
+              ]
+            }
+          ]
+        }
       },
       {
         files: ["src/components/ui/**"],
-        rules: { "react/forbid-elements": "off" },
+        rules: { "react/forbid-elements": "off" }
       },
       // The Base UI Label is a bare <label> receiving htmlFor through props; call sites are checked via labelComponents.
       {
         files: ["src/components/ui/label.tsx"],
-        rules: { "jsx-a11y/label-has-associated-control": "off" },
-      },
+        rules: { "jsx-a11y/label-has-associated-control": "off" }
+      }
     ],
-    options: { typeAware: true, typeCheck: true },
+    options: { typeAware: true, typeCheck: true }
   },
   test: {
     coverage: {
       provider: "v8",
       include: ["src/services/**/*.service.ts"],
-      thresholds: { 100: true },
+      thresholds: { 100: true }
     },
     projects: [
       {
         test: {
           name: "node",
           include: ["src/**/__tests__/**/*.test.ts"],
-          environment: "node",
-        },
+          environment: "node"
+        }
       },
       {
         test: {
           name: "dom",
           include: ["src/**/__tests__/**/*.test.tsx"],
           environment: "jsdom",
-          setupFiles: ["src/test-setup.ts"],
-        },
-      },
-    ],
+          setupFiles: ["src/test-setup.ts"]
+        }
+      }
+    ]
   },
   resolve: { tsconfigPaths: true },
   plugins: lazyPlugins(() => [
     devtools(),
     tailwindcss(),
     tanstackStart({ router: { routeFileIgnorePattern: "__tests__" } }),
-    viteReact(),
-  ]),
-});
+    viteReact()
+  ])
+})
 
-export default config;
+export default config

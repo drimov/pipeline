@@ -1,19 +1,22 @@
-import { PlusIcon } from "lucide-react";
-import { useState, type ComponentProps } from "react";
+import { PlusIcon } from "lucide-react"
+import { useState, type ComponentProps } from "react"
 
-import { RecordForm } from "@/routes/(kanban)/-components/record-form";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  DialogTrigger
+} from "@/components/ui/dialog"
+import { RecordForm } from "@/routes/(kanban)/-components/record-form"
 
-export function AddRecordDialog({ onSubmit, onCreated }: ComponentProps<typeof RecordForm>) {
-  const [open, setOpen] = useState(false);
+export function AddRecordDialog({
+  onSubmit,
+  onCreated
+}: ComponentProps<typeof RecordForm>) {
+  const [open, setOpen] = useState(false)
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -26,17 +29,19 @@ export function AddRecordDialog({ onSubmit, onCreated }: ComponentProps<typeof R
           <DialogTitle className="font-serif text-3xl font-normal italic">
             Nouvelle fiche
           </DialogTitle>
-          <DialogDescription>Elle sera placée dans la colonne Prospect.</DialogDescription>
+          <DialogDescription>
+            Elle sera placée dans la colonne Prospect.
+          </DialogDescription>
         </DialogHeader>
         <RecordForm
           onSubmit={onSubmit}
           onCreated={async () => {
-            setOpen(false);
-            await onCreated();
+            setOpen(false)
+            await onCreated()
           }}
           onCancel={() => setOpen(false)}
         />
       </DialogContent>
     </Dialog>
-  );
+  )
 }

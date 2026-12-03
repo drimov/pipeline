@@ -1,7 +1,7 @@
-import { cn } from "cn";
+import { cn } from "cn"
 
-import { statusDot } from "@/routes/(kanban)/-components/status-styles";
-import type { Board } from "@/services/record.service";
+import { statusDot } from "@/routes/(kanban)/-components/status-styles"
+import type { Board } from "@/services/record.service"
 
 export function StatusSummary({ board }: { board: Board }) {
   return (
@@ -23,7 +23,10 @@ export function StatusSummary({ board }: { board: Board }) {
             className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
           >
             <span className="flex items-center gap-2.5">
-              <span aria-hidden className={cn("size-2 rounded-full", statusDot[status])} />
+              <span
+                aria-hidden
+                className={cn("size-2 rounded-full", statusDot[status])}
+              />
               {label}
             </span>
             <span className="font-mono text-muted-foreground">
@@ -33,5 +36,5 @@ export function StatusSummary({ board }: { board: Board }) {
         ))}
       </ul>
     </section>
-  );
+  )
 }

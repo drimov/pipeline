@@ -1,7 +1,13 @@
-import { Badge } from "@/components/ui/badge";
-import type { CrmRecord } from "@/services/record.service";
+import { Badge } from "@/components/ui/badge"
+import type { CrmRecord } from "@/services/record.service"
 
-export function RecordCard({ record, statusLabel }: { record: CrmRecord; statusLabel: string }) {
+export function RecordCard({
+  record,
+  statusLabel
+}: {
+  record: CrmRecord
+  statusLabel: string
+}) {
   return (
     <article
       aria-label={`${record.firstName} ${record.lastName}`}
@@ -20,7 +26,9 @@ export function RecordCard({ record, statusLabel }: { record: CrmRecord; statusL
             <h3 className="text-xl leading-tight">
               {record.firstName} {record.lastName}
             </h3>
-            {record.company && <p className="text-xs text-muted-foreground">{record.company}</p>}
+            {record.company && (
+              <p className="text-xs text-muted-foreground">{record.company}</p>
+            )}
           </div>
         </div>
         <Badge variant={record.status}>{statusLabel}</Badge>
@@ -30,5 +38,5 @@ export function RecordCard({ record, statusLabel }: { record: CrmRecord; statusL
         <span>{record.phone}</span>
       </div>
     </article>
-  );
+  )
 }
