@@ -9,7 +9,8 @@ import tailwindcss from "@tailwindcss/vite";
 const LAYERS = "Import forbidden by the layered architecture (see .claude/rules/).";
 
 const config = defineConfig({
-  fmt: { ignorePatterns: ["src/routeTree.gen.ts"] },
+  // doc/visuels mirrors the published design canvases byte for byte.
+  fmt: { ignorePatterns: ["src/routeTree.gen.ts", "doc/visuels/**"] },
   lint: {
     ignorePatterns: ["src/routeTree.gen.ts"],
     plugins: ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
