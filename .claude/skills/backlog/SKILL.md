@@ -24,6 +24,7 @@ Creation: `gh label create lot 2>/dev/null || true`
 - Others: the problem, factual. Not the solution.
 
 ## Body
+- Written in French.
 - Lot: the user journey, then the acceptance criteria as `- [ ]` checkboxes.
 - Bug: what was observed, and how to reproduce it.
 - Link related issues: `Blocked by #3`, `Found during #5`.
