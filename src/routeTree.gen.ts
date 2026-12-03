@@ -9,50 +9,86 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as DesignSystemRouteImport } from './routes/design-system'
+import { Route as ExampleRouteImport } from './routes/example'
+import { Route as kanbanIndexRouteImport } from './routes/(kanban)/index'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
+const DesignSystemRoute = DesignSystemRouteImport.update({
+  id: '/design-system',
+  path: '/design-system',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExampleRoute = ExampleRouteImport.update({
+  id: '/example',
+  path: '/example',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const kanbanIndexRoute = kanbanIndexRouteImport.update({
+  id: '/(kanban)/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/design-system': typeof DesignSystemRoute
+  '/example': typeof ExampleRoute
+  '/': typeof kanbanIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/design-system': typeof DesignSystemRoute
+  '/example': typeof ExampleRoute
+  '/': typeof kanbanIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/design-system': typeof DesignSystemRoute
+  '/example': typeof ExampleRoute
+  '/(kanban)/': typeof kanbanIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/design-system' | '/example' | '/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/design-system' | '/example' | '/'
+  id: '__root__' | '/design-system' | '/example' | '/(kanban)/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  DesignSystemRoute: typeof DesignSystemRoute
+  ExampleRoute: typeof ExampleRoute
+  kanbanIndexRoute: typeof kanbanIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/design-system': {
+      id: '/design-system'
+      path: '/design-system'
+      fullPath: '/design-system'
+      preLoaderRoute: typeof DesignSystemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/example': {
+      id: '/example'
+      path: '/example'
+      fullPath: '/example'
+      preLoaderRoute: typeof ExampleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(kanban)/': {
+      id: '/(kanban)/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof kanbanIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  DesignSystemRoute: DesignSystemRoute,
+  ExampleRoute: ExampleRoute,
+  kanbanIndexRoute: kanbanIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

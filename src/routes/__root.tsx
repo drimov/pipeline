@@ -2,7 +2,9 @@ import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 
-import appCss from "../styles.css?url";
+import { ThemeToggle, themeInitScript } from "@/routes/-components/theme-toggle";
+
+import appCss from "@/styles.css?url";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -30,11 +32,15 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <HeadContent />
       </head>
       <body>
+        <div className="fixed top-3 right-3 z-50">
+          <ThemeToggle />
+        </div>
         {children}
         <TanStackDevtools
           config={{

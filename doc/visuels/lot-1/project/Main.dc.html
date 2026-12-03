@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>1 · Fenêtre centrée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:ital,opsz,wght@1,6..72,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1f1f1f}a:hover{color:#000}
+
+.ds{--background:oklch(0.99 0.002 90);--foreground:oklch(0.14 0 0);--card:oklch(1 0 0);--primary:oklch(0.14 0 0);--primary-foreground:oklch(0.99 0.002 90);--secondary:oklch(0.955 0.003 90);--muted:oklch(0.965 0.003 90);--muted-foreground:oklch(0.48 0.005 90);--accent:oklch(0.95 0.025 35);--destructive:oklch(0.58 0.22 32);--border:oklch(0.14 0 0 / 14%);--input:oklch(0.14 0 0 / 30%);--ring:oklch(0.6 0.22 35);--status-prospect:oklch(0.45 0.14 265);--status-contact:oklch(0.5 0.09 200);--status-negotiation:oklch(0.55 0.12 70);--status-won:oklch(0.5 0.13 150);--overlay:rgb(0 0 0 / 50%)}
+.ds.dark{--background:#181825;--foreground:#cdd6f4;--card:#1e1e2e;--primary:#cdd6f4;--primary-foreground:#11111b;--secondary:#313244;--muted:#313244;--muted-foreground:#a6adc8;--accent:#313244;--destructive:#f38ba8;--border:#313244;--input:#45475a;--ring:#fab387;--status-prospect:#b4befe;--status-contact:#74c7ec;--status-negotiation:#f9e2af;--status-won:#a6e3a1;--overlay:rgb(0 0 0 / 60%)}
+.ds input::placeholder{color:var(--muted-foreground)}
+.ds button:hover{filter:brightness(0.96)}
+.ds :focus-visible{outline:3px solid color-mix(in oklch, var(--ring) 50%, transparent);outline-offset:1px}
+</style>
+</helmet>
+<div class="ds {{ themeClass }}" style="position: relative; min-height: 900px; overflow: hidden; background: var(--background); color: var(--foreground); font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased">
+  <main style="max-width: 1360px; margin: 0 auto; padding: 48px 40px; display: flex; flex-direction: column; gap: 40px">
+
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 style="margin: 0; font: italic 400 48px/1 'Newsreader', Georgia, serif; letter-spacing: -0.02em">Pipeline</h1>
+        <p style="margin: 0; font-size: 13px; color: var(--muted-foreground)">Kanban</p>
+      </div>
+      <button type="button" onClick="{{ open }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font: 500 14px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; height: 40px; padding: 0 16px; border: 0; background: var(--primary); color: var(--primary-foreground)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Nouvelle fiche</button>
+    </header>
+
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+
+        <section aria-labelledby="col-prospect" style="display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--foreground); padding-top: 12px; min-width: 0">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px">
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <h2 id="col-prospect" style="margin: 0; font: italic 400 24px/1.1 'Newsreader', Georgia, serif; letter-spacing: -0.01em">Prospect</h2>
+              <span style="font: 400 13px 'IBM Plex Mono', ui-monospace, monospace; color: var(--muted-foreground)">02</span>
+            </div>
+            
+          </div>
+          
+          <article style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); background: var(--card); color: var(--foreground)">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+                <div aria-hidden="true" style="width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 9999px; border: 1px solid var(--foreground); font: italic 400 16px 'Newsreader', Georgia, serif">AD</div>
+                <div style="min-width: 0">
+                  <h3 style="margin: 0; font: italic 400 20px/1.2 'Newsreader', Georgia, serif; letter-spacing: -0.01em">Ana Durand</h3>
+                  <p style="margin: 0; font-size: 13px; color: var(--muted-foreground)">Atelier Durand</p>
+                </div>
+              </div>
+              <span style="display: inline-flex; align-items: center; transform: rotate(-2deg); border: 1.5px solid currentColor; outline: 1px solid currentColor; outline-offset: 2px; padding: 4px 6px; font: 400 11px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--status-prospect)">Prospect</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px; font: 400 13px 'IBM Plex Mono', ui-monospace, monospace; color: var(--muted-foreground)">
+              <span>ana@atelierdurand.fr</span>
+              <span>06 01 02 03 04</span>
+            </div>
+          </article>
+          <article style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); background: var(--card); color: var(--foreground)">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+                <div aria-hidden="true" style="width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 9999px; border: 1px solid var(--foreground); font: italic 400 16px 'Newsreader', Georgia, serif">MB</div>
+                <div style="min-width: 0">
+                  <h3 style="margin: 0; font: italic 400 20px/1.2 'Newsreader', Georgia, serif; letter-spacing: -0.01em">Malik Benali</h3>
+                  
+                </div>
+              </div>
+              <span style="display: inline-flex; align-items: center; transform: rotate(-2deg); border: 1.5px solid currentColor; outline: 1px solid currentColor; outline-offset: 2px; padding: 4px 6px; font: 400 11px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--status-prospect)">Prospect</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px; font: 400 13px 'IBM Plex Mono', ui-monospace, monospace; color: var(--muted-foreground)">
+              <span>malik.benali@exemple.fr</span>
+              <span>06 12 34 56 78</span>
+            </div>
+          </article>
+        </section>
+
+        <section aria-labelledby="col-contact" style="display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--foreground); padding-top: 12px; min-width: 0">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px">
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <h2 id="col-contact" style="margin: 0; font: italic 400 24px/1.1 'Newsreader', Georgia, serif; letter-spacing: -0.01em">Contact</h2>
+              <span style="font: 400 13px 'IBM Plex Mono', ui-monospace, monospace; color: var(--muted-foreground)">00</span>
+            </div>
+            
+          </div>
+          <p style="margin: 0; font-size: 14px; color: var(--muted-foreground)">Aucune fiche</p>
+        </section>
+
+        <section aria-labelledby="col-negotiation" style="display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--foreground); padding-top: 12px; min-width: 0">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px">
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <h2 id="col-negotiation" style="margin: 0; font: italic 400 24px/1.1 'Newsreader', Georgia, serif; letter-spacing: -0.01em">Négociation</h2>
+              <span style="font: 400 13px 'IBM Plex Mono', ui-monospace, monospace; color: var(--muted-foreground)">00</span>
+            </div>
+            
+          </div>
+          <p style="margin: 0; font-size: 14px; color: var(--muted-foreground)">Aucune fiche</p>
+        </section>
+
+        <section aria-labelledby="col-won" style="display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--foreground); padding-top: 12px; min-width: 0">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px">
+            <div style="display: flex; align-items: baseline; gap: 10px">
+              <h2 id="col-won" style="margin: 0; font: italic 400 24px/1.1 'Newsreader', Georgia, serif; letter-spacing: -0.01em">Gagné</h2>
+              <span style="font: 400 13px 'IBM Plex Mono', ui-monospace, monospace; color: var(--muted-foreground)">00</span>
+            </div>
+            
+          </div>
+          <p style="margin: 0; font-size: 14px; color: var(--muted-foreground)">Aucune fiche</p>
+        </section>
+      </div>
+  </main>
+  <sc-if value="{{ isOpen }}" hint-placeholder-val="{{ true }}">
+
+    <div style="position: absolute; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div role="dialog" aria-modal="true" aria-labelledby="a-title" aria-describedby="a-desc" style="position: relative; width: 100%; max-width: 512px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; padding: 24px; border: 1px solid var(--border); background: var(--background); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%)">
+        <div style="display: flex; flex-direction: column; gap: 8px; padding-right: 40px">
+          <h2 id="a-title" style="margin: 0; font: italic 400 30px/1.1 'Newsreader', Georgia, serif; letter-spacing: -0.01em">Nouvelle fiche</h2>
+          <p id="a-desc" style="margin: 0; font-size: 14px; color: var(--muted-foreground)">Elle sera placée dans la colonne Prospect.</p>
+        </div>
+        <div style="position: absolute; top: 12px; right: 12px"><button type="button" aria-label="Fermer" onClick="{{ close }}" style="width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 9999px; border: 0; background: transparent; color: var(--foreground); cursor: pointer"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
+        <form style="display: flex; flex-direction: column; gap: 24px">
+
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="a-firstName" style="font: 500 14px/1 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif">Prénom</label>
+              <input id="a-firstName" name="firstName" type="text" value="Ana" style="height: 40px; width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--input); background: transparent; padding: 4px 0; font: 400 15px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; color: var(--foreground); outline: none">
+              
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="a-lastName" style="font: 500 14px/1 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif">Nom</label>
+              <input id="a-lastName" name="lastName" type="text" value="Durand" style="height: 40px; width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--input); background: transparent; padding: 4px 0; font: 400 15px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; color: var(--foreground); outline: none">
+              
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px; grid-column: 1 / -1;">
+              <label for="a-email" style="font: 500 14px/1 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif">Email</label>
+              <input id="a-email" name="email" type="email" value="" aria-invalid="true" aria-describedby="a-email-error" style="height: 40px; width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--destructive); box-shadow: 0 1px 0 0 var(--destructive); background: transparent; padding: 4px 0; font: 400 15px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; color: var(--foreground); outline: none">
+              <span id="a-email-error" style="font: 400 13px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; color: var(--destructive)">Champ obligatoire</span>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="a-phone" style="font: 500 14px/1 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif">Téléphone</label>
+              <input id="a-phone" name="phone" type="tel" value="06 01 02 03 04" style="height: 40px; width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--input); background: transparent; padding: 4px 0; font: 400 15px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; color: var(--foreground); outline: none">
+              
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <label for="a-company" style="font: 500 14px/1 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif">Entreprise <span style="font-weight: 400; color: var(--muted-foreground)">(facultatif)</span></label>
+              <input id="a-company" name="company" type="text" value="" placeholder="Nom de l'entreprise" style="height: 40px; width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--input); background: transparent; padding: 4px 0; font: 400 15px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; color: var(--foreground); outline: none">
+              
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px">
+            <button type="button" onClick="{{ close }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font: 500 14px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; height: 40px; padding: 0 16px; border: 0; background: transparent; color: var(--foreground)">Annuler</button>
+            <button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font: 500 14px 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; height: 40px; padding: 0 16px; border: 0; background: var(--primary); color: var(--primary-foreground)">Ajouter</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sombre":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: true };
+  }
+  renderVals() {
+    return {
+      themeClass: (this.props.sombre ?? false) ? 'dark' : '',
+      isOpen: this.state.open,
+      open: () => this.setState({ open: true }),
+      close: () => this.setState({ open: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -6,16 +6,138 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+const LAYERS = "Import forbidden by the layered architecture (see .claude/rules/).";
+
 const config = defineConfig({
-  fmt: { ignorePatterns: ["src/routeTree.gen.ts"] },
+  // doc/visuels mirrors the published design canvases byte for byte.
+  fmt: { ignorePatterns: ["src/routeTree.gen.ts", "doc/visuels/**"] },
   lint: {
     ignorePatterns: ["src/routeTree.gen.ts"],
+    plugins: ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      eqeqeq: "error",
+      "no-console": ["warn", { allow: ["error"] }],
+      "typescript/no-explicit-any": "error",
+      "typescript/no-non-null-assertion": "error",
+      "typescript/consistent-type-imports": "error",
+      "typescript/no-floating-promises": "error",
+      "typescript/no-misused-promises": "error",
+      "typescript/switch-exhaustiveness-check": "error",
+      "import/no-cycle": "error",
+      "import/no-relative-parent-imports": "error",
+      "react/jsx-key": "error",
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
+      "jsx-a11y/alt-text": "error",
+      "jsx-a11y/label-has-associated-control": [
+        "error",
+        { labelComponents: ["Label"], controlComponents: ["Input", "Textarea", "SelectTrigger"] },
+      ],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["node:sqlite"], message: LAYERS }] },
+      ],
+    },
+    overrides: [
+      {
+        files: ["src/routes/**", "src/components/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            { patterns: [{ group: ["node:sqlite", "@/data/*"], message: LAYERS }] },
+          ],
+          // Colors come from theme classes only: no inline style.
+          "react/forbid-dom-props": ["error", { forbid: ["style"] }],
+        },
+      },
+      {
+        files: ["src/services/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["node:sqlite", "@/data/db", "@/components/*", "@/routes/*"],
+                  message: LAYERS,
+                },
+              ],
+            },
+          ],
+          "no-restricted-globals": [
+            "error",
+            { name: "Date", message: "Receive the current date as a parameter." },
+          ],
+        },
+      },
+      // Server functions are where the current date is created and injected into services.
+      { files: ["src/services/*-server.ts"], rules: { "no-restricted-globals": "off" } },
+      {
+        files: ["src/data/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                { group: ["@/services/*", "@/components/*", "@/routes/*"], message: LAYERS },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["**/__tests__/**"],
+        rules: { "no-restricted-globals": "off", "typescript/no-non-null-assertion": "off" },
+      },
+      { files: ["src/data/__tests__/**"], rules: { "no-restricted-imports": "off" } },
+      {
+        files: ["src/routes/**/__tests__/**", "src/components/**/__tests__/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                { group: ["node:sqlite", "@/data/db", "@/data/*-repository"], message: LAYERS },
+              ],
+            },
+          ],
+        },
+      },
+      // The Base UI Label is a bare <label> receiving htmlFor through props; call sites are checked via labelComponents.
+      {
+        files: ["src/components/ui/label.tsx"],
+        rules: { "jsx-a11y/label-has-associated-control": "off" },
+      },
+    ],
     options: { typeAware: true, typeCheck: true },
   },
+  test: {
+    coverage: {
+      provider: "v8",
+      include: ["src/services/**/*-service.ts"],
+      thresholds: { 100: true },
+    },
+    projects: [
+      { test: { name: "node", include: ["src/**/__tests__/**/*.test.ts"], environment: "node" } },
+      {
+        test: {
+          name: "dom",
+          include: ["src/**/__tests__/**/*.test.tsx"],
+          environment: "jsdom",
+          setupFiles: ["src/test-setup.ts"],
+        },
+      },
+    ],
+  },
   resolve: { tsconfigPaths: true },
-  plugins: lazyPlugins(() => [devtools(), tailwindcss(), tanstackStart(), viteReact()]),
+  plugins: lazyPlugins(() => [
+    devtools(),
+    tailwindcss(),
+    tanstackStart({ router: { routeFileIgnorePattern: "__tests__" } }),
+    viteReact(),
+  ]),
 });
 
 export default config;
