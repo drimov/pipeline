@@ -1,6 +1,6 @@
 ---
 name: backlog
-description: Manage the backlog in GitHub Issues with gh. Use when the user says « crée une issue », « ajoute au backlog », « envoie les lots sur GitHub », or when a bug or a fix comes up during work.
+description: Manage the backlog in GitHub Issues with gh. Use when the user says "create an issue", "add to the backlog", "send the lots to GitHub", or when a bug or a fix comes up during work.
 ---
 
 # backlog · the backlog lives in GitHub
@@ -15,19 +15,18 @@ Principle: one topic = one issue, created right away with `gh issue create`.
 |---|---|
 | `lot` | A lot from lots.md: one thing the user does end to end |
 | `bug` | Incorrect behavior, with steps to reproduce it |
-| `relecture` | A review finding to fix |
+| `review` | A review finding to fix |
 
 Creation: `gh label create lot 2>/dev/null || true`
 
 ## Title
-- A lot: « Lot N · <titre avec un verbe> », as in lots.md.
-- Others: the problem, in French, factual. Not the solution.
+- A lot: "Lot N · <title starting with a verb>", as in lots.md.
+- Others: the problem, factual. Not the solution.
 
 ## Body
-- Written in French.
 - Lot: the user journey, then the acceptance criteria as `- [ ]` checkboxes.
 - Bug: what was observed, and how to reproduce it.
-- Link related issues: `Bloqué par #3`, `Découvert pendant #5`.
+- Link related issues: `Blocked by #3`, `Found during #5`.
 
 ## PR
 - A PR that addresses an issue contains `Closes #N`: the issue closes on merge.
