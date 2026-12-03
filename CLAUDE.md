@@ -4,13 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Pipeline: a single-user mini CRM for freelancers (records on a kanban, follow-up tasks, dashboard). `INTENT.md` is the product spec (domain rules and acceptance criteria): read it before implementing any feature. Key domain rules that are easy to get wrong:
+Read INTENT.md before any work.
 
-- One entity, "record". Kanban statuses: Prospect, Contact, Negotiation, Closed won. "Refused" is a badge/flag, **not** a status: a refused record leaves the kanban but keeps its status.
-- Tasks always belong to a record and have a date-only due date; "today" is the user's local day. Deleting a record deletes its tasks.
-- Data must persist across reloads. No auth for now.
+`INTENT.md` is the product spec (domain rules and acceptance criteria) and the single source of truth for them: don't restate them here.
 
-The repo is currently a scaffold (one route, one test); persistence and domain code don't exist yet.
+The repo is currently a scaffold (one route, the shadcn `Button`, two tests); persistence and domain code don't exist yet.
 
 ## Commands
 
@@ -30,7 +28,7 @@ The repo is currently a scaffold (one route, one test); persistence and domain c
 - shadcn/ui (style `new-york`, Radix via the `radix-ui` package): add components with `pnpm dlx shadcn@latest add <name>`; they land in `src/components/ui/`. `shadcn init` is interactive and doesn't work here: `components.json` is already set up. Components import `cn` from the official `cn` package (replaces clsx + tailwind-merge); `src/lib/utils.ts` only re-exports it.
 - Tests live in `tests/`, import from `vite-plus/test` (never `vitest`). Plain components: `renderToString`. Route components are lazy (code-splitting): render `Route.options.component` with `react-dom/static` `prerender`, which awaits them.
 - Lint rule `vite-plus/prefer-vite-plus-imports` is an error: import from `vite-plus`/`vite-plus/test` rather than `vite`/`vitest`.
-- `vite` is overridden to `@voidzero-dev/vite-plus-core` via the pnpm catalog in `pnpm-workspace.yaml`; bump versions there.
+- `vite` is overridden to `@voidzero-dev/vite-plus-core` via the pnpm catalog in `pnpm-workspace.yaml` **and** `pnpm.overrides` in `package.json` (both pin `1.2.0`): bump `vite`, `vite-plus` and the override together.
 
 ## Conventions
 
