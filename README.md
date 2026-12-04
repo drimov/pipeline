@@ -30,11 +30,11 @@ Before the first end-to-end run, install the browser: `vp exec playwright instal
 
 ## Visuals
 
-Before a lot that changes the UI, design proposals are drawn on a Claude design canvas. Their sources are versioned in `doc/visuels/<lot>/project/` (`canvas.json` plus one `.dc.html` per artboard) to track how the design evolves. These files need the canvas runtime: open the canvas instead.
+Design proposals (design system, mockups, lots) are drawn on a Claude design canvas. Their sources can be versioned in `doc/visuels/<name>/project/` (`canvas.json` plus one `.dc.html` per artboard, see `.claude/rules/visuals.md`) to track how the design evolves. These files need the canvas runtime: open the canvas instead.
 
-| Lot | Canvas                                            |
-| --- | ------------------------------------------------- |
-| 1   | https://claude.ai/artifact/VkkVxs1hn8hQUZuwS2v4vz |
+| Visual  | Canvas                                            |
+| ------- | ------------------------------------------------- |
+| `lot-1` | https://claude.ai/artifact/VkkVxs1hn8hQUZuwS2v4vz |
 
 ```bash
 start https://claude.ai/artifact/VkkVxs1hn8hQUZuwS2v4vz   # Windows
