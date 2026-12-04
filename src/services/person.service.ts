@@ -319,54 +319,76 @@ export function createPersonService(repositories: Repositories, now: Date) {
     return (await signatures.listByPerson(personId)).at(-1)
   }
 
-  async function applyStage(person: Person, target: StageChoice) {
+  type StageChange = {
+    patch: Partial<NewPerson>
+    entry: PersonEntry
+    signed: boolean
+  }
+
+  function stageChange(
+    person: Person,
+    target: StageChoice
+  ): StageChange | null {
     const revived = person.refusalReason !== null
-    if (target === (person.stage ?? "none") && !revived) return
+    if (target === (person.stage ?? "none") && !revived) return null
     if (person.stage === "signed")
       throw new Error("Un projet signé se termine avec « Projet terminé ».")
 
     if (target === "none") {
       if (person.type !== "client")
         throw new Error("Un prospect a toujours une étape.")
-      await people.update(person.id, { stage: null, amount: null })
-      await log(person.id, "stage", "Projet clos")
-      return
+      return {
+        patch: { stage: null, amount: null },
+        entry: entry("stage", "Projet clos"),
+        signed: false
+      }
     }
     if (target === "to-contact" && person.type === "client")
       throw new Error("Un client ne repasse pas en « À contacter ».")
 
-    if (target === "signed") {
-      await people.update(person.id, {
-        stage: "signed",
-        type: "client",
-        refusalReason: null,
-        refusedOn: null,
-        clientSince: person.clientSince ?? monthOf(today)
-      })
+    if (target === "signed")
+      return {
+        patch: {
+          stage: "signed",
+          type: "client",
+          refusalReason: null,
+          refusedOn: null,
+          clientSince: person.clientSince ?? monthOf(today)
+        },
+        entry: entry(
+          "signed",
+          person.type === "prospect" ? "Signé, devient client" : "Projet signé"
+        ),
+        signed: true
+      }
+
+    return {
+      patch: { stage: target, refusalReason: null, refusedOn: null },
+      entry: entry(
+        "stage",
+        `${revived ? "Relancé, passé en" : "Passé en"} ${stageLabels[target]}`
+      ),
+      signed: false
+    }
+  }
+
+  async function applyStage(
+    person: Person,
+    change: StageChange | null,
+    fields: Partial<NewPerson> = {}
+  ) {
+    const updated = await people.update(
+      person.id,
+      { ...fields, ...change?.patch },
+      change?.entry
+    )
+    if (change?.signed)
       await signatures.create({
         personId: person.id,
         signedOn: today,
-        amount: person.amount,
-        source: person.source
+        amount: updated.amount,
+        source: updated.source
       })
-      await log(
-        person.id,
-        "signed",
-        person.type === "prospect" ? "Signé, devient client" : "Projet signé"
-      )
-      return
-    }
-
-    await people.update(person.id, {
-      stage: target,
-      refusalReason: null,
-      refusedOn: null
-    })
-    await log(
-      person.id,
-      "stage",
-      `${revived ? "Relancé, passé en" : "Passé en"} ${stageLabels[target]}`
-    )
   }
 
   async function ensureDueFollowUp(id: string) {
@@ -640,18 +662,23 @@ export function createPersonService(repositories: Repositories, now: Date) {
         patch.followUpTime = orNull(input.followUpTime)
         patch.followUpDoneOn = null
       }
-      const updated = await people.update(person.id, patch)
+      const change =
+        input.stage === undefined
+          ? null
+          : stageChange({ ...person, ...patch }, input.stage)
+      if (input.note) await log(person.id, "note", input.note)
+      await applyStage(person, change, patch)
       if (input.amount !== undefined && person.stage === "signed") {
         const signature = await currentSignature(person.id)
         if (signature)
           await signatures.update(signature.id, { amount: input.amount })
       }
-      if (input.note) await log(person.id, "note", input.note)
-      if (input.stage !== undefined) await applyStage(updated, input.stage)
     },
 
     moveStage: async (id: string, stage: Stage): Promise<void> => {
-      await applyStage(await find(id), stage)
+      const person = await find(id)
+      const change = stageChange(person, stage)
+      if (change) await applyStage(person, change)
     },
 
     finishProject: async (id: string): Promise<void> => {

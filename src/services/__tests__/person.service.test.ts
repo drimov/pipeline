@@ -461,6 +461,57 @@ describe("PersonService · Étapes", () => {
     )
   })
 
+  it("déplace une carte en Négociation et le note dans l'historique en une seule écriture", async () => {
+    const lead = person({ stage: "in-discussion", refusalReason: null })
+    const { service, repos } = setup({ people: [lead] })
+    const update = vi.spyOn(repos.people, "update")
+
+    await service.moveStage(lead.id, "negotiation")
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      { stage: "negotiation", refusalReason: null, refusedOn: null },
+      { date: today, kind: "stage", text: "Passé en Négociation", reason: null }
+    )
+    expect((await repos.people.get(lead.id))?.stage).toBe("negotiation")
+    expect(await repos.history.listByPerson(lead.id)).toHaveLength(1)
+  })
+
+  it("enregistre le montant et l'étape en une seule écriture", async () => {
+    const lead = person({ stage: "in-discussion" })
+    const { service, repos } = setup({ people: [lead] })
+    const update = vi.spyOn(repos.people, "update")
+
+    await service.save({ id: lead.id, amount: 4800, stage: "negotiation" })
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      expect.objectContaining({ amount: 4800, stage: "negotiation" }),
+      expect.objectContaining({ kind: "stage", text: "Passé en Négociation" })
+    )
+  })
+
+  it("n'enregistre rien quand l'étape choisie est impossible", async () => {
+    const client = person({
+      type: "client",
+      stage: "in-discussion",
+      amount: 900
+    })
+    const { service, repos } = setup({ people: [client] })
+
+    await expect(
+      service.save({ id: client.id, amount: 2000, stage: "to-contact" })
+    ).rejects.toThrow("Un client ne repasse pas")
+
+    expect(await repos.people.get(client.id)).toMatchObject({
+      stage: "in-discussion",
+      amount: 900
+    })
+    expect(await repos.history.listByPerson(client.id)).toEqual([])
+  })
+
   it("ne fait rien quand l'étape ne change pas", async () => {
     const lead = person({ stage: "negotiation" })
     const { service } = setup({ people: [lead] })
