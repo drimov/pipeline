@@ -154,7 +154,7 @@ describe("Coque de l'application", () => {
 })
 
 describe("Fiche d'une personne", () => {
-  async function renderPanel() {
+  async function renderPanel(prepare?: (id: string) => Promise<void>) {
     const created = await run(
       createPerson({
         type: "prospect",
@@ -164,6 +164,7 @@ describe("Fiche d'une personne", () => {
         followUp: "none"
       })
     )
+    await prepare?.(created.id)
     const detail = await run(getPerson(created.id))
     const view = renderInRouter(() =>
       detail ? <PersonPanel person={detail} /> : null
@@ -186,6 +187,38 @@ describe("Fiche d'une personne", () => {
         data: { id, stage: "in-discussion" }
       })
     )
+  })
+
+  it("affiche l'historique daté, du plus récent au plus ancien", async () => {
+    await renderPanel(async (id) => {
+      await run(savePerson({ id, note: "Rappeler après les fêtes" }))
+    })
+
+    const history = screen.getByRole("region", { name: "Historique" })
+    const entries = within(history).getAllByRole("listitem")
+    expect(entries.map((entry) => entry.textContent)).toEqual([
+      "ven. 4 déc.Rappeler après les fêtes",
+      "ven. 4 déc.Ajouté"
+    ])
+  })
+
+  it("enregistre « À savoir »", async () => {
+    const { user, id } = await renderPanel()
+    const save = screen.getByRole("button", { name: "Enregistrer" })
+    expect(save.hasAttribute("disabled")).toBe(true)
+
+    await user.type(
+      screen.getByLabelText("À savoir"),
+      "Décide avec son associé."
+    )
+    await user.click(save)
+
+    await waitFor(() =>
+      expect(fns.savePerson).toHaveBeenCalledWith({
+        data: { id, about: "Décide avec son associé." }
+      })
+    )
+    expect((await run(getPerson(id)))?.about).toBe("Décide avec son associé.")
   })
 
   it("exige un motif avant « Pas intéressé »", async () => {
