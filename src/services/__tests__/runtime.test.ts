@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vite-plus/test"
 
-import { getNavigationCounts, markDone } from "@/services/person.service"
+import {
+  createPerson,
+  getNavigationCounts,
+  markDone
+} from "@/services/person.service"
 import { run } from "@/services/runtime"
 
 describe("Runtime des fonctions serveur", () => {
   it("exécute un cas d'usage avec les couches de l'application", async () => {
+    await run(
+      createPerson({
+        type: "prospect",
+        firstName: "Léa",
+        lastName: "Roy",
+        phone: "06 12 34 56 78",
+        followUp: "none"
+      })
+    )
+
     expect((await run(getNavigationCounts)).prospects).toBeGreaterThan(0)
   })
 

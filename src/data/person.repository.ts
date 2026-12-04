@@ -1,62 +1,21 @@
-import { Context, DateTime, Effect, Layer } from "effect"
+import { eq, sql } from "drizzle-orm"
+import { Context, Effect, Layer } from "effect"
 
-import { personSeed } from "@/data/fakes/person.seed"
-import { createInMemoryTable } from "@/data/in-memory-table"
+import { getDatabase, type Database } from "@/data/db"
+import type {
+  personTypes,
+  refusalReasons,
+  sources,
+  stages
+} from "@/data/schema"
+import { people } from "@/data/schema"
 
-export const personTypes = ["prospect", "client"] as const
 export type PersonType = (typeof personTypes)[number]
-
-export const stages = [
-  "to-contact",
-  "in-discussion",
-  "negotiation",
-  "signed"
-] as const
 export type Stage = (typeof stages)[number]
-
-export const sources = [
-  "linkedin",
-  "referral",
-  "trade-show",
-  "website",
-  "word-of-mouth",
-  "other"
-] as const
 export type Source = (typeof sources)[number]
-
-export const refusalReasons = [
-  "price",
-  "timing",
-  "competitor",
-  "no-need",
-  "no-answer",
-  "other"
-] as const
 export type RefusalReason = (typeof refusalReasons)[number]
 
-export type Person = {
-  id: string
-  type: PersonType
-  firstName: string
-  lastName: string
-  company: string | null
-  phone: string | null
-  email: string | null
-  source: Source | null
-  referredBy: string | null
-  about: string | null
-  clientSince: string | null
-  stage: Stage | null
-  amount: number | null
-  refusalReason: RefusalReason | null
-  refusedOn: string | null
-  followUpReason: string | null
-  followUpDate: string | null
-  followUpTime: string | null
-  followUpDoneOn: string | null
-  archivedAt: string | null
-  createdAt: Date
-}
+export type Person = typeof people.$inferSelect
 
 export type NewPerson = Omit<Person, "id">
 
@@ -70,21 +29,42 @@ export class PersonRepository extends Context.Service<
   }
 >()("PersonRepository") {}
 
+// SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
+const insertionOrder = sql`rowid`
+
 export function makePersonRepository(
-  rows: readonly Person[]
+  db: Database
 ): PersonRepository["Service"] {
-  const table = createInMemoryTable(rows)
+  const get = (id: string) =>
+    db.select().from(people).where(eq(people.id, id)).get()
+
   return {
-    list: () => Effect.sync(() => table.all()),
-    get: (id) => Effect.sync(() => table.get(id)),
-    create: (input) => Effect.sync(() => table.insert(input)),
-    update: (id, patch) => Effect.sync(() => table.update(id, patch))
+    list: () =>
+      Effect.sync(() => db.select().from(people).orderBy(insertionOrder).all()),
+    get: (id) => Effect.sync(() => get(id)),
+    create: (input) =>
+      Effect.sync(() => {
+        const created = db.insert(people).values(input).returning().get()
+        if (!created) throw new Error("Insertion de la personne sans retour")
+        return created
+      }),
+    update: (id, patch) =>
+      Effect.sync(() => {
+        const updated =
+          Object.keys(patch).length === 0
+            ? get(id)
+            : db
+                .update(people)
+                .set(patch)
+                .where(eq(people.id, id))
+                .returning()
+                .get()
+        if (!updated) throw new Error(`Personne introuvable : ${id}`)
+        return updated
+      })
   }
 }
 
-export const personRepositoryLayer = Layer.effect(
-  PersonRepository,
-  Effect.map(DateTime.nowInCurrentZone, (now) =>
-    makePersonRepository(personSeed(now))
-  )
+export const personRepositoryLayer = Layer.sync(PersonRepository, () =>
+  makePersonRepository(getDatabase())
 )

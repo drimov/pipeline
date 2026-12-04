@@ -1,0 +1,163 @@
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+import { Effect, Layer } from "effect"
+import { describe, expect, it } from "vite-plus/test"
+
+import { openDatabase, type Database } from "@/data/db"
+import {
+  PersonRepository,
+  makePersonRepository,
+  type NewPerson
+} from "@/data/person.repository"
+import { personRepositoryFake } from "@/data/person.repository.fake"
+
+const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
+
+const repositoryOf = (layer: Layer.Layer<PersonRepository>) =>
+  Effect.runSync(Effect.provide(PersonRepository, layer))
+
+const drizzleLayer = (db: Database) =>
+  Layer.sync(PersonRepository, () => makePersonRepository(db))
+
+const lea: NewPerson = {
+  type: "prospect",
+  firstName: "Léa",
+  lastName: "Roy",
+  company: "Atelier Roy",
+  phone: "06 12 34 56 78",
+  email: null,
+  source: "referral",
+  referredBy: "Hugo Faure",
+  about: null,
+  clientSince: null,
+  stage: "to-contact",
+  amount: null,
+  refusalReason: null,
+  refusedOn: null,
+  followUpReason: "Premier appel",
+  followUpDate: "2026-12-04",
+  followUpTime: null,
+  followUpDoneOn: null,
+  archivedAt: null,
+  createdAt: new Date("2026-12-04T09:00:00Z")
+}
+
+const hugo: NewPerson = {
+  ...lea,
+  type: "client",
+  firstName: "Hugo",
+  lastName: "Faure",
+  company: null,
+  phone: null,
+  email: "hugo@faure.fr",
+  source: null,
+  referredBy: null,
+  clientSince: "2025-03",
+  stage: null,
+  followUpReason: null,
+  followUpDate: null,
+  createdAt: new Date("2026-12-01T09:00:00Z")
+}
+
+describe.each([
+  ["fake", () => repositoryOf(personRepositoryFake())],
+  ["Drizzle", () => repositoryOf(drizzleLayer(openDatabase(":memory:")))]
+])("PersonRepository (%s)", (_, createRepository) => {
+  it("renvoie une liste vide sur une base neuve", async () => {
+    expect(await run(createRepository().list())).toEqual([])
+  })
+
+  it("crée une personne avec un id et garde chaque champ", async () => {
+    const repository = createRepository()
+
+    const created = await run(repository.create(lea))
+
+    expect(created).toEqual({ ...lea, id: expect.any(String) })
+    expect(await run(repository.get(created.id))).toEqual(created)
+  })
+
+  it("liste les personnes dans l'ordre d'ajout", async () => {
+    const repository = createRepository()
+    const first = await run(repository.create(lea))
+    const second = await run(repository.create(hugo))
+
+    expect(await run(repository.list())).toEqual([first, second])
+  })
+
+  it("ne trouve pas une personne inconnue", async () => {
+    expect(await run(createRepository().get("inconnu"))).toBeUndefined()
+  })
+
+  it("modifie une personne et renvoie la version à jour", async () => {
+    const repository = createRepository()
+    const created = await run(repository.create(lea))
+
+    const updated = await run(
+      repository.update(created.id, {
+        stage: "negotiation",
+        amount: 1200,
+        company: null
+      })
+    )
+
+    expect(updated).toEqual({
+      ...created,
+      stage: "negotiation",
+      amount: 1200,
+      company: null
+    })
+    expect(await run(repository.get(created.id))).toEqual(updated)
+  })
+
+  it("renvoie la personne inchangée pour une modification vide", async () => {
+    const repository = createRepository()
+    const created = await run(repository.create(lea))
+
+    expect(await run(repository.update(created.id, {}))).toEqual(created)
+  })
+
+  it("refuse de modifier une personne inconnue", async () => {
+    const repository = createRepository()
+
+    await expect(
+      run(repository.update("inconnu", { amount: 1 }))
+    ).rejects.toThrow()
+    await expect(run(repository.update("inconnu", {}))).rejects.toThrow()
+  })
+
+  it("ne laisse pas modifier ses lignes de l'extérieur", async () => {
+    const repository = createRepository()
+    const created = await run(repository.create(lea))
+
+    created.firstName = "Autre"
+    const [listed] = await run(repository.list())
+    listed!.lastName = "Autre"
+
+    expect(await run(repository.get(created.id))).toMatchObject({
+      firstName: "Léa",
+      lastName: "Roy"
+    })
+  })
+})
+
+describe("PersonRepository (Drizzle, fichier)", () => {
+  it("relit la personne après réouverture de la base", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "pipeline-"))
+    const path = join(folder, "test.db")
+    try {
+      const first = openDatabase(path)
+      const created = await run(repositoryOf(drizzleLayer(first)).create(lea))
+      first.$client.close()
+
+      const second = openDatabase(path)
+      expect(await run(repositoryOf(drizzleLayer(second)).list())).toEqual([
+        created
+      ])
+      second.$client.close()
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+})

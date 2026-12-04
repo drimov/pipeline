@@ -3,13 +3,11 @@ import { DateTime, Effect } from "effect"
 import { HistoryEntryRepository } from "@/data/history-entry.repository"
 import {
   PersonRepository,
-  refusalReasons,
-  sources,
-  stages,
   type RefusalReason,
   type Source,
   type Stage
 } from "@/data/person.repository"
+import { refusalReasons, sources, stages } from "@/data/schema"
 import { SignatureRepository } from "@/data/signature.repository"
 import {
   followUpOf,

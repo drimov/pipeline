@@ -368,6 +368,8 @@ const config = defineConfig({
     options: { typeAware: true, typeCheck: true }
   },
   test: {
+    // Tests never touch the development database: the app layers open a throwaway one.
+    env: { DATABASE_PATH: ":memory:" },
     coverage: {
       provider: "v8",
       include: ["src/services/**/*.service.ts"],

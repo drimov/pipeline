@@ -1,32 +1,13 @@
-import { Context, DateTime, Effect, Layer } from "effect"
+import { desc, eq, sql } from "drizzle-orm"
+import { Context, Effect, Layer } from "effect"
 
-import { historyEntrySeed } from "@/data/fakes/history-entry.seed"
-import { createInMemoryTable } from "@/data/in-memory-table"
-import type { RefusalReason } from "@/data/person.repository"
+import { getDatabase, type Database } from "@/data/db"
+import type { historyKinds } from "@/data/schema"
+import { historyEntries } from "@/data/schema"
 
-export const historyKinds = [
-  "created",
-  "note",
-  "stage",
-  "signed",
-  "finished",
-  "refused",
-  "abandoned",
-  "call-done",
-  "archived",
-  "restored",
-  "edited"
-] as const
 export type HistoryKind = (typeof historyKinds)[number]
 
-export type HistoryEntry = {
-  id: string
-  personId: string
-  date: string
-  kind: HistoryKind
-  text: string
-  reason: RefusalReason | null
-}
+export type HistoryEntry = typeof historyEntries.$inferSelect
 
 export type NewHistoryEntry = Omit<HistoryEntry, "id">
 
@@ -44,24 +25,44 @@ export function newestFirst(entries: HistoryEntry[]): HistoryEntry[] {
   return [...entries].reverse().sort((a, b) => b.date.localeCompare(a.date))
 }
 
+// SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
+const insertionOrder = sql`rowid`
+
 export function makeHistoryEntryRepository(
-  rows: readonly HistoryEntry[]
+  db: Database
 ): HistoryEntryRepository["Service"] {
-  const table = createInMemoryTable(rows)
   return {
-    list: () => Effect.sync(() => table.all()),
+    list: () =>
+      Effect.sync(() =>
+        db.select().from(historyEntries).orderBy(insertionOrder).all()
+      ),
     listByPerson: (personId) =>
       Effect.sync(() =>
-        newestFirst(table.all().filter((entry) => entry.personId === personId))
+        db
+          .select()
+          .from(historyEntries)
+          .where(eq(historyEntries.personId, personId))
+          .orderBy(desc(historyEntries.date), desc(insertionOrder))
+          .all()
       ),
-    create: (input) => Effect.sync(() => table.insert(input)),
-    remove: (id) => Effect.sync(() => table.remove(id))
+    create: (input) =>
+      Effect.sync(() => {
+        const created = db
+          .insert(historyEntries)
+          .values(input)
+          .returning()
+          .get()
+        if (!created) throw new Error("Insertion de l'historique sans retour")
+        return created
+      }),
+    remove: (id) =>
+      Effect.sync(() => {
+        db.delete(historyEntries).where(eq(historyEntries.id, id)).run()
+      })
   }
 }
 
-export const historyEntryRepositoryLayer = Layer.effect(
+export const historyEntryRepositoryLayer = Layer.sync(
   HistoryEntryRepository,
-  Effect.map(DateTime.nowInCurrentZone, (now) =>
-    makeHistoryEntryRepository(historyEntrySeed(now))
-  )
+  () => makeHistoryEntryRepository(getDatabase())
 )

@@ -1,11 +1,6 @@
 import { Schema } from "effect"
 
-import {
-  personTypes,
-  refusalReasons,
-  sources,
-  stages
-} from "@/data/person.repository"
+import { personTypes, refusalReasons, sources, stages } from "@/data/schema"
 
 const isFilled = Schema.isNonEmpty({ message: "Champ obligatoire" }).abort()
 
