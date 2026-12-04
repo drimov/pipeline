@@ -10,6 +10,8 @@ export type HistoryEntry = typeof historyEntries.$inferSelect
 
 export type NewHistoryEntry = Omit<HistoryEntry, "id">
 
+export type PersonEntry = Omit<NewHistoryEntry, "personId">
+
 export interface HistoryEntryRepository {
   list(): Promise<HistoryEntry[]>
   listByPerson(personId: string): Promise<HistoryEntry[]>

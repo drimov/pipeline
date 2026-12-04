@@ -20,6 +20,7 @@ import {
 import type {
   DuplicateQueryInput,
   NewPersonInput,
+  PersonDetailsInput,
   SavePersonInput
 } from "@/services/person.validator"
 
@@ -48,6 +49,9 @@ beforeEach(() => {
   )
   fns.findDuplicate.mockImplementation(
     ({ data }: { data: DuplicateQueryInput }) => service.findDuplicate(data)
+  )
+  fns.editPersonDetails.mockImplementation(
+    ({ data }: { data: PersonDetailsInput }) => service.editDetails(data)
   )
   fns.savePerson.mockImplementation(({ data }: { data: SavePersonInput }) =>
     service.save(data)
@@ -230,5 +234,86 @@ describe("Fiche d'une personne", () => {
         data: { id, reason: "timing" }
       })
     )
+  })
+
+  async function openEditForm(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("button", { name: "Modifier" }))
+    return within(
+      await screen.findByRole("dialog", { name: "Modifier la personne" })
+    )
+  }
+
+  it("enregistre un nouveau téléphone depuis « Modifier »", async () => {
+    const { user, id } = await renderPanel()
+
+    const form = await openEditForm(user)
+    expect(form.getByLabelText<HTMLInputElement>("Prénom").value).toBe(
+      "Margaux"
+    )
+    const phone = form.getByLabelText<HTMLInputElement>("Téléphone")
+    expect(phone.value).toBe("06 12 48 90 33")
+    await user.clear(phone)
+    await user.type(phone, "07 98 76 54 32")
+    await user.click(form.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(fns.editPersonDetails).toHaveBeenCalledWith({
+        data: expect.objectContaining({ id, phone: "07 98 76 54 32" })
+      })
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Modifier la personne" })
+      ).toBeNull()
+    )
+    const detail = await service.getPerson(id)
+    expect(detail?.phone).toBe("07 98 76 54 32")
+    expect(detail?.history[0]?.text).toBe("Coordonnées modifiées")
+  })
+
+  it("refuse de vider téléphone et email", async () => {
+    const { user } = await renderPanel()
+
+    const form = await openEditForm(user)
+    await user.clear(form.getByLabelText("Téléphone"))
+    await user.click(form.getByRole("button", { name: "Enregistrer" }))
+
+    expect(
+      await form.findByText("Indique au moins un téléphone ou un email.")
+    ).toBeTruthy()
+    expect(fns.editPersonDetails).not.toHaveBeenCalled()
+  })
+
+  it("ne signale pas la personne elle-même comme doublon", async () => {
+    await service.create({
+      type: "client",
+      firstName: "Hugo",
+      lastName: "Faure",
+      phone: "07 11 22 33 44",
+      followUp: "none"
+    })
+    const { user, id } = await renderPanel()
+
+    const form = await openEditForm(user)
+    await user.click(form.getByLabelText("Prénom"))
+    await user.tab()
+    await user.click(form.getByLabelText("Téléphone"))
+    await user.tab()
+
+    await waitFor(() =>
+      expect(fns.findDuplicate).toHaveBeenCalledWith({
+        data: expect.objectContaining({ excludeId: id })
+      })
+    )
+    expect(form.queryByText(/Doublon possible/)).toBeNull()
+
+    const phone = form.getByLabelText("Téléphone")
+    await user.clear(phone)
+    await user.type(phone, "0711223344")
+    await user.tab()
+
+    expect(
+      await form.findByText(/Hugo Faure existe déjà \(même téléphone\)/)
+    ).toBeTruthy()
   })
 })

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test"
+import { describe, expect, it, vi } from "vite-plus/test"
 
 import {
   now,
@@ -835,6 +835,46 @@ describe("PersonService · Création et modification", () => {
     await expect(
       service.editDetails({ id: "inconnu", firstName: "A", lastName: "B" })
     ).rejects.toThrow("introuvable")
+  })
+
+  it("ajoute la personne et son entrée « Ajouté » en une seule écriture", async () => {
+    const { service, repos } = setup()
+    const create = vi.spyOn(repos.people, "create")
+
+    const created = await service.create(newProspect)
+
+    expect(create).toHaveBeenCalledWith(expect.anything(), {
+      date: today,
+      kind: "created",
+      text: "Ajouté",
+      reason: null
+    })
+    expect(await repos.history.listByPerson(created.id)).toHaveLength(1)
+  })
+
+  it("modifie les coordonnées et leur entrée d'historique en une seule écriture", async () => {
+    const lead = person({})
+    const { service, repos } = setup({ people: [lead] })
+    const update = vi.spyOn(repos.people, "update")
+
+    await service.editDetails({
+      id: lead.id,
+      firstName: "Léa",
+      lastName: "Roy",
+      phone: "07 11 22 33 44"
+    })
+
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      expect.objectContaining({ phone: "07 11 22 33 44" }),
+      {
+        date: today,
+        kind: "edited",
+        text: "Coordonnées modifiées",
+        reason: null
+      }
+    )
+    expect(await repos.history.listByPerson(lead.id)).toHaveLength(1)
   })
 
   it("met à jour « Client depuis » d'un client quand il est saisi", async () => {

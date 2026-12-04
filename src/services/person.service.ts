@@ -1,7 +1,8 @@
 import type {
   HistoryEntry,
   HistoryEntryRepository,
-  HistoryKind
+  HistoryKind,
+  PersonEntry
 } from "@/data/history-entry.repository"
 import type {
   NewPerson,
@@ -297,13 +298,21 @@ export function createPersonService(repositories: Repositories, now: Date) {
     return person
   }
 
+  function entry(
+    kind: HistoryKind,
+    text: string,
+    reason: RefusalReason | null = null
+  ): PersonEntry {
+    return { date: today, kind, text, reason }
+  }
+
   async function log(
     personId: string,
     kind: HistoryKind,
     text: string,
     reason: RefusalReason | null = null
   ) {
-    await history.create({ personId, date: today, kind, text, reason })
+    await history.create({ personId, ...entry(kind, text, reason) })
   }
 
   async function currentSignature(personId: string) {
@@ -592,32 +601,32 @@ export function createPersonService(repositories: Repositories, now: Date) {
         archivedAt: null,
         createdAt: now
       }
-      const created = await people.create(person)
-      await log(
-        created.id,
-        "created",
-        client ? "Ajouté comme client existant" : "Ajouté"
+      return people.create(
+        person,
+        entry("created", client ? "Ajouté comme client existant" : "Ajouté")
       )
-      return created
     },
 
     editDetails: async (input: PersonDetailsInput): Promise<void> => {
       const person = await find(input.id)
-      await people.update(person.id, {
-        firstName: input.firstName,
-        lastName: input.lastName,
-        company: orNull(input.company),
-        phone: orNull(input.phone),
-        email: orNull(input.email),
-        source: input.source ?? null,
-        referredBy:
-          input.source === "referral" ? orNull(input.referredBy) : null,
-        clientSince:
-          person.type === "client"
-            ? (orNull(input.clientSince) ?? person.clientSince)
-            : person.clientSince
-      })
-      await log(person.id, "edited", "Coordonnées modifiées")
+      await people.update(
+        person.id,
+        {
+          firstName: input.firstName,
+          lastName: input.lastName,
+          company: orNull(input.company),
+          phone: orNull(input.phone),
+          email: orNull(input.email),
+          source: input.source ?? null,
+          referredBy:
+            input.source === "referral" ? orNull(input.referredBy) : null,
+          clientSince:
+            person.type === "client"
+              ? (orNull(input.clientSince) ?? person.clientSince)
+              : person.clientSince
+        },
+        entry("edited", "Coordonnées modifiées")
+      )
     },
 
     save: async (input: SavePersonInput): Promise<void> => {

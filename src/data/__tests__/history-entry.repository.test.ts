@@ -40,10 +40,10 @@ const person: NewPerson = {
 describe.each([
   [
     "fake",
-    () => ({
-      people: createInMemoryPersonRepository(),
-      history: createInMemoryHistoryEntryRepository()
-    })
+    () => {
+      const history = createInMemoryHistoryEntryRepository()
+      return { people: createInMemoryPersonRepository(history), history }
+    }
   ],
   [
     "Drizzle",

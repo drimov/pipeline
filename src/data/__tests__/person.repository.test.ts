@@ -6,6 +6,11 @@ import { describe, expect, it } from "vite-plus/test"
 
 import { openDatabase } from "@/data/db"
 import {
+  createHistoryEntryRepository,
+  type PersonEntry
+} from "@/data/history-entry.repository"
+import { createInMemoryHistoryEntryRepository } from "@/data/history-entry.repository.fake"
+import {
   createPersonRepository,
   type NewPerson
 } from "@/data/person.repository"
@@ -34,6 +39,13 @@ const lea: NewPerson = {
   createdAt: new Date("2026-12-04T09:00:00Z")
 }
 
+const edited: PersonEntry = {
+  date: "2026-12-04",
+  kind: "edited",
+  text: "Coordonnées modifiées",
+  reason: null
+}
+
 const hugo: NewPerson = {
   ...lea,
   type: "client",
@@ -52,7 +64,10 @@ const hugo: NewPerson = {
 }
 
 describe.each([
-  ["fake", () => createInMemoryPersonRepository()],
+  [
+    "fake",
+    () => createInMemoryPersonRepository(createInMemoryHistoryEntryRepository())
+  ],
   ["Drizzle", () => createPersonRepository(openDatabase(":memory:"))]
 ])("PersonRepository (%s)", (_, createRepository) => {
   it("renvoie une liste vide sur une base neuve", async () => {
@@ -125,6 +140,87 @@ describe.each([
       firstName: "Léa",
       lastName: "Roy"
     })
+  })
+})
+
+describe.each([
+  [
+    "fake",
+    () => {
+      const history = createInMemoryHistoryEntryRepository()
+      return { people: createInMemoryPersonRepository(history), history }
+    }
+  ],
+  [
+    "Drizzle",
+    () => {
+      const db = openDatabase(":memory:")
+      return {
+        people: createPersonRepository(db),
+        history: createHistoryEntryRepository(db)
+      }
+    }
+  ]
+])("PersonRepository avec historique (%s)", (_, createRepositories) => {
+  it("crée une personne avec son entrée d'historique", async () => {
+    const { people, history } = createRepositories()
+
+    const created = await people.create(lea, {
+      ...edited,
+      kind: "created",
+      text: "Ajouté"
+    })
+
+    expect(created).toEqual({ ...lea, id: expect.any(String) })
+    expect(await history.listByPerson(created.id)).toEqual([
+      {
+        id: expect.any(String),
+        personId: created.id,
+        date: "2026-12-04",
+        kind: "created",
+        text: "Ajouté",
+        reason: null
+      }
+    ])
+  })
+
+  it("modifie une personne avec son entrée d'historique", async () => {
+    const { people, history } = createRepositories()
+    const created = await people.create(lea)
+
+    const updated = await people.update(
+      created.id,
+      { phone: "07 00 00 00 00" },
+      edited
+    )
+    const unchanged = await people.update(created.id, {}, edited)
+
+    expect(updated).toEqual({ ...created, phone: "07 00 00 00 00" })
+    expect(unchanged).toEqual(updated)
+    expect(await history.listByPerson(created.id)).toMatchObject([
+      { personId: created.id, kind: "edited" },
+      { personId: created.id, kind: "edited" }
+    ])
+    await expect(people.update("inconnu", {}, edited)).rejects.toThrow()
+  })
+})
+
+describe("PersonRepository avec historique (Drizzle, transaction)", () => {
+  const broken = { ...edited, date: null } as unknown as PersonEntry
+
+  it("n'écrit ni la personne ni la modification si l'entrée d'historique échoue", async () => {
+    const db = openDatabase(":memory:")
+    const people = createPersonRepository(db)
+    const history = createHistoryEntryRepository(db)
+    const created = await people.create(lea)
+
+    await expect(people.create(hugo, broken)).rejects.toThrow()
+    await expect(
+      people.update(created.id, { phone: "07 00 00 00 00" }, broken)
+    ).rejects.toThrow()
+
+    expect(await people.list()).toEqual([created])
+    expect(await history.list()).toEqual([])
   })
 })
 
