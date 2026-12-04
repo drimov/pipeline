@@ -1,6 +1,5 @@
-import { DateTime } from "effect"
-
 import type { Person } from "@/data/person.repository"
+import { addDays, localDate, monthIndexOf, monthOf } from "@/lib/calendar-date"
 
 export const seedIds = {
   claire: "seed-claire-martin",
@@ -18,23 +17,8 @@ export const seedIds = {
   paul: "seed-paul-lefevre"
 } as const
 
-export function seedCalendar(now: DateTime.Zoned) {
-  const { year, month } = DateTime.toParts(now)
-  return {
-    today: DateTime.formatIsoDate(now),
-    year,
-    currentMonth: month - 1,
-    day: (offset: number) =>
-      DateTime.formatIsoDate(DateTime.add(now, { days: offset })),
-    dateIn: (monthIndex: number, day: number) =>
-      DateTime.formatIsoDateUtc(
-        DateTime.makeUnsafe({ year, month: monthIndex + 1, day })
-      )
-  }
-}
-
-export function claireSignatureMonth(now: DateTime.Zoned): number {
-  return Math.max(seedCalendar(now).currentMonth - 3, 0)
+export function claireSignatureMonth(today: string): number {
+  return Math.max(monthIndexOf(today) - 3, 0)
 }
 
 const blank = {
@@ -56,11 +40,13 @@ const blank = {
   archivedAt: null
 } satisfies Partial<Person>
 
-export function personSeed(now: DateTime.Zoned): Person[] {
-  const { today, day, year } = seedCalendar(now)
+export function personSeed(now: Date): Person[] {
+  const today = localDate(now)
+  const day = (offset: number) => addDays(today, offset)
   const created = (daysAgo: number) =>
-    DateTime.toDate(DateTime.subtract(now, { hours: daysAgo * 24 }))
-  const claireMonth = String(claireSignatureMonth(now) + 1).padStart(2, "0")
+    new Date(now.getTime() - daysAgo * 86_400_000)
+  const year = today.slice(0, 4)
+  const claireMonth = String(claireSignatureMonth(today) + 1).padStart(2, "0")
 
   return [
     {
@@ -143,7 +129,7 @@ export function personSeed(now: DateTime.Zoned): Person[] {
       email: "camille@robin-archi.fr",
       source: "referral",
       referredBy: "Claire Martin",
-      clientSince: today.slice(0, 7),
+      clientSince: monthOf(today),
       stage: "signed",
       amount: 5600,
       followUpReason: "Réunion de lancement",

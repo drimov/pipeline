@@ -3,11 +3,12 @@ import { describe, expect, it } from "vite-plus/test"
 import type { HistoryEntry } from "@/data/history-entry.repository"
 import type { Signature } from "@/data/signature.repository"
 import {
+  now,
   person,
-  testRuntime,
+  repositories,
   today
 } from "@/services/__tests__/person-fixtures"
-import { getDashboard } from "@/services/dashboard.service"
+import { createDashboardService } from "@/services/dashboard.service"
 
 const signature = (
   personId: string,
@@ -68,7 +69,7 @@ describe("DashboardService", () => {
       followUpDate: "2026-12-01",
       refusalReason: "price"
     })
-    const run = testRuntime({
+    const { people, history, signatures } = repositories({
       people: [
         referral,
         linkedin,
@@ -97,7 +98,10 @@ describe("DashboardService", () => {
       ]
     })
 
-    const dashboard = await run(getDashboard)
+    const dashboard = await createDashboardService(
+      { people, history, signatures },
+      now
+    ).getDashboard()
 
     expect(dashboard.month).toMatchObject({
       signed: { amount: 5600, count: 1 },
@@ -169,7 +173,10 @@ describe("DashboardService", () => {
   })
 
   it("reste lisible sans aucune donnée", async () => {
-    const dashboard = await testRuntime()(getDashboard)
+    const dashboard = await createDashboardService(
+      repositories(),
+      now
+    ).getDashboard()
 
     expect(dashboard.month.signingRate.percent).toBeNull()
     expect(dashboard.sources).toMatchObject({

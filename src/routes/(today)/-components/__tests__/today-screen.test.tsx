@@ -12,14 +12,13 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { TodayScreen } from "@/routes/(today)/-components/today-screen"
 import {
   type Person,
+  now,
   person as basePerson,
-  testRuntime
+  repositories
 } from "@/services/__tests__/person-fixtures"
 import {
-  getToday,
-  markDone,
-  postpone,
-  undoDone
+  type PersonService,
+  createPersonService
 } from "@/services/person.service"
 
 const fns = vi.hoisted(() => ({
@@ -75,18 +74,18 @@ const rows = [
   })
 ]
 
-let run: ReturnType<typeof testRuntime>
+let service: PersonService
 
 function setup(people: Person[]) {
-  run = testRuntime({ people })
+  service = createPersonService(repositories({ people }), now)
   fns.markDone.mockImplementation(({ data }: { data: { id: string } }) =>
-    run(markDone(data.id))
+    service.markDone(data.id)
   )
   fns.undoDone.mockImplementation(({ data }: { data: { id: string } }) =>
-    run(undoDone(data.id))
+    service.undoDone(data.id)
   )
   fns.postpone.mockImplementation(({ data }: { data: { id: string } }) =>
-    run(postpone(data.id))
+    service.postpone(data.id)
   )
 
   const rootRoute = createRootRoute()
@@ -97,7 +96,7 @@ function setup(people: Person[]) {
       personne:
         typeof search.personne === "string" ? search.personne : undefined
     }),
-    loader: () => run(getToday),
+    loader: () => service.getToday(),
     component: function Page() {
       return <TodayScreen today={page.useLoaderData()} person={null} />
     }

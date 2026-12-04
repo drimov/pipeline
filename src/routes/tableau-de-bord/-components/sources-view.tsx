@@ -4,7 +4,7 @@ import {
   sourceLabels
 } from "@/routes/-components/labels"
 import {
-  BarList,
+  BarRow,
   Empty,
   Panel,
   StatTile,
@@ -20,6 +20,8 @@ export function SourcesView({
   year: string
 }) {
   const { topSource, bestRate, worstRate, reasons } = sources
+  const maxSource = Math.max(0, ...sources.rows.map((row) => row.amount))
+  const maxReason = Math.max(0, ...reasons.map((row) => row.count))
   const topReason = reasons[0]
   return (
     <>
@@ -69,16 +71,17 @@ export function SourcesView({
           {sources.rows.length === 0 ? (
             <Empty>Pas encore de données cette année.</Empty>
           ) : (
-            <BarList
-              rows={sources.rows.map((row) => ({
-                key: row.source,
-                label: sourceLabels[row.source],
-                value: `${formatAmount(row.amount)} · ${row.signed}/${row.signed + row.refused} · ${row.rate === null ? "—" : `${row.rate} %`}`,
-                tip: `${sourceLabels[row.source]} : ${plural(row.signed, "signé", "signés")}, ${row.refused} refus, ${row.open} prospects en cours`,
-                amount: row.amount,
-                color: "var(--status-won)"
-              }))}
-            />
+            sources.rows.map((row) => (
+              <BarRow
+                key={row.source}
+                label={sourceLabels[row.source]}
+                value={`${formatAmount(row.amount)} · ${row.signed}/${row.signed + row.refused} · ${row.rate === null ? "—" : `${row.rate} %`}`}
+                tip={`${sourceLabels[row.source]} : ${plural(row.signed, "signé", "signés")}, ${row.refused} refus, ${row.open} prospects en cours`}
+                amount={row.amount}
+                max={maxSource}
+                barClass="bg-status-won"
+              />
+            ))
           )}
         </Panel>
         <Panel
@@ -88,16 +91,17 @@ export function SourcesView({
           {reasons.length === 0 ? (
             <Empty>Aucun refus cette année.</Empty>
           ) : (
-            <BarList
-              rows={reasons.map((row) => ({
-                key: row.reason,
-                label: reasonLabels[row.reason],
-                value: String(row.count),
-                tip: `${reasonLabels[row.reason]} : ${row.count} refus`,
-                amount: row.count,
-                color: "var(--destructive)"
-              }))}
-            />
+            reasons.map((row) => (
+              <BarRow
+                key={row.reason}
+                label={reasonLabels[row.reason]}
+                value={String(row.count)}
+                tip={`${reasonLabels[row.reason]} : ${row.count} refus`}
+                amount={row.count}
+                max={maxReason}
+                barClass="bg-destructive"
+              />
+            ))
           )}
         </Panel>
       </div>

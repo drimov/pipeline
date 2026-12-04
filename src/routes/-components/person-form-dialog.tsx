@@ -1,5 +1,9 @@
-import { useForm, useStore, type StandardSchemaV1 } from "@tanstack/react-form"
-import { useState, type ComponentProps, type ReactNode } from "react"
+import {
+  useState,
+  type FocusEvent,
+  type FormEvent,
+  type ReactNode
+} from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +23,8 @@ import {
   SelectValue
 } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { fieldErrorsFrom, type FieldErrors } from "@/lib/field-errors"
+import { validate } from "@/lib/validate"
 import { sourceLabels } from "@/routes/-components/labels"
 import type {
   Duplicate,
@@ -27,8 +33,6 @@ import type {
   Source
 } from "@/services/person.service"
 import {
-  decodeNewPersonInput,
-  decodePersonDetailsInput,
   newPersonInputValidator,
   personDetailsInputValidator,
   type DuplicateQueryInput,
@@ -106,17 +110,6 @@ export function PersonFormDialog(props: PersonFormProps) {
   )
 }
 
-type PersonFormValues = Partial<
-  (typeof NewPersonInput)["Encoded"] & (typeof PersonDetailsInput)["Encoded"]
->
-
-const duplicateFields: ReadonlyArray<string> = [
-  "firstName",
-  "lastName",
-  "phone",
-  "email"
-]
-
 function PersonForm({
   mode,
   onOpenChange,
@@ -127,107 +120,87 @@ function PersonForm({
   onOpenDuplicate
 }: PersonFormProps) {
   const editing = mode.kind === "edit" ? mode.person : null
+  const [type, setType] = useState<PersonType>(
+    editing?.type ?? (mode.kind === "create" ? mode.defaultType : "prospect")
+  )
+  const [source, setSource] = useState<Source | "">(editing?.source ?? "")
+  const [followUp, setFollowUp] = useState<FollowUpChoice>("none")
+  const [errors, setErrors] = useState<FieldErrors>({})
   const [failed, setFailed] = useState(false)
   const [duplicate, setDuplicate] = useState<Duplicate | null>(null)
 
-  const defaultValues: PersonFormValues = {
-    id: editing?.id,
-    type:
-      editing?.type ?? (mode.kind === "create" ? mode.defaultType : "prospect"),
-    firstName: editing?.firstName ?? "",
-    lastName: editing?.lastName ?? "",
-    company: editing?.company ?? "",
-    phone: editing?.phone ?? "",
-    email: editing?.email ?? "",
-    source: editing?.source ?? undefined,
-    referredBy:
-      editing?.source === "referral" ? (editing.referredBy ?? "") : "",
-    clientSince: editing?.clientSince ?? "",
-    followUp: "none",
-    followUpDate: undefined,
-    followUpReason: ""
+  const text = (data: FormData, name: string) => {
+    const value = data.get(name)
+    return typeof value === "string" ? value : ""
   }
 
-  const validator: StandardSchemaV1<PersonFormValues> = editing
-    ? personDetailsInputValidator
-    : newPersonInputValidator
+  async function checkDuplicate(form: HTMLFormElement | null) {
+    if (!form) return
+    const data = new FormData(form)
+    setDuplicate(
+      await onFindDuplicate({
+        excludeId: editing?.id,
+        firstName: text(data, "firstName"),
+        lastName: text(data, "lastName"),
+        phone: text(data, "phone"),
+        email: text(data, "email")
+      })
+    )
+  }
 
-  const form = useForm({
-    defaultValues,
-    validators: { onSubmit: validator },
-    listeners: {
-      onBlur: ({ fieldApi, formApi }) => {
-        if (!duplicateFields.includes(fieldApi.name)) return
-        const { firstName, lastName, phone, email } = formApi.state.values
-        void onFindDuplicate({
-          excludeId: editing?.id,
-          firstName,
-          lastName,
-          phone,
-          email
-        }).then(setDuplicate)
-      }
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        if (editing) {
-          await onEdit(decodePersonDetailsInput(value))
-          await onSaved({
-            id: editing.id,
-            type: editing.type,
-            followUp: "none"
-          })
-        } else {
-          const input = decodeNewPersonInput(value)
-          const id = await onCreate(input)
-          await onSaved({ id, type: input.type, followUp: input.followUp })
-        }
-      } catch {
-        setFailed(true)
-        return
-      }
-      onOpenChange(false)
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const details = {
+      firstName: text(data, "firstName"),
+      lastName: text(data, "lastName"),
+      company: text(data, "company"),
+      phone: text(data, "phone"),
+      email: text(data, "email"),
+      source: source || undefined,
+      referredBy: text(data, "referredBy"),
+      clientSince: text(data, "clientSince")
     }
+    try {
+      if (editing) {
+        const result = await validate(personDetailsInputValidator, {
+          id: editing.id,
+          ...details
+        })
+        if (!result.ok) return setErrors(result.errors)
+        await onEdit(result.value)
+        await onSaved({ id: editing.id, type: editing.type, followUp: "none" })
+      } else {
+        const result = await validate(newPersonInputValidator, {
+          type,
+          ...details,
+          followUp,
+          followUpDate: text(data, "followUpDate") || undefined,
+          followUpReason: text(data, "followUpReason")
+        })
+        if (!result.ok) return setErrors(result.errors)
+        const id = await onCreate(result.value)
+        await onSaved({ id, type, followUp })
+      }
+    } catch (error) {
+      const fieldErrors = fieldErrorsFrom(error)
+      setErrors(fieldErrors ?? {})
+      setFailed(!fieldErrors)
+      return
+    }
+    onOpenChange(false)
+  }
+
+  const input = (name: string) => ({
+    id: name,
+    name,
+    onBlur: ["firstName", "lastName", "phone", "email"].includes(name)
+      ? (event: FocusEvent<HTMLInputElement>) =>
+          void checkDuplicate(event.currentTarget.form)
+      : undefined,
+    "aria-invalid": errors[name] ? true : undefined,
+    "aria-describedby": errors[name] ? `${name}-error` : undefined
   })
-
-  const type = useStore(form.store, (state) => state.values.type)
-  const source = useStore(form.store, (state) => state.values.source)
-  const followUp = useStore(form.store, (state) => state.values.followUp)
-
-  const textField = (
-    name:
-      | "firstName"
-      | "lastName"
-      | "company"
-      | "phone"
-      | "email"
-      | "referredBy"
-      | "clientSince"
-      | "followUpReason",
-    label: string,
-    inputProps: ComponentProps<typeof Input> = {},
-    className?: string
-  ) => (
-    <form.Field name={name}>
-      {(field) => {
-        const error = field.state.meta.errors[0]?.message
-        return (
-          <Field id={name} label={label} error={error} className={className}>
-            <Input
-              {...inputProps}
-              id={name}
-              name={name}
-              value={field.state.value ?? ""}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${name}-error` : undefined}
-            />
-          </Field>
-        )
-      }}
-    </form.Field>
-  )
 
   return (
     <>
@@ -245,55 +218,60 @@ function PersonForm({
       </DialogHeader>
       <form
         noValidate
-        onSubmit={(event) => {
-          event.preventDefault()
-          void form.handleSubmit()
-        }}
+        onSubmit={(event) => void handleSubmit(event)}
         className="flex flex-col gap-5"
       >
         {!editing && (
-          <form.Field
-            name="type"
-            listeners={{
-              onChange: ({ value }) => {
-                if (value !== "client") form.setFieldValue("clientSince", "")
-              }
+          <ToggleGroup
+            aria-label="Type"
+            variant="outline"
+            spacing={0}
+            value={[type]}
+            onValueChange={(value: string[]) => {
+              const next = value[0]
+              if (next === "prospect" || next === "client") setType(next)
             }}
+            className="w-full"
           >
-            {(field) => (
-              <ToggleGroup
-                aria-label="Type"
-                variant="outline"
-                spacing={0}
-                value={field.state.value ? [field.state.value] : []}
-                onValueChange={(value: string[]) => {
-                  const next = value[0]
-                  if (next === "prospect" || next === "client")
-                    field.handleChange(next)
-                }}
-                className="w-full"
-              >
-                <ToggleGroupItem value="prospect" className="h-10 flex-1">
-                  Prospect
-                </ToggleGroupItem>
-                <ToggleGroupItem value="client" className="h-10 flex-1">
-                  Client existant
-                </ToggleGroupItem>
-              </ToggleGroup>
-            )}
-          </form.Field>
+            <ToggleGroupItem value="prospect" className="h-10 flex-1">
+              Prospect
+            </ToggleGroupItem>
+            <ToggleGroupItem value="client" className="h-10 flex-1">
+              Client existant
+            </ToggleGroupItem>
+          </ToggleGroup>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          {textField("firstName", "Prénom")}
-          {textField("lastName", "Nom")}
-          {textField(
-            "company",
-            "Entreprise (facultatif)",
-            {},
-            "flex flex-col gap-1.5 sm:col-span-2"
-          )}
-          {textField("phone", "Téléphone", { type: "tel" })}
-          {textField("email", "Email", { type: "email" })}
+          <Field id="firstName" label="Prénom" error={errors.firstName}>
+            <Input {...input("firstName")} defaultValue={editing?.firstName} />
+          </Field>
+          <Field id="lastName" label="Nom" error={errors.lastName}>
+            <Input {...input("lastName")} defaultValue={editing?.lastName} />
+          </Field>
+          <Field
+            id="company"
+            label="Entreprise (facultatif)"
+            className="flex flex-col gap-1.5 sm:col-span-2"
+          >
+            <Input
+              {...input("company")}
+              defaultValue={editing?.company ?? ""}
+            />
+          </Field>
+          <Field id="phone" label="Téléphone" error={errors.phone}>
+            <Input
+              {...input("phone")}
+              type="tel"
+              defaultValue={editing?.phone ?? ""}
+            />
+          </Field>
+          <Field id="email" label="Email" error={errors.email}>
+            <Input
+              {...input("email")}
+              type="email"
+              defaultValue={editing?.email ?? ""}
+            />
+          </Field>
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">
           Au moins un téléphone ou un email.
@@ -315,115 +293,86 @@ function PersonForm({
             </Button>
           </output>
         )}
-        {type === "client" &&
-          textField("clientSince", "Client depuis (facultatif)", {
-            type: "month"
-          })}
+        {type === "client" && (
+          <Field
+            id="clientSince"
+            label="Client depuis (facultatif)"
+            error={errors.clientSince}
+          >
+            <Input
+              {...input("clientSince")}
+              type="month"
+              defaultValue={editing?.clientSince ?? ""}
+            />
+          </Field>
+        )}
         {!editing && (
           <div className="flex flex-col gap-3">
-            <form.Field
-              name="followUp"
-              listeners={{
-                onChange: ({ value }) => {
-                  if (value !== "date")
-                    form.setFieldValue("followUpDate", undefined)
-                  if (value === "none") form.setFieldValue("followUpReason", "")
-                }
-              }}
-            >
-              {(field) => (
-                <Field id="followUp" label="Première relance">
-                  <Select
-                    items={followUpItems}
-                    value={field.state.value}
-                    onValueChange={(value) =>
-                      field.handleChange(value as FollowUpChoice)
-                    }
-                  >
-                    <SelectTrigger id="followUp" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(followUpItems).map(([value, label]) => (
-                        <SelectItem key={value} value={value}>
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              )}
-            </form.Field>
+            <Field id="followUp" label="Première relance">
+              <Select
+                items={followUpItems}
+                value={followUp}
+                onValueChange={(value) => setFollowUp(value as FollowUpChoice)}
+              >
+                <SelectTrigger id="followUp" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(followUpItems).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
             {followUp === "date" && (
-              <form.Field name="followUpDate">
-                {(field) => {
-                  const error = field.state.meta.errors[0]?.message
-                  return (
-                    <Field id="followUpDate" label="Date" error={error}>
-                      <Input
-                        id="followUpDate"
-                        name="followUpDate"
-                        type="date"
-                        value={field.state.value ?? ""}
-                        onChange={(event) =>
-                          field.handleChange(event.target.value || undefined)
-                        }
-                        onBlur={field.handleBlur}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={
-                          error ? "followUpDate-error" : undefined
-                        }
-                      />
-                    </Field>
-                  )
-                }}
-              </form.Field>
+              <Field id="followUpDate" label="Date" error={errors.followUpDate}>
+                <Input {...input("followUpDate")} type="date" />
+              </Field>
             )}
-            {followUp !== "none" &&
-              textField("followUpReason", "Motif (facultatif)", {
-                placeholder:
-                  type === "client" ? "Prendre des nouvelles" : "Premier appel"
-              })}
+            {followUp !== "none" && (
+              <Field id="followUpReason" label="Motif (facultatif)">
+                <Input
+                  {...input("followUpReason")}
+                  placeholder={
+                    type === "client"
+                      ? "Prendre des nouvelles"
+                      : "Premier appel"
+                  }
+                />
+              </Field>
+            )}
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <form.Field
-            name="source"
-            listeners={{
-              onChange: ({ value }) =>
-                form.setFieldValue(
-                  "referredBy",
-                  value === "referral" ? (editing?.referredBy ?? "") : ""
-                )
-            }}
-          >
-            {(field) => (
-              <Field id="source" label="D’où vient la personne ?">
-                <Select
-                  items={sourceLabels}
-                  value={field.state.value ?? null}
-                  onValueChange={(value) =>
-                    field.handleChange((value as Source | null) ?? undefined)
-                  }
-                >
-                  <SelectTrigger id="source" className="w-full">
-                    <SelectValue placeholder="Choisir…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(sourceLabels).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            )}
-          </form.Field>
-          {source === "referral" &&
-            textField("referredBy", "Recommandé par", {
-              placeholder: "Ex. Hugo Faure"
-            })}
+          <Field id="source" label="D’où vient la personne ?">
+            <Select
+              items={sourceLabels}
+              value={source || null}
+              onValueChange={(value) => setSource((value as Source) ?? "")}
+            >
+              <SelectTrigger id="source" className="w-full">
+                <SelectValue placeholder="Choisir…" />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(sourceLabels).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          {source === "referral" && (
+            <Field id="referredBy" label="Recommandé par">
+              <Input
+                {...input("referredBy")}
+                placeholder="Ex. Hugo Faure"
+                defaultValue={editing?.referredBy ?? ""}
+              />
+            </Field>
+          )}
         </div>
         {failed && (
           <p role="alert" className="text-sm text-destructive">

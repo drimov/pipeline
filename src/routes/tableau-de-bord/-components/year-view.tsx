@@ -1,11 +1,5 @@
-import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts"
+import { cn } from "cn"
 
-import {
-  type ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent
-} from "@/components/ui/chart"
 import {
   formatAmount,
   monthInitials,
@@ -14,98 +8,10 @@ import {
 import {
   Panel,
   StatTile,
+  heightClass,
   plural
 } from "@/routes/tableau-de-bord/-components/dashboard-parts"
-import { useIsPhone } from "@/routes/tableau-de-bord/-components/use-is-phone"
 import type { Dashboard } from "@/services/dashboard.service"
-
-const monthConfig = {
-  month: { label: "Mois", color: "var(--foreground)" },
-  current: { label: "Mois en cours", color: "var(--chart-1)" }
-} satisfies ChartConfig
-
-function DirectLabel({
-  x,
-  y,
-  width,
-  value
-}: {
-  x?: number | string
-  y?: number | string
-  width?: number | string
-  value?: unknown
-}) {
-  if (typeof value !== "string" || !value) return null
-  return (
-    <text
-      x={Number(x) + Number(width) / 2}
-      y={Number(y) - 4}
-      textAnchor="middle"
-      className="fill-foreground font-mono text-[0.625rem] sm:text-[0.6875rem]"
-    >
-      {value}
-    </text>
-  )
-}
-
-function MonthChart({ year }: { year: Dashboard["year"] }) {
-  const isPhone = useIsPhone()
-  const best = year.bestMonth
-  const data = year.months.map((month) => {
-    const labelled =
-      month.monthIndex === year.currentMonth ||
-      month.monthIndex === best?.monthIndex
-    return {
-      month: isPhone
-        ? monthInitials[month.monthIndex]
-        : monthShortLabels[month.monthIndex],
-      amount: month.amount,
-      direct: labelled && month.amount > 0 ? formatAmount(month.amount) : "",
-      tip: `${monthShortLabels[month.monthIndex]} ${year.year} : ${month.amount > 0 ? formatAmount(month.amount) : "rien signé"}`,
-      fill:
-        month.monthIndex === year.currentMonth
-          ? "var(--color-current)"
-          : "var(--color-month)"
-    }
-  })
-  return (
-    <ChartContainer
-      aria-hidden="true"
-      config={monthConfig}
-      initialDimension={{ width: 320, height: 184 }}
-      className="aspect-auto h-46 w-full"
-    >
-      <BarChart
-        accessibilityLayer={false}
-        data={data}
-        margin={{ top: 18, right: 0, bottom: 0, left: 0 }}
-        barCategoryGap={isPhone ? 2 : 4}
-      >
-        <XAxis
-          dataKey="month"
-          interval={0}
-          tickLine={false}
-          tick={{ className: "fill-muted-foreground" }}
-          axisLine={{ stroke: "var(--color-foreground)" }}
-        />
-        <YAxis hide domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} />
-        <ChartTooltip
-          cursor={false}
-          content={
-            <ChartTooltipContent
-              hideLabel
-              hideIndicator
-              formatter={(_value, _name, item) => item.payload.tip}
-            />
-          }
-        />
-        <Bar dataKey="amount" isAnimationActive={false}>
-          <LabelList dataKey="direct" content={<DirectLabel />} />
-        </Bar>
-      </BarChart>
-    </ChartContainer>
-  )
-}
 
 export function YearView({
   year,
@@ -114,7 +20,10 @@ export function YearView({
   year: Dashboard["year"]
   atStake: number
 }) {
+  const max = Math.max(0, ...year.months.map((month) => month.amount))
   const best = year.bestMonth
+  const labelled = (monthIndex: number) =>
+    monthIndex === year.currentMonth || monthIndex === best?.monthIndex
   const chartLabel = `Chiffre signé par mois en ${year.year} : ${year.months
     .map(
       (month) =>
@@ -150,7 +59,48 @@ export function YearView({
           note="Le mois en cours est en couleur. Survole une barre pour son montant."
         >
           <p className="sr-only">{chartLabel}</p>
-          <MonthChart year={year} />
+          <div
+            aria-hidden="true"
+            className="grid h-40 grid-cols-12 items-end gap-1 border-b border-foreground sm:gap-2"
+          >
+            {year.months.map((month) => (
+              <div
+                key={month.monthIndex}
+                title={`${monthShortLabels[month.monthIndex]} ${year.year} : ${month.amount > 0 ? formatAmount(month.amount) : "rien signé"}`}
+                className="flex h-full min-w-0 flex-col items-center justify-end gap-1"
+              >
+                <span className="font-mono text-[0.625rem] whitespace-nowrap sm:text-[0.6875rem]">
+                  {labelled(month.monthIndex) && month.amount > 0
+                    ? formatAmount(month.amount)
+                    : ""}
+                </span>
+                <span
+                  className={cn(
+                    "block w-full",
+                    heightClass(month.amount, max),
+                    month.monthIndex === year.currentMonth
+                      ? "bg-chart-1"
+                      : "bg-foreground"
+                  )}
+                />
+              </div>
+            ))}
+          </div>
+          <div aria-hidden="true" className="grid grid-cols-12 gap-1 sm:gap-2">
+            {year.months.map((month) => (
+              <span
+                key={month.monthIndex}
+                className="text-center text-xs text-muted-foreground"
+              >
+                <span className="sm:hidden">
+                  {monthInitials[month.monthIndex]}
+                </span>
+                <span className="hidden sm:inline">
+                  {monthShortLabels[month.monthIndex]}
+                </span>
+              </span>
+            ))}
+          </div>
         </Panel>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
