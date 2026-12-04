@@ -1,4 +1,4 @@
-import { useForm, useStore } from "@tanstack/react-form"
+import { useForm, useSelector } from "@tanstack/react-form"
 import { useNavigate, useRouter } from "@tanstack/react-router"
 import { cn } from "cn"
 import { ArrowLeftIcon } from "lucide-react"
@@ -162,7 +162,7 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
       if (saved) formApi.reset()
     }
   })
-  const values = useStore(form.store, (state) => state.values)
+  const values = useSelector(form.store, (state) => state.values)
   const pending = values.stage ?? null
   const planning = values.followUpReason !== undefined
 
@@ -172,7 +172,10 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
     onSubmit: ({ value }) =>
       run(() => setSignatureDate({ data: value }), "Date de signature modifiée")
   })
-  const signedOn = useStore(signature.store, (state) => state.values.signedOn)
+  const signedOn = useSelector(
+    signature.store,
+    (state) => state.values.signedOn
+  )
 
   const isClient = person.type === "client"
   const shownStage = pending ?? person.currentStage

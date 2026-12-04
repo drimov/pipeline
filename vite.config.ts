@@ -32,6 +32,7 @@ const config = defineConfig({
       "typescript/no-floating-promises": "error",
       "typescript/no-misused-promises": "error",
       "typescript/switch-exhaustiveness-check": "error",
+      "typescript/no-deprecated": "error",
       "import/no-cycle": "error",
       "import/no-relative-parent-imports": "error",
       "react/jsx-key": "error",
