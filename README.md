@@ -19,13 +19,13 @@ The `pipeline.db` database is created on first run, and the migrations in `drizz
 
 Off by default: the app opens without signing in. To turn it on, put these variables in `.env.local` (git-ignored, never committed) and restart the server:
 
-| Variable             | Purpose                                                                                             |
-| -------------------- | --------------------------------------------------------------------------------------------------- |
-| `AUTH_ENABLED`       | `true` turns authentication on; absent or `false`, it is off                                        |
-| `AUTH_EMAIL`         | Email of the single account                                                                         |
-| `AUTH_PASSWORD`      | Its password: hashed by Better Auth into the database when the server starts                        |
-| `BETTER_AUTH_SECRET` | Secret that signs the session cookies, at least 32 random characters                                |
-| `BETTER_AUTH_URL`    | Public URL of the app, e.g. `http://localhost:3000` (Better Auth checks request origins against it) |
+| Variable             | Purpose                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_ENABLED`       | `true` turns authentication on; absent or `false`, it is off                                                                                      |
+| `AUTH_EMAIL`         | Email of the single account                                                                                                                       |
+| `AUTH_PASSWORD`      | Its password, at least 8 characters with a lowercase, an uppercase, a digit and a special character; hashed by Better Auth when the server starts |
+| `BETTER_AUTH_SECRET` | Secret that signs the session cookies, at least 32 random characters                                                                              |
+| `BETTER_AUTH_URL`    | Public URL of the app, e.g. `http://localhost:3000` (Better Auth checks request origins against it)                                               |
 
 Generate the secret with `node -e "console.log(crypto.randomBytes(32).toString('base64'))"`.
 

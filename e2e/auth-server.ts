@@ -6,7 +6,7 @@ export const authURL = `http://localhost:${authPort}`
 
 export const authAccount = {
   email: "moi@exemple.fr",
-  password: "mot-de-passe-e2e"
+  password: "Mot-de-passe-e2e-1"
 }
 
 // Throwaway values for the end-to-end server only: never used outside the tests.

@@ -1,6 +1,7 @@
 import { Config, Data, Effect, Redacted } from "effect"
 
 import { AuthRepository } from "@/data/auth.repository"
+import { AuthPassword } from "@/services/auth.validator"
 
 export class SignInRequired extends Data.TaggedError("SignInRequired") {
   override readonly message = "Connexion requise"
@@ -22,7 +23,7 @@ const authEnabled = Config.Boolean("AUTH_ENABLED").pipe(
 
 const configuredAccount = Config.all({
   email: Config.NonEmptyString("AUTH_EMAIL"),
-  password: Config.NonEmptyString("AUTH_PASSWORD").pipe(
+  password: Config.schema(AuthPassword, "AUTH_PASSWORD").pipe(
     Config.map(Redacted.make)
   ),
   secret: Config.NonEmptyString("BETTER_AUTH_SECRET")

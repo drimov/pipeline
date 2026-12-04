@@ -13,7 +13,7 @@ import {
 const enabled = {
   AUTH_ENABLED: "true",
   AUTH_EMAIL: "moi@exemple.fr",
-  AUTH_PASSWORD: "mot-de-passe-1",
+  AUTH_PASSWORD: "Mot-de-passe-1",
   BETTER_AUTH_SECRET: "secret-de-test"
 }
 
@@ -107,7 +107,7 @@ describe("AuthService · accès", () => {
     const { run, signIn } = setup(enabled)
     await run(syncAccount)
 
-    const headers = await signIn("moi@exemple.fr", "mot-de-passe-1")
+    const headers = await signIn("moi@exemple.fr", "Mot-de-passe-1")
 
     expect(await run(authState(headers))).toEqual({
       required: true,
@@ -120,7 +120,7 @@ describe("AuthService · accès", () => {
 
   it("désactivée : l'API de connexion n'existe pas", async () => {
     const { run } = setup({}, [
-      { id: "a", email: "moi@exemple.fr", password: "mot-de-passe-1" }
+      { id: "a", email: "moi@exemple.fr", password: "Mot-de-passe-1" }
     ])
 
     const response = await run(
@@ -129,7 +129,7 @@ describe("AuthService · accès", () => {
           method: "POST",
           body: JSON.stringify({
             email: "moi@exemple.fr",
-            password: "mot-de-passe-1"
+            password: "Mot-de-passe-1"
           })
         })
       )
@@ -149,7 +149,7 @@ describe("AuthService · compte unique de la configuration", () => {
     expect(account?.email).toBe("moi@exemple.fr")
     expect(others).toEqual([])
     expect(
-      await run(repository.passwordMatches(account?.id ?? "", "mot-de-passe-1"))
+      await run(repository.passwordMatches(account?.id ?? "", "Mot-de-passe-1"))
     ).toBe(true)
   })
 
@@ -163,16 +163,16 @@ describe("AuthService · compte unique de la configuration", () => {
     expect(await run(repository.accounts())).toEqual([
       { id: "a", email: "moi@exemple.fr" }
     ])
-    expect(await run(repository.passwordMatches("a", "mot-de-passe-1"))).toBe(
+    expect(await run(repository.passwordMatches("a", "Mot-de-passe-1"))).toBe(
       true
     )
   })
 
   it("garde le compte à jour tel quel, avec ses sessions", async () => {
     const { run, repository, signIn } = setup(enabled, [
-      { id: "a", email: "moi@exemple.fr", password: "mot-de-passe-1" }
+      { id: "a", email: "moi@exemple.fr", password: "Mot-de-passe-1" }
     ])
-    const headers = await signIn("moi@exemple.fr", "mot-de-passe-1")
+    const headers = await signIn("moi@exemple.fr", "Mot-de-passe-1")
 
     await run(syncAccount)
 
@@ -183,7 +183,7 @@ describe("AuthService · compte unique de la configuration", () => {
 
   it("supprime tout autre compte que celui de la configuration", async () => {
     const { run, repository } = setup(enabled, [
-      { id: "old", email: "ancien@exemple.fr", password: "mot-de-passe-1" }
+      { id: "old", email: "ancien@exemple.fr", password: "Mot-de-passe-1" }
     ])
 
     await run(syncAccount)
@@ -204,6 +204,30 @@ describe("AuthService · compte unique de la configuration", () => {
       { id: "old", email: "ancien@exemple.fr" }
     ])
   })
+
+  it.each([
+    ["trop court", "Mdp-1"],
+    ["sans minuscule", "MOT-DE-PASSE-1"],
+    ["sans majuscule", "mot-de-passe-1"],
+    ["sans chiffre", "Mot-de-passe"],
+    ["sans caractère spécial", "Motdepasse1"]
+  ])(
+    "activée avec un mot de passe %s : la configuration est refusée",
+    async (_case, password) => {
+      const { fail, repository, run } = setup({
+        ...enabled,
+        AUTH_PASSWORD: password
+      })
+
+      const error = await fail(syncAccount)
+
+      expect(error._tag).toBe("ConfigError")
+      expect(error.message).toContain(
+        "AUTH_PASSWORD doit faire au moins 8 caractères"
+      )
+      expect(await run(repository.accounts())).toEqual([])
+    }
+  )
 
   it.each(["AUTH_EMAIL", "AUTH_PASSWORD", "BETTER_AUTH_SECRET"])(
     "activée sans %s : la configuration est refusée",
