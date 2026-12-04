@@ -15,7 +15,10 @@ import {
   type Source,
   type Stage
 } from "@/data/person.repository"
-import { SignatureRepository } from "@/data/signature.repository"
+import {
+  SignatureRepository,
+  type SignatureWrite
+} from "@/data/signature.repository"
 import type {
   DropProjectInput,
   DuplicateQueryInput,
@@ -385,7 +388,7 @@ const currentSignature = Effect.fn("currentSignature")(function* (
 type StageChange = {
   patch: Partial<NewPerson>
   entry: PersonEntry
-  signed: boolean
+  signature?: SignatureWrite
 }
 
 const stageChange = Effect.fn("stageChange")(function* (
@@ -400,56 +403,55 @@ const stageChange = Effect.fn("stageChange")(function* (
     if (person.type !== "client") return yield* new ProspectNeedsStage()
     return {
       patch: { stage: null, amount: null },
-      entry: yield* entry("stage", "Projet clos"),
-      signed: false
+      entry: yield* entry("stage", "Projet clos")
     } satisfies StageChange
   }
   if (target === "to-contact" && person.type === "client")
     return yield* new ClientCannotGoBackToContact()
 
-  if (target === "signed")
+  if (target === "signed") {
+    const today = yield* currentDay
     return {
       patch: {
         stage: "signed",
         type: "client",
         refusalReason: null,
         refusedOn: null,
-        clientSince: person.clientSince ?? (yield* currentDay).slice(0, 7)
+        clientSince: person.clientSince ?? today.slice(0, 7)
       },
       entry: yield* entry(
         "signed",
         person.type === "prospect" ? "Signé, devient client" : "Projet signé"
       ),
-      signed: true
+      signature: {
+        create: {
+          signedOn: today,
+          amount: person.amount,
+          source: person.source
+        }
+      }
     } satisfies StageChange
+  }
 
   return {
     patch: { stage: target, refusalReason: null, refusedOn: null },
     entry: yield* entry(
       "stage",
       `${revived ? "Relancé, passé en" : "Passé en"} ${stageLabels[target]}`
-    ),
-    signed: false
+    )
   } satisfies StageChange
 })
 
-const applyStage = Effect.fn("applyStage")(function* (
-  person: Person,
-  change: StageChange | null,
-  fields: Partial<NewPerson> = {}
+const write = Effect.fn("write")(function* (
+  id: string,
+  patch: Partial<NewPerson>,
+  entry?: PersonEntry,
+  signature?: SignatureWrite
 ) {
-  const updated = yield* (yield* PersonRepository).update(
-    person.id,
-    { ...fields, ...change?.patch },
-    change?.entry
-  )
-  if (change?.signed)
-    yield* (yield* SignatureRepository).create({
-      personId: person.id,
-      signedOn: yield* currentDay,
-      amount: updated.amount,
-      source: updated.source
-    })
+  const people = yield* PersonRepository
+  return signature
+    ? yield* people.update(id, patch, entry, signature)
+    : yield* people.update(id, patch, entry)
 })
 
 const ensureDueFollowUp = Effect.fn("ensureDueFollowUp")(function* (
@@ -736,15 +738,21 @@ export const savePerson = Effect.fn("savePerson")(function* (
     input.stage === undefined
       ? null
       : yield* stageChange({ ...person, ...patch }, input.stage)
+  const signature =
+    input.amount !== undefined && person.stage === "signed"
+      ? yield* currentSignature(person.id)
+      : undefined
   if (input.note) yield* log(person.id, "note", input.note)
-  yield* applyStage(person, change, patch)
-  if (input.amount !== undefined && person.stage === "signed") {
-    const signature = yield* currentSignature(person.id)
-    if (signature)
-      yield* (yield* SignatureRepository).update(signature.id, {
-        amount: input.amount
+  yield* write(
+    person.id,
+    { ...patch, ...change?.patch },
+    change?.entry,
+    change?.signature ??
+      (signature && {
+        update: signature.id,
+        patch: { amount: input.amount }
       })
-  }
+  )
 })
 
 export const moveStage = Effect.fn("moveStage")(function* ({
@@ -753,19 +761,21 @@ export const moveStage = Effect.fn("moveStage")(function* ({
 }: MoveStageInput) {
   const person = yield* find(id)
   const change = yield* stageChange(person, stage)
-  if (change) yield* applyStage(person, change)
+  if (change) yield* write(id, change.patch, change.entry, change.signature)
 })
 
 export const finishProject = Effect.fn("finishProject")(function* (id: string) {
   const person = yield* find(id)
   if (person.stage !== "signed") return yield* new ProjectNotSigned()
-  yield* (yield* PersonRepository).update(id, { stage: null, amount: null })
-  yield* log(
+  yield* (yield* PersonRepository).update(
     id,
-    "finished",
-    person.amount === null
-      ? "Projet terminé"
-      : `Projet terminé · ${euros(person.amount)}`
+    { stage: null, amount: null },
+    yield* entry(
+      "finished",
+      person.amount === null
+        ? "Projet terminé"
+        : `Projet terminé · ${euros(person.amount)}`
+    )
   )
 })
 
@@ -774,10 +784,21 @@ export const setSignatureDate = Effect.fn("setSignatureDate")(function* ({
   signedOn
 }: SignatureDateInput) {
   const person = yield* find(id)
-  const signature =
-    person.stage === "signed" ? yield* currentSignature(id) : undefined
+  const all = yield* (yield* SignatureRepository).listByPerson(id)
+  const signature = person.stage === "signed" ? all.at(-1) : undefined
   if (!signature) return yield* new NoCurrentSignature()
-  yield* (yield* SignatureRepository).update(signature.id, { signedOn })
+  let firstSignedOn = signedOn
+  for (const other of all)
+    if (other.id !== signature.id && other.signedOn < firstSignedOn)
+      firstSignedOn = other.signedOn
+  const [first = signature] = all
+  const sinceFirstSignature = person.clientSince === first.signedOn.slice(0, 7)
+  yield* (yield* PersonRepository).update(
+    id,
+    sinceFirstSignature ? { clientSince: firstSignedOn.slice(0, 7) } : {},
+    undefined,
+    { update: signature.id, patch: { signedOn } }
+  )
 })
 
 export const dropProject = Effect.fn("dropProject")(function* ({

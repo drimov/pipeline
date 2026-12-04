@@ -637,6 +637,114 @@ describe("PersonService · Étapes", () => {
     )
   })
 
+  it("signer un prospect écrit le client, son entrée et sa signature datée du jour en une seule écriture", async () => {
+    const lead = person({
+      stage: "negotiation",
+      amount: 4800,
+      source: "referral"
+    })
+    const { run, people, storedSignatures } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(moveStage({ id: lead.id, stage: "signed" }))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      expect.objectContaining({ type: "client", stage: "signed" }),
+      expect.objectContaining({
+        kind: "signed",
+        text: "Signé, devient client"
+      }),
+      {
+        create: { signedOn: today, amount: 4800, source: "referral" }
+      }
+    )
+    expect(await storedSignatures()).toMatchObject([{ personId: lead.id }])
+  })
+
+  it("modifie le montant d'un projet signé et sa signature en une seule écriture", async () => {
+    const signed = person({ type: "client", stage: "signed", amount: 5600 })
+    const { run, people, storedSignatures } = setup({
+      people: [signed],
+      signatures: [
+        {
+          id: "s-1",
+          personId: signed.id,
+          signedOn: today,
+          amount: 5600,
+          source: null
+        }
+      ]
+    })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(savePerson({ id: signed.id, amount: 6000 }))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      signed.id,
+      { amount: 6000 },
+      undefined,
+      { update: "s-1", patch: { amount: 6000 } }
+    )
+    expect((await storedSignatures())[0]?.amount).toBe(6000)
+  })
+
+  it("corriger la date de la première signature déplace « Client depuis »", async () => {
+    const lead = person({ stage: "negotiation" })
+    const existing = person({
+      type: "client",
+      stage: "negotiation",
+      clientSince: "2024-05"
+    })
+    const { run, stored } = setup({ people: [lead, existing] })
+    await run(moveStage({ id: lead.id, stage: "signed" }))
+    await run(moveStage({ id: existing.id, stage: "signed" }))
+
+    await run(setSignatureDate({ id: lead.id, signedOn: "2026-10-15" }))
+    await run(setSignatureDate({ id: existing.id, signedOn: "2026-10-15" }))
+
+    expect((await stored(lead.id))?.clientSince).toBe("2026-10")
+    expect((await stored(existing.id))?.clientSince).toBe("2024-05")
+    expect((await run(getPerson(lead.id)))?.signedOn).toBe("2026-10-15")
+  })
+
+  it("garde « Client depuis » quand une signature plus récente change de date", async () => {
+    const client = person({
+      type: "client",
+      stage: "signed",
+      clientSince: "2026-03"
+    })
+    const { run, stored, storedSignatures } = setup({
+      people: [client],
+      signatures: [
+        {
+          id: "s-old",
+          personId: client.id,
+          signedOn: "2026-03-12",
+          amount: 100,
+          source: null
+        },
+        {
+          id: "s-new",
+          personId: client.id,
+          signedOn: today,
+          amount: 200,
+          source: null
+        }
+      ]
+    })
+
+    await run(setSignatureDate({ id: client.id, signedOn: "2026-11-20" }))
+
+    expect((await stored(client.id))?.clientSince).toBe("2026-03")
+    expect(await storedSignatures()).toEqual([
+      expect.objectContaining({ id: "s-old", signedOn: "2026-03-12" }),
+      expect.objectContaining({ id: "s-new", signedOn: "2026-11-20" })
+    ])
+  })
+
   it("garde « Client depuis » d'un client qui signe un nouveau projet", async () => {
     const client = person({
       type: "client",
@@ -748,6 +856,24 @@ describe("PersonService · Étapes", () => {
     )
     await expect(run(finishProject(signed.id))).rejects.toMatchObject(
       failure("ProjectNotSigned", "Seul un projet signé")
+    )
+  })
+
+  it("Projet terminé retire le projet et note le montant en une seule écriture", async () => {
+    const signed = person({ type: "client", stage: "signed", amount: 5600 })
+    const { run, people } = setup({ people: [signed] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(finishProject(signed.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      signed.id,
+      { stage: null, amount: null },
+      expect.objectContaining({
+        kind: "finished",
+        text: expect.stringMatching(/^Projet terminé · 5\s600 €$/)
+      })
     )
   })
 

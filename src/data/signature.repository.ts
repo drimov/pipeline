@@ -1,18 +1,18 @@
-import { Context, DateTime, Effect, Layer } from "effect"
+import { asc, eq, sql } from "drizzle-orm"
+import { Context, Effect, Layer } from "effect"
 
-import { signatureSeed } from "@/data/fakes/signature.seed"
-import { createInMemoryTable } from "@/data/in-memory-table"
-import type { Source } from "@/data/person.repository"
+import { getDatabase, type Database } from "@/data/db"
+import { signatures } from "@/data/schema"
 
-export type Signature = {
-  id: string
-  personId: string
-  signedOn: string
-  amount: number | null
-  source: Source | null
-}
+export type Signature = typeof signatures.$inferSelect
 
 export type NewSignature = Omit<Signature, "id">
+
+export type PersonSignature = Omit<NewSignature, "personId">
+
+export type SignatureWrite =
+  | { create: PersonSignature }
+  | { update: string; patch: Partial<PersonSignature> }
 
 export class SignatureRepository extends Context.Service<
   SignatureRepository,
@@ -24,27 +24,46 @@ export class SignatureRepository extends Context.Service<
   }
 >()("SignatureRepository") {}
 
+// SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
+const insertionOrder = sql`rowid`
+
 export function makeSignatureRepository(
-  rows: readonly Signature[]
+  db: Database
 ): SignatureRepository["Service"] {
-  const table = createInMemoryTable(rows)
   return {
-    list: () => Effect.sync(() => table.all()),
+    list: () =>
+      Effect.sync(() =>
+        db.select().from(signatures).orderBy(insertionOrder).all()
+      ),
     listByPerson: (personId) =>
       Effect.sync(() =>
-        table
+        db
+          .select()
+          .from(signatures)
+          .where(eq(signatures.personId, personId))
+          .orderBy(asc(signatures.signedOn), insertionOrder)
           .all()
-          .filter((signature) => signature.personId === personId)
-          .sort((a, b) => a.signedOn.localeCompare(b.signedOn))
       ),
-    create: (input) => Effect.sync(() => table.insert(input)),
-    update: (id, patch) => Effect.sync(() => table.update(id, patch))
+    create: (input) =>
+      Effect.sync(() => {
+        const created = db.insert(signatures).values(input).returning().get()
+        if (!created) throw new Error("Insertion de la signature sans retour")
+        return created
+      }),
+    update: (id, patch) =>
+      Effect.sync(() => {
+        const updated = db
+          .update(signatures)
+          .set(patch)
+          .where(eq(signatures.id, id))
+          .returning()
+          .get()
+        if (!updated) throw new Error(`Signature introuvable : ${id}`)
+        return updated
+      })
   }
 }
 
-export const signatureRepositoryLayer = Layer.effect(
-  SignatureRepository,
-  Effect.map(DateTime.nowInCurrentZone, (now) =>
-    makeSignatureRepository(signatureSeed(now))
-  )
+export const signatureRepositoryLayer = Layer.sync(SignatureRepository, () =>
+  makeSignatureRepository(getDatabase())
 )

@@ -5,19 +5,18 @@ import { join } from "node:path"
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
+import { fakeRepositories } from "@/data/__tests__/fake-repositories"
 import { openDatabase, type Database } from "@/data/db"
 import {
-  HistoryEntryRepository,
   makeHistoryEntryRepository,
   type PersonEntry
 } from "@/data/history-entry.repository"
-import { historyEntryRepositoryFake } from "@/data/history-entry.repository.fake"
 import {
   PersonRepository,
   makePersonRepository,
   type NewPerson
 } from "@/data/person.repository"
-import { personRepositoryFake } from "@/data/person.repository.fake"
+import { makeSignatureRepository } from "@/data/signature.repository"
 
 const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
 
@@ -26,19 +25,6 @@ const repositoryOf = (layer: Layer.Layer<PersonRepository>) =>
 
 const drizzleLayer = (db: Database) =>
   Layer.sync(PersonRepository, () => makePersonRepository(db))
-
-const fakeLayer = () =>
-  personRepositoryFake().pipe(Layer.provideMerge(historyEntryRepositoryFake()))
-
-const fakeRepositories = () =>
-  Effect.runSync(
-    Effect.gen(function* () {
-      return {
-        people: yield* PersonRepository,
-        history: yield* HistoryEntryRepository
-      }
-    }).pipe(Effect.provide(fakeLayer()))
-  )
 
 const lea: NewPerson = {
   type: "prospect",
@@ -88,7 +74,7 @@ const hugo: NewPerson = {
 }
 
 describe.each([
-  ["fake", () => repositoryOf(fakeLayer())],
+  ["fake", () => fakeRepositories().people],
   ["Drizzle", () => repositoryOf(drizzleLayer(openDatabase(":memory:")))]
 ])("PersonRepository (%s)", (_, createRepository) => {
   it("renvoie une liste vide sur une base neuve", async () => {
@@ -260,5 +246,100 @@ describe("PersonRepository (Drizzle, fichier)", () => {
     } finally {
       rmSync(folder, { recursive: true, force: true })
     }
+  })
+})
+
+const signedEntry: PersonEntry = {
+  date: "2026-12-04",
+  kind: "signed",
+  text: "Signé, devient client",
+  reason: null
+}
+
+const signature = {
+  signedOn: "2026-12-04",
+  amount: 4800,
+  source: "referral" as const
+}
+
+describe.each([
+  ["fake", fakeRepositories],
+  [
+    "Drizzle",
+    () => {
+      const db = openDatabase(":memory:")
+      return {
+        people: makePersonRepository(db),
+        history: makeHistoryEntryRepository(db),
+        signatures: makeSignatureRepository(db)
+      }
+    }
+  ]
+])("PersonRepository avec signature (%s)", (_, createRepositories) => {
+  it("écrit la personne, son entrée et sa signature ensemble", async () => {
+    const { people, history, signatures } = createRepositories()
+    const created = await run(people.create(lea))
+
+    const updated = await run(
+      people.update(
+        created.id,
+        { type: "client", stage: "signed" },
+        signedEntry,
+        { create: signature }
+      )
+    )
+
+    expect(updated).toMatchObject({ type: "client", stage: "signed" })
+    expect(await run(history.listByPerson(created.id))).toMatchObject([
+      { kind: "signed", text: "Signé, devient client" }
+    ])
+    expect(await run(signatures.listByPerson(created.id))).toEqual([
+      { ...signature, personId: created.id, id: expect.any(String) }
+    ])
+  })
+
+  it("modifie la personne et sa signature ensemble", async () => {
+    const { people, signatures } = createRepositories()
+    const created = await run(people.create(lea))
+    await run(people.update(created.id, {}, signedEntry, { create: signature }))
+    const [current] = await run(signatures.listByPerson(created.id))
+
+    await run(
+      people.update(created.id, { amount: 6000 }, undefined, {
+        update: current!.id,
+        patch: { amount: 6000 }
+      })
+    )
+
+    expect((await run(people.get(created.id)))?.amount).toBe(6000)
+    expect(await run(signatures.listByPerson(created.id))).toEqual([
+      { ...current, amount: 6000 }
+    ])
+  })
+})
+
+describe("PersonRepository avec signature (Drizzle, transaction)", () => {
+  it("n'écrit ni la personne ni son entrée si la signature échoue", async () => {
+    const db = openDatabase(":memory:")
+    const people = makePersonRepository(db)
+    const history = makeHistoryEntryRepository(db)
+    const signatures = makeSignatureRepository(db)
+    const created = await run(people.create(lea))
+    const broken = {
+      ...signature,
+      signedOn: null
+    } as unknown as typeof signature
+
+    await expect(
+      run(
+        people.update(created.id, { stage: "signed" }, signedEntry, {
+          create: broken
+        })
+      )
+    ).rejects.toThrow()
+
+    expect(await run(people.get(created.id))).toEqual(created)
+    expect(await run(history.list())).toEqual([])
+    expect(await run(signatures.list())).toEqual([])
   })
 })

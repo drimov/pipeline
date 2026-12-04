@@ -1,39 +1,17 @@
 import { eq } from "drizzle-orm"
-import { Effect, Layer } from "effect"
+import { Effect } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
+import { fakeRepositories } from "@/data/__tests__/fake-repositories"
 import { openDatabase } from "@/data/db"
 import {
-  HistoryEntryRepository,
   makeHistoryEntryRepository,
   type NewHistoryEntry
 } from "@/data/history-entry.repository"
-import { historyEntryRepositoryFake } from "@/data/history-entry.repository.fake"
-import {
-  PersonRepository,
-  makePersonRepository,
-  type NewPerson
-} from "@/data/person.repository"
-import { personRepositoryFake } from "@/data/person.repository.fake"
+import { makePersonRepository, type NewPerson } from "@/data/person.repository"
 import { people } from "@/data/schema"
 
 const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
-
-const fakeRepositories = () =>
-  Effect.runSync(
-    Effect.gen(function* () {
-      return {
-        people: yield* PersonRepository,
-        history: yield* HistoryEntryRepository
-      }
-    }).pipe(
-      Effect.provide(
-        personRepositoryFake().pipe(
-          Layer.provideMerge(historyEntryRepositoryFake())
-        )
-      )
-    )
-  )
 
 const person: NewPerson = {
   type: "prospect",

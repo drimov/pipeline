@@ -79,3 +79,15 @@ export const historyEntries = sqliteTable("history_entries", {
   text: text().notNull(),
   reason: text({ enum: refusalReasons })
 })
+
+export const signatures = sqliteTable("signatures", {
+  id: text()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  personId: text()
+    .notNull()
+    .references(() => people.id, { onDelete: "cascade" }),
+  signedOn: text().notNull(),
+  amount: integer(),
+  source: text({ enum: sources })
+})

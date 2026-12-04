@@ -4,12 +4,14 @@ import { describe, expect, it } from "vite-plus/test"
 import { openDatabase } from "@/data/db"
 import { historyEntrySeed } from "@/data/fakes/history-entry.seed"
 import { personSeed, seedIds } from "@/data/fakes/person.seed"
+import { signatureSeed } from "@/data/fakes/signature.seed"
 import {
   makeHistoryEntryRepository,
   newestFirst
 } from "@/data/history-entry.repository"
 import { makePersonRepository } from "@/data/person.repository"
 import { seedDatabase } from "@/data/seed-database"
+import { makeSignatureRepository } from "@/data/signature.repository"
 
 const now = DateTime.makeZonedUnsafe(
   { year: 2026, month: 12, day: 4, hour: 10 },
@@ -54,6 +56,17 @@ describe("Chargement des données de démonstration", () => {
     )
     expect(await run(makeHistoryEntryRepository(db).list())).toHaveLength(
       historyEntrySeed(now).length
+    )
+  })
+
+  it("charge les signatures, sans les dupliquer", async () => {
+    const db = openDatabase(":memory:")
+
+    seedDatabase(db, now)
+    seedDatabase(db, now)
+
+    expect(await run(makeSignatureRepository(db).list())).toEqual(
+      signatureSeed(now)
     )
   })
 })
