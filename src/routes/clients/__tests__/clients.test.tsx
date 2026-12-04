@@ -5,7 +5,13 @@ import {
   createRoute,
   createRouter
 } from "@tanstack/react-router"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
@@ -17,6 +23,7 @@ import {
   testRuntime
 } from "@/services/__tests__/person-fixtures"
 import {
+  archivePerson,
   listPeople,
   type ClientFilter,
   type PeopleList
@@ -80,6 +87,22 @@ describe("Écran Clients", () => {
       table.getByText("Hugo Faure").closest("tr") as HTMLElement
     )
     expect(hugo.getByText("Pas de projet")).toBeTruthy()
+  })
+
+  it("montre un client archivé seulement avec le filtre Archivés", async () => {
+    await run(archivePerson(seedIds.elise))
+
+    const { list } = await renderClients()
+    expect(screen.getByText(`${list.total} clients`)).toBeTruthy()
+    expect(
+      within(screen.getByRole("table")).queryByText("Élise Carpentier")
+    ).toBeNull()
+    cleanup()
+
+    await renderClients({ filtre: "archived" })
+    const table = within(screen.getByRole("table"))
+    expect(table.getAllByRole("row").slice(1)).toHaveLength(1)
+    expect(table.getByRole("row", { name: /Élise Carpentier/ })).toBeTruthy()
   })
 
   it("garde l'ordre du service : relance la plus proche, puis alphabétique", async () => {
