@@ -393,6 +393,8 @@ const config = defineConfig({
       }
     ]
   },
+  // The end-to-end runs write databases and traces under e2e/ continuously: watching them slowed the dev server.
+  server: { watch: { ignored: ["**/e2e/**"] } },
   resolve: { tsconfigPaths: true },
   plugins: lazyPlugins(() => [
     devtools(),

@@ -3,6 +3,7 @@ import {
   CalendarCheckIcon,
   ChartColumnIcon,
   KanbanSquareIcon,
+  LogOutIcon,
   PlusIcon,
   UserSearchIcon,
   UsersIcon
@@ -58,13 +59,28 @@ const links = [
   }
 ] as const
 
+function SignOutIconButton({ onSignOut }: { onSignOut: () => void }) {
+  return (
+    <Button
+      variant="outline"
+      size="icon"
+      aria-label="Se déconnecter"
+      onClick={onSignOut}
+    >
+      <LogOutIcon aria-hidden />
+    </Button>
+  )
+}
+
 export function AppShell({
   counts,
   defaultType = "prospect",
+  onSignOut,
   children
 }: {
   counts: NavigationCounts
   defaultType?: PersonType
+  onSignOut?: () => void
   children: ReactNode
 }) {
   const router = useRouter()
@@ -78,7 +94,10 @@ export function AppShell({
           <span className="font-serif text-2xl leading-none italic">
             Pipeline
           </span>
-          <ThemeIconToggle />
+          <div className="flex items-center gap-2">
+            <ThemeIconToggle />
+            {onSignOut && <SignOutIconButton onSignOut={onSignOut} />}
+          </div>
         </div>
         <div className="hidden flex-col gap-1.5 sm:flex lg:px-3">
           <span className="font-serif text-2xl leading-none italic lg:text-4xl">
@@ -131,14 +150,21 @@ export function AppShell({
           <PlusIcon aria-hidden className="size-6 lg:size-4" />
           <span className="hidden lg:inline">Nouvelle personne</span>
         </Button>
-        <div className="hidden sm:block lg:hidden">
+        <div className="hidden items-center gap-2 sm:flex lg:hidden">
           <ThemeIconToggle />
+          {onSignOut && <SignOutIconButton onSignOut={onSignOut} />}
         </div>
         <div className="hidden lg:mt-auto lg:flex lg:flex-col lg:gap-2 lg:px-3">
           <span className="font-mono text-xs tracking-wider text-muted-foreground uppercase italic">
             Thème
           </span>
           <ThemeChoice />
+          {onSignOut && (
+            <Button variant="outline" onClick={onSignOut} className="mt-2">
+              <LogOutIcon aria-hidden />
+              Se déconnecter
+            </Button>
+          )}
         </div>
       </header>
       <main className="flex min-w-0 flex-1 flex-col gap-8 px-4 pt-6 pb-40 sm:px-6 sm:pb-28 lg:px-12 lg:py-10">

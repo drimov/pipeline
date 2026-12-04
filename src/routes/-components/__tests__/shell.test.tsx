@@ -157,6 +157,29 @@ describe("Coque de l'application", () => {
       await screen.findByText(/Margaux Besson existe déjà \(même téléphone\)/)
     ).toBeTruthy()
   })
+
+  it("sans authentification, ne propose pas de se déconnecter", async () => {
+    renderInRouter(() => <AppShell counts={counts}>Contenu</AppShell>)
+
+    await screen.findByRole("navigation", { name: "Navigation principale" })
+    expect(screen.queryByRole("button", { name: "Se déconnecter" })).toBeNull()
+  })
+
+  it("avec l'authentification, Se déconnecter est proposé dans la barre latérale et à côté du thème", async () => {
+    const onSignOut = vi.fn()
+    const { user } = renderInRouter(() => (
+      <AppShell counts={counts} onSignOut={onSignOut}>
+        Contenu
+      </AppShell>
+    ))
+
+    const buttons = await screen.findAllByRole("button", {
+      name: "Se déconnecter"
+    })
+    expect(buttons).toHaveLength(3)
+    for (const button of buttons) await user.click(button)
+    expect(onSignOut).toHaveBeenCalledTimes(3)
+  })
 })
 
 describe("Fiche d'une personne", () => {

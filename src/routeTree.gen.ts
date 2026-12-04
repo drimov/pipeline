@@ -16,6 +16,7 @@ import { Route as ConnexionIndexRouteImport } from './routes/connexion/index'
 import { Route as PipelineIndexRouteImport } from './routes/pipeline/index'
 import { Route as ProspectsIndexRouteImport } from './routes/prospects/index'
 import { Route as TableauDeBordIndexRouteImport } from './routes/tableau-de-bord/index'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const DesignSystemRoute = DesignSystemRouteImport.update({
   id: '/design-system',
@@ -52,6 +53,11 @@ const TableauDeBordIndexRoute = TableauDeBordIndexRouteImport.update({
   path: '/tableau-de-bord/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/design-system': typeof DesignSystemRoute
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/pipeline/': typeof PipelineIndexRoute
   '/prospects/': typeof ProspectsIndexRoute
   '/tableau-de-bord/': typeof TableauDeBordIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/design-system': typeof DesignSystemRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/pipeline': typeof PipelineIndexRoute
   '/prospects': typeof ProspectsIndexRoute
   '/tableau-de-bord': typeof TableauDeBordIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/pipeline/': typeof PipelineIndexRoute
   '/prospects/': typeof ProspectsIndexRoute
   '/tableau-de-bord/': typeof TableauDeBordIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/pipeline/'
     | '/prospects/'
     | '/tableau-de-bord/'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/design-system'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/prospects'
     | '/tableau-de-bord'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/design-system'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/pipeline/'
     | '/prospects/'
     | '/tableau-de-bord/'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   PipelineIndexRoute: typeof PipelineIndexRoute
   ProspectsIndexRoute: typeof ProspectsIndexRoute
   TableauDeBordIndexRoute: typeof TableauDeBordIndexRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TableauDeBordIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,16 +203,18 @@ const rootRouteChildren: RootRouteChildren = {
   PipelineIndexRoute: PipelineIndexRoute,
   ProspectsIndexRoute: ProspectsIndexRoute,
   TableauDeBordIndexRoute: TableauDeBordIndexRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }
