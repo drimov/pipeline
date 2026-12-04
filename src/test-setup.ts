@@ -5,16 +5,17 @@ import { afterEach } from "vite-plus/test"
 window.scrollTo = () => {}
 
 // jsdom has no matchMedia; screens render their desktop layout in tests.
-window.matchMedia = (query: string) =>
-  ({
+// The deprecated addListener/removeListener are left out: only legacy fallbacks call them.
+window.matchMedia = (query: string) => {
+  const list: Omit<MediaQueryList, "addListener" | "removeListener"> = {
     matches: true,
     media: query,
     onchange: null,
     addEventListener: () => {},
     removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
     dispatchEvent: () => false
-  }) satisfies MediaQueryList
+  }
+  return list as MediaQueryList
+}
 
 afterEach(cleanup)
