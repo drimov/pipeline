@@ -1,11 +1,5 @@
-import {
-  refusalReasons,
-  sources,
-  stages,
-  type RefusalReason,
-  type Source,
-  type Stage
-} from "@/data/person.repository"
+import type { RefusalReason, Source, Stage } from "@/data/person.repository"
+import { refusalReasons, sources, stages } from "@/data/schema"
 import { localDate, monthIndexOf, monthOf, yearOf } from "@/lib/calendar-date"
 import {
   followUpOf,

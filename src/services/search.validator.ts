@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 
-import { stages } from "@/data/person.repository"
+import { stages } from "@/data/schema"
 
 const person = Schema.optional(Schema.String)
 

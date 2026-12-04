@@ -1,30 +1,12 @@
-import { historyEntrySeed } from "@/data/fakes/history-entry.seed"
-import { createInMemoryTable } from "@/data/in-memory-table"
-import type { RefusalReason } from "@/data/person.repository"
+import { desc, eq, sql } from "drizzle-orm"
 
-export const historyKinds = [
-  "created",
-  "note",
-  "stage",
-  "signed",
-  "finished",
-  "refused",
-  "abandoned",
-  "call-done",
-  "archived",
-  "restored",
-  "edited"
-] as const
+import { getDatabase, type Database } from "@/data/db"
+import type { historyKinds } from "@/data/schema"
+import { historyEntries } from "@/data/schema"
+
 export type HistoryKind = (typeof historyKinds)[number]
 
-export type HistoryEntry = {
-  id: string
-  personId: string
-  date: string
-  kind: HistoryKind
-  text: string
-  reason: RefusalReason | null
-}
+export type HistoryEntry = typeof historyEntries.$inferSelect
 
 export type NewHistoryEntry = Omit<HistoryEntry, "id">
 
@@ -39,21 +21,34 @@ export function newestFirst(entries: HistoryEntry[]): HistoryEntry[] {
   return [...entries].reverse().sort((a, b) => b.date.localeCompare(a.date))
 }
 
+// SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
+const insertionOrder = sql`rowid`
+
 export function createHistoryEntryRepository(
-  rows: readonly HistoryEntry[]
+  db: Database
 ): HistoryEntryRepository {
-  const table = createInMemoryTable(rows)
   return {
-    list: async () => table.all(),
-    listByPerson: async (personId) =>
-      newestFirst(table.all().filter((entry) => entry.personId === personId)),
-    create: async (input) => table.insert(input),
-    remove: async (id) => table.remove(id)
+    list: () => db.select().from(historyEntries).orderBy(insertionOrder),
+    listByPerson: (personId) =>
+      db
+        .select()
+        .from(historyEntries)
+        .where(eq(historyEntries.personId, personId))
+        .orderBy(desc(historyEntries.date), desc(insertionOrder)),
+    create: async (input) => {
+      const [created] = await db
+        .insert(historyEntries)
+        .values(input)
+        .returning()
+      if (!created) throw new Error("Insertion de l'historique sans retour")
+      return created
+    },
+    remove: async (id) => {
+      await db.delete(historyEntries).where(eq(historyEntries.id, id))
+    }
   }
 }
 
-const repository = createHistoryEntryRepository(historyEntrySeed(new Date()))
-
 export function getHistoryEntryRepository(): HistoryEntryRepository {
-  return repository
+  return createHistoryEntryRepository(getDatabase())
 }

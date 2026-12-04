@@ -9,6 +9,7 @@
     "preview": "vp preview",
     "test": "vp test",
     "db:generate": "drizzle-kit generate",
+    "db:seed": "tsx src/data/seed.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -45,6 +46,7 @@
     "@vitest/coverage-v8": "5.0.4",
     "drizzle-kit": "1.0.0-rc.6",
     "jsdom": "^31.0.1",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"

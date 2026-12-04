@@ -1,60 +1,20 @@
-import { personSeed } from "@/data/fakes/person.seed"
-import { createInMemoryTable } from "@/data/in-memory-table"
+import { eq, sql } from "drizzle-orm"
 
-export const personTypes = ["prospect", "client"] as const
+import { getDatabase, type Database } from "@/data/db"
+import type {
+  personTypes,
+  refusalReasons,
+  sources,
+  stages
+} from "@/data/schema"
+import { people } from "@/data/schema"
+
 export type PersonType = (typeof personTypes)[number]
-
-export const stages = [
-  "to-contact",
-  "in-discussion",
-  "negotiation",
-  "signed"
-] as const
 export type Stage = (typeof stages)[number]
-
-export const sources = [
-  "linkedin",
-  "referral",
-  "trade-show",
-  "website",
-  "word-of-mouth",
-  "other"
-] as const
 export type Source = (typeof sources)[number]
-
-export const refusalReasons = [
-  "price",
-  "timing",
-  "competitor",
-  "no-need",
-  "no-answer",
-  "other"
-] as const
 export type RefusalReason = (typeof refusalReasons)[number]
 
-export type Person = {
-  id: string
-  type: PersonType
-  firstName: string
-  lastName: string
-  company: string | null
-  phone: string | null
-  email: string | null
-  source: Source | null
-  referredBy: string | null
-  about: string | null
-  clientSince: string | null
-  stage: Stage | null
-  amount: number | null
-  refusalReason: RefusalReason | null
-  refusedOn: string | null
-  followUpReason: string | null
-  followUpDate: string | null
-  followUpTime: string | null
-  followUpDoneOn: string | null
-  archivedAt: string | null
-  createdAt: Date
-}
+export type Person = typeof people.$inferSelect
 
 export type NewPerson = Omit<Person, "id">
 
@@ -65,20 +25,38 @@ export interface PersonRepository {
   update(id: string, patch: Partial<NewPerson>): Promise<Person>
 }
 
-export function createPersonRepository(
-  rows: readonly Person[]
-): PersonRepository {
-  const table = createInMemoryTable(rows)
+// SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
+const insertionOrder = sql`rowid`
+
+export function createPersonRepository(db: Database): PersonRepository {
+  async function get(id: string) {
+    const [row] = await db.select().from(people).where(eq(people.id, id))
+    return row
+  }
+
   return {
-    list: async () => table.all(),
-    get: async (id) => table.get(id),
-    create: async (input) => table.insert(input),
-    update: async (id, patch) => table.update(id, patch)
+    list: () => db.select().from(people).orderBy(insertionOrder),
+    get,
+    create: async (input) => {
+      const [created] = await db.insert(people).values(input).returning()
+      if (!created) throw new Error("Insertion de la personne sans retour")
+      return created
+    },
+    update: async (id, patch) => {
+      const [updated] =
+        Object.keys(patch).length === 0
+          ? [await get(id)]
+          : await db
+              .update(people)
+              .set(patch)
+              .where(eq(people.id, id))
+              .returning()
+      if (!updated) throw new Error(`Personne introuvable : ${id}`)
+      return updated
+    }
   }
 }
 
-const repository = createPersonRepository(personSeed(new Date()))
-
 export function getPersonRepository(): PersonRepository {
-  return repository
+  return createPersonRepository(getDatabase())
 }

@@ -1,21 +1,81 @@
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
 
-export const recordStatuses = [
-  "prospect",
-  "contact",
+export const personTypes = ["prospect", "client"] as const
+
+export const stages = [
+  "to-contact",
+  "in-discussion",
   "negotiation",
-  "won"
+  "signed"
 ] as const
 
-export const records = sqliteTable("records", {
+export const sources = [
+  "linkedin",
+  "referral",
+  "trade-show",
+  "website",
+  "word-of-mouth",
+  "other"
+] as const
+
+export const refusalReasons = [
+  "price",
+  "timing",
+  "competitor",
+  "no-need",
+  "no-answer",
+  "other"
+] as const
+
+export const historyKinds = [
+  "created",
+  "note",
+  "stage",
+  "signed",
+  "finished",
+  "refused",
+  "abandoned",
+  "call-done",
+  "archived",
+  "restored",
+  "edited"
+] as const
+
+export const people = sqliteTable("people", {
   id: text()
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
+  type: text({ enum: personTypes }).notNull(),
   firstName: text().notNull(),
   lastName: text().notNull(),
-  email: text().notNull(),
-  phone: text().notNull(),
   company: text(),
-  status: text({ enum: recordStatuses }).notNull(),
+  phone: text(),
+  email: text(),
+  source: text({ enum: sources }),
+  referredBy: text(),
+  about: text(),
+  clientSince: text(),
+  stage: text({ enum: stages }),
+  amount: integer(),
+  refusalReason: text({ enum: refusalReasons }),
+  refusedOn: text(),
+  followUpReason: text(),
+  followUpDate: text(),
+  followUpTime: text(),
+  followUpDoneOn: text(),
+  archivedAt: text(),
   createdAt: integer({ mode: "timestamp_ms" }).notNull()
+})
+
+export const historyEntries = sqliteTable("history_entries", {
+  id: text()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  personId: text()
+    .notNull()
+    .references(() => people.id, { onDelete: "cascade" }),
+  date: text().notNull(),
+  kind: text({ enum: historyKinds }).notNull(),
+  text: text().notNull(),
+  reason: text({ enum: refusalReasons })
 })
