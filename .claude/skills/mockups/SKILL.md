@@ -1,16 +1,16 @@
 ---
 name: mockups
-description: Build every screen of the application at once, as real coded routes wired to in-memory fake data, from INTENT.md and the chosen design system, before any lot. Use when the user types "/mockups", or asks for the mockups or the screens of the application.
+description: Code every screen of the validated prototype at once, as real routes wired to in-memory fake data, following INTENT.md and the design system, before any lot. Use after the intent skill, when the user types "/mockups", or asks for the mockups or the screens of the application.
 ---
 
-# mockups · every screen, coded, on fake data
+# mockups · the prototype, coded, on fake data
 
-Runs once, after the `design-system` skill and before the lots. Each lot then replaces the fake data of its screens with real data.
-Read `INTENT.md` and `.claude/rules/` first. Everything follows the rules: three layers, naming, validation, presentation.
+Runs once, after the `intent` skill and before the lots. Each lot then replaces the fake data of its screens with real data.
+Read `INTENT.md`, the validated prototype (link in the README "Visuals" table, sources in `doc/visuels/prototype/project/`) and `.claude/rules/` first. The prototype gives the screens, their layout on desktop, tablet and phone, and their interactions; `INTENT.md` gives the rules. Everything follows the rules: three layers, naming, validation, presentation.
 
 ## 1. Screens and data, validated first
 
-- From `INTENT.md`, list:
+- From the prototype and `INTENT.md`, list:
   - every screen and its route (file-based routing in `src/routes/`);
   - on each screen, what is shown and entered: the entities and their fields (name, type, required or optional, enum values), the actions.
 - STOP: the user validates the list. These entities and fields are the input of every lot.
@@ -32,15 +32,15 @@ For each entity, in `src/data/`:
 
 ## 4. Screens
 
-- Every route, with its components in `-components/`, shadcn components only (`pnpm dlx shadcn@latest add <name>` when one is missing), theme tokens only.
+- Every route, laid out as on the prototype for each width, with its components in `-components/`, shadcn components only (`pnpm dlx shadcn@latest add <name>` when one is missing), theme tokens only.
+- A screen that cannot match the prototype (component, rule): say so and ask, never diverge silently.
 - Data through the route `loader`, forms validated on the client with the validator.
 - Tests first: one jsdom test per screen, on the service with the fake, like `kanban.test.tsx`.
 
 ## 5. Verify
 
 - `vp check` and `vp test` pass.
-- `vp dev`: every screen opens and navigates. The fake resets on each server restart: expected.
-- Optional, if the user wants to compare layouts of a screen before coding it: a design canvas, made and iterated as in the `design-system` skill (artifacts `guide` with `intent: "design"`, comments), versioned if the user wants it, following `.claude/rules/visuals.md` (`doc/visuels/mockups/` or a screen name: the lots do not exist yet).
+- `vp dev`: every screen opens and navigates, on desktop, tablet and phone widths, as on the prototype. The fake resets on each server restart: expected.
 - No commit unless the user asks.
 
 Next step: the `plan-lots` skill.
