@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm"
-import type { Layer } from "effect"
-import { Effect, type Context } from "effect"
+import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
 import { openDatabase } from "@/data/db"
@@ -20,8 +19,21 @@ import { people } from "@/data/schema"
 
 const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
 
-const serviceOf = <I, S>(key: Context.Key<I, S>, layer: Layer.Layer<I>) =>
-  Effect.runSync(Effect.provide(key, layer))
+const fakeRepositories = () =>
+  Effect.runSync(
+    Effect.gen(function* () {
+      return {
+        people: yield* PersonRepository,
+        history: yield* HistoryEntryRepository
+      }
+    }).pipe(
+      Effect.provide(
+        personRepositoryFake().pipe(
+          Layer.provideMerge(historyEntryRepositoryFake())
+        )
+      )
+    )
+  )
 
 const person: NewPerson = {
   type: "prospect",
@@ -47,13 +59,7 @@ const person: NewPerson = {
 }
 
 describe.each([
-  [
-    "fake",
-    () => ({
-      people: serviceOf(PersonRepository, personRepositoryFake()),
-      history: serviceOf(HistoryEntryRepository, historyEntryRepositoryFake())
-    })
-  ],
+  ["fake", fakeRepositories],
   [
     "Drizzle",
     () => {

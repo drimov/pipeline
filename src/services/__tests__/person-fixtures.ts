@@ -72,8 +72,9 @@ export function testRuntime(
 ) {
   const runtime = ManagedRuntime.make(
     Layer.mergeAll(
-      personRepositoryFake(people),
-      historyEntryRepositoryFake(history),
+      personRepositoryFake(people).pipe(
+        Layer.provideMerge(historyEntryRepositoryFake(history))
+      ),
       signatureRepositoryFake(signatures),
       fixedClock(instant)
     )

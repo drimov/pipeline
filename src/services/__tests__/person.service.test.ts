@@ -1,6 +1,7 @@
 import { DateTime, Effect } from "effect"
-import { describe, expect, it } from "vite-plus/test"
+import { describe, expect, it, vi } from "vite-plus/test"
 
+import { HistoryEntryRepository } from "@/data/history-entry.repository"
 import { PersonRepository } from "@/data/person.repository"
 import { SignatureRepository } from "@/data/signature.repository"
 import {
@@ -37,6 +38,13 @@ function setup(...args: Parameters<typeof testRuntime>) {
     run,
     stored: (id: string) =>
       run(Effect.flatMap(PersonRepository, (people) => people.get(id))),
+    people: () => run(Effect.flatMap(PersonRepository, Effect.succeed)),
+    storedHistory: (id: string) =>
+      run(
+        Effect.flatMap(HistoryEntryRepository, (history) =>
+          history.listByPerson(id)
+        )
+      ),
     storedSignatures: () =>
       run(
         Effect.flatMap(SignatureRepository, (signatures) => signatures.list())
@@ -928,6 +936,48 @@ describe("PersonService · Création et modification", () => {
     await expect(
       run(editPersonDetails({ id: "inconnu", firstName: "A", lastName: "B" }))
     ).rejects.toMatchObject(failure("PersonNotFound", "introuvable"))
+  })
+
+  it("ajoute la personne et son entrée « Ajouté » en une seule écriture", async () => {
+    const { run, people, storedHistory } = setup()
+    const create = vi.spyOn(await people(), "create")
+
+    const created = await run(createPerson(newProspect))
+
+    expect(create).toHaveBeenCalledWith(expect.anything(), {
+      date: today,
+      kind: "created",
+      text: "Ajouté",
+      reason: null
+    })
+    expect(await storedHistory(created.id)).toHaveLength(1)
+  })
+
+  it("modifie les coordonnées et leur entrée d'historique en une seule écriture", async () => {
+    const lead = person({})
+    const { run, people, storedHistory } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(
+      editPersonDetails({
+        id: lead.id,
+        firstName: "Léa",
+        lastName: "Roy",
+        phone: "07 11 22 33 44"
+      })
+    )
+
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      expect.objectContaining({ phone: "07 11 22 33 44" }),
+      {
+        date: today,
+        kind: "edited",
+        text: "Coordonnées modifiées",
+        reason: null
+      }
+    )
+    expect(await storedHistory(lead.id)).toHaveLength(1)
   })
 
   it("met à jour « Client depuis » d'un client quand il est saisi", async () => {

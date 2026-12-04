@@ -2,13 +2,14 @@ import { eq, sql } from "drizzle-orm"
 import { Context, Effect, Layer } from "effect"
 
 import { getDatabase, type Database } from "@/data/db"
+import type { PersonEntry } from "@/data/history-entry.repository"
 import type {
   personTypes,
   refusalReasons,
   sources,
   stages
 } from "@/data/schema"
-import { people } from "@/data/schema"
+import { historyEntries, people } from "@/data/schema"
 
 export type PersonType = (typeof personTypes)[number]
 export type Stage = (typeof stages)[number]
@@ -24,44 +25,62 @@ export class PersonRepository extends Context.Service<
   {
     list(): Effect.Effect<Person[]>
     get(id: string): Effect.Effect<Person | undefined>
-    create(input: NewPerson): Effect.Effect<Person>
-    update(id: string, patch: Partial<NewPerson>): Effect.Effect<Person>
+    create(input: NewPerson, entry?: PersonEntry): Effect.Effect<Person>
+    update(
+      id: string,
+      patch: Partial<NewPerson>,
+      entry?: PersonEntry
+    ): Effect.Effect<Person>
   }
 >()("PersonRepository") {}
 
 // SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
 const insertionOrder = sql`rowid`
 
+// node:sqlite is synchronous: a Drizzle transaction must run synchronously, so the
+// person and its history entry are written here, in one transaction, not by the service.
 export function makePersonRepository(
   db: Database
 ): PersonRepository["Service"] {
-  const get = (id: string) =>
-    db.select().from(people).where(eq(people.id, id)).get()
-
   return {
     list: () =>
       Effect.sync(() => db.select().from(people).orderBy(insertionOrder).all()),
-    get: (id) => Effect.sync(() => get(id)),
-    create: (input) =>
-      Effect.sync(() => {
-        const created = db.insert(people).values(input).returning().get()
-        if (!created) throw new Error("Insertion de la personne sans retour")
-        return created
-      }),
-    update: (id, patch) =>
-      Effect.sync(() => {
-        const updated =
-          Object.keys(patch).length === 0
-            ? get(id)
-            : db
-                .update(people)
-                .set(patch)
-                .where(eq(people.id, id))
-                .returning()
-                .get()
-        if (!updated) throw new Error(`Personne introuvable : ${id}`)
-        return updated
-      })
+    get: (id) =>
+      Effect.sync(() =>
+        db.select().from(people).where(eq(people.id, id)).get()
+      ),
+    create: (input, entry) =>
+      Effect.sync(() =>
+        db.transaction((tx) => {
+          const created = tx.insert(people).values(input).returning().get()
+          if (!created) throw new Error("Insertion de la personne sans retour")
+          if (entry)
+            tx.insert(historyEntries)
+              .values({ ...entry, personId: created.id })
+              .run()
+          return created
+        })
+      ),
+    update: (id, patch, entry) =>
+      Effect.sync(() =>
+        db.transaction((tx) => {
+          const updated =
+            Object.keys(patch).length === 0
+              ? tx.select().from(people).where(eq(people.id, id)).get()
+              : tx
+                  .update(people)
+                  .set(patch)
+                  .where(eq(people.id, id))
+                  .returning()
+                  .get()
+          if (!updated) throw new Error(`Personne introuvable : ${id}`)
+          if (entry)
+            tx.insert(historyEntries)
+              .values({ ...entry, personId: id })
+              .run()
+          return updated
+        })
+      )
   }
 }
 

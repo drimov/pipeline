@@ -3,7 +3,8 @@ import { Data, DateTime, Duration, Effect } from "effect"
 import {
   HistoryEntryRepository,
   type HistoryEntry,
-  type HistoryKind
+  type HistoryKind,
+  type PersonEntry
 } from "@/data/history-entry.repository"
 import {
   PersonRepository,
@@ -357,6 +358,14 @@ const find = Effect.fn("find")(function* (id: string) {
   return person
 })
 
+const entry = Effect.fn("entry")(function* (
+  kind: HistoryKind,
+  text: string,
+  reason: RefusalReason | null = null
+) {
+  return { date: yield* currentDay, kind, text, reason } satisfies PersonEntry
+})
+
 const log = Effect.fn("log")(function* (
   personId: string,
   kind: HistoryKind,
@@ -364,8 +373,7 @@ const log = Effect.fn("log")(function* (
   reason: RefusalReason | null = null
 ) {
   const history = yield* HistoryEntryRepository
-  const date = yield* currentDay
-  yield* history.create({ personId, date, kind, text, reason })
+  yield* history.create({ personId, ...(yield* entry(kind, text, reason)) })
 })
 
 const currentSignature = Effect.fn("currentSignature")(function* (
@@ -665,33 +673,33 @@ export const createPerson = Effect.fn("createPerson")(function* (
     archivedAt: null,
     createdAt: DateTime.toDate(now)
   }
-  const created = yield* (yield* PersonRepository).create(person)
-  yield* log(
-    created.id,
-    "created",
-    client ? "Ajouté comme client existant" : "Ajouté"
+  return yield* (yield* PersonRepository).create(
+    person,
+    yield* entry("created", client ? "Ajouté comme client existant" : "Ajouté")
   )
-  return created
 })
 
 export const editPersonDetails = Effect.fn("editPersonDetails")(function* (
   input: PersonDetailsInput
 ) {
   const person = yield* find(input.id)
-  yield* (yield* PersonRepository).update(person.id, {
-    firstName: input.firstName,
-    lastName: input.lastName,
-    company: orNull(input.company),
-    phone: orNull(input.phone),
-    email: orNull(input.email),
-    source: input.source ?? null,
-    referredBy: input.source === "referral" ? orNull(input.referredBy) : null,
-    clientSince:
-      person.type === "client"
-        ? (orNull(input.clientSince) ?? person.clientSince)
-        : person.clientSince
-  })
-  yield* log(person.id, "edited", "Coordonnées modifiées")
+  yield* (yield* PersonRepository).update(
+    person.id,
+    {
+      firstName: input.firstName,
+      lastName: input.lastName,
+      company: orNull(input.company),
+      phone: orNull(input.phone),
+      email: orNull(input.email),
+      source: input.source ?? null,
+      referredBy: input.source === "referral" ? orNull(input.referredBy) : null,
+      clientSince:
+        person.type === "client"
+          ? (orNull(input.clientSince) ?? person.clientSince)
+          : person.clientSince
+    },
+    yield* entry("edited", "Coordonnées modifiées")
+  )
 })
 
 export const savePerson = Effect.fn("savePerson")(function* (

@@ -11,6 +11,8 @@ export type HistoryEntry = typeof historyEntries.$inferSelect
 
 export type NewHistoryEntry = Omit<HistoryEntry, "id">
 
+export type PersonEntry = Omit<NewHistoryEntry, "personId">
+
 export class HistoryEntryRepository extends Context.Service<
   HistoryEntryRepository,
   {

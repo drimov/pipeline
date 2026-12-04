@@ -7,6 +7,12 @@ import { describe, expect, it } from "vite-plus/test"
 
 import { openDatabase, type Database } from "@/data/db"
 import {
+  HistoryEntryRepository,
+  makeHistoryEntryRepository,
+  type PersonEntry
+} from "@/data/history-entry.repository"
+import { historyEntryRepositoryFake } from "@/data/history-entry.repository.fake"
+import {
   PersonRepository,
   makePersonRepository,
   type NewPerson
@@ -20,6 +26,19 @@ const repositoryOf = (layer: Layer.Layer<PersonRepository>) =>
 
 const drizzleLayer = (db: Database) =>
   Layer.sync(PersonRepository, () => makePersonRepository(db))
+
+const fakeLayer = () =>
+  personRepositoryFake().pipe(Layer.provideMerge(historyEntryRepositoryFake()))
+
+const fakeRepositories = () =>
+  Effect.runSync(
+    Effect.gen(function* () {
+      return {
+        people: yield* PersonRepository,
+        history: yield* HistoryEntryRepository
+      }
+    }).pipe(Effect.provide(fakeLayer()))
+  )
 
 const lea: NewPerson = {
   type: "prospect",
@@ -44,6 +63,13 @@ const lea: NewPerson = {
   createdAt: new Date("2026-12-04T09:00:00Z")
 }
 
+const edited: PersonEntry = {
+  date: "2026-12-04",
+  kind: "edited",
+  text: "Coordonnées modifiées",
+  reason: null
+}
+
 const hugo: NewPerson = {
   ...lea,
   type: "client",
@@ -62,7 +88,7 @@ const hugo: NewPerson = {
 }
 
 describe.each([
-  ["fake", () => repositoryOf(personRepositoryFake())],
+  ["fake", () => repositoryOf(fakeLayer())],
   ["Drizzle", () => repositoryOf(drizzleLayer(openDatabase(":memory:")))]
 ])("PersonRepository (%s)", (_, createRepository) => {
   it("renvoie une liste vide sur une base neuve", async () => {
@@ -139,6 +165,81 @@ describe.each([
       firstName: "Léa",
       lastName: "Roy"
     })
+  })
+})
+
+describe.each([
+  ["fake", fakeRepositories],
+  [
+    "Drizzle",
+    () => {
+      const db = openDatabase(":memory:")
+      return {
+        people: makePersonRepository(db),
+        history: makeHistoryEntryRepository(db)
+      }
+    }
+  ]
+])("PersonRepository avec historique (%s)", (_, createRepositories) => {
+  it("crée une personne avec son entrée d'historique", async () => {
+    const { people, history } = createRepositories()
+
+    const created = await run(
+      people.create(lea, {
+        ...edited,
+        kind: "created",
+        text: "Ajouté"
+      })
+    )
+
+    expect(created).toEqual({ ...lea, id: expect.any(String) })
+    expect(await run(history.listByPerson(created.id))).toEqual([
+      {
+        id: expect.any(String),
+        personId: created.id,
+        date: "2026-12-04",
+        kind: "created",
+        text: "Ajouté",
+        reason: null
+      }
+    ])
+  })
+
+  it("modifie une personne avec son entrée d'historique", async () => {
+    const { people, history } = createRepositories()
+    const created = await run(people.create(lea))
+
+    const updated = await run(
+      people.update(created.id, { phone: "07 00 00 00 00" }, edited)
+    )
+    const unchanged = await run(people.update(created.id, {}, edited))
+
+    expect(updated).toEqual({ ...created, phone: "07 00 00 00 00" })
+    expect(unchanged).toEqual(updated)
+    expect(await run(history.listByPerson(created.id))).toMatchObject([
+      { personId: created.id, kind: "edited" },
+      { personId: created.id, kind: "edited" }
+    ])
+    await expect(run(people.update("inconnu", {}, edited))).rejects.toThrow()
+  })
+})
+
+describe("PersonRepository avec historique (Drizzle, transaction)", () => {
+  const broken = { ...edited, date: null } as unknown as PersonEntry
+
+  it("n'écrit ni la personne ni la modification si l'entrée d'historique échoue", async () => {
+    const db = openDatabase(":memory:")
+    const people = makePersonRepository(db)
+    const history = makeHistoryEntryRepository(db)
+    const created = await run(people.create(lea))
+
+    await expect(run(people.create(hugo, broken))).rejects.toThrow()
+    await expect(
+      run(people.update(created.id, { phone: "07 00 00 00 00" }, broken))
+    ).rejects.toThrow()
+
+    expect(await run(people.list())).toEqual([created])
+    expect(await run(history.list())).toEqual([])
   })
 })
 
