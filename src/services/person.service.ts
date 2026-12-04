@@ -843,22 +843,27 @@ export const dropProject = Effect.fn("dropProject")(function* ({
 
 export const markDone = Effect.fn("markDone")(function* (id: string) {
   yield* ensureDueFollowUp(id)
-  yield* (yield* PersonRepository).update(id, {
-    followUpDoneOn: yield* currentDay
-  })
-  yield* log(id, "call-done", "Appel passé · relance clôturée")
+  yield* (yield* PersonRepository).update(
+    id,
+    { followUpDoneOn: yield* currentDay },
+    yield* entry("call-done", "Appel passé · relance clôturée")
+  )
 })
 
 export const undoDone = Effect.fn("undoDone")(function* (id: string) {
-  const history = yield* HistoryEntryRepository
   const today = yield* currentDay
   const person = yield* find(id)
   if (person.followUpDoneOn !== today) return yield* new NoCallToUndo()
-  yield* (yield* PersonRepository).update(id, { followUpDoneOn: null })
-  const entry = (yield* history.listByPerson(id)).find(
+  const call = (yield* (yield* HistoryEntryRepository).listByPerson(id)).find(
     (candidate) => candidate.kind === "call-done" && candidate.date === today
   )
-  if (entry) yield* history.remove(entry.id)
+  yield* (yield* PersonRepository).update(
+    id,
+    { followUpDoneOn: null },
+    undefined,
+    undefined,
+    call?.id
+  )
 })
 
 export const postpone = Effect.fn("postpone")(function* (id: string) {

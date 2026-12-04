@@ -130,6 +130,17 @@ describe("Écran Aujourd'hui", () => {
     ).toBeTruthy()
   })
 
+  it("le groupe « En retard » vient avant « Aujourd’hui »", async () => {
+    setup(rows)
+
+    const overdue = await screen.findByRole("region", { name: /En retard/ })
+    const today = screen.getByRole("region", { name: /Aujourd’hui/ })
+
+    expect(
+      overdue.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
   it("affiche le type, l’étape s’il y a un projet, et l’heure de la relance", async () => {
     setup(rows)
 

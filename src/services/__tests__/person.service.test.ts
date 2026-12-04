@@ -1,4 +1,5 @@
 import { DateTime, Effect } from "effect"
+import { TestClock } from "effect/testing"
 import { describe, expect, it, vi } from "vite-plus/test"
 
 import { HistoryEntryRepository } from "@/data/history-entry.repository"
@@ -226,6 +227,88 @@ describe("PersonService · Aujourd'hui", () => {
     await run(undoDone(done.id))
 
     expect((await stored(done.id))?.followUpDoneOn).toBeNull()
+  })
+
+  it("Fait clôture la relance et note l'appel en une seule écriture", async () => {
+    const due = person({ followUpReason: "Appeler", followUpDate: today })
+    const { run, people, storedHistory } = setup({ people: [due] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(markDone(due.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      due.id,
+      { followUpDoneOn: today },
+      {
+        date: today,
+        kind: "call-done",
+        text: "Appel passé · relance clôturée",
+        reason: null
+      }
+    )
+    expect(await storedHistory(due.id)).toHaveLength(1)
+  })
+
+  it("annuler Fait rouvre la relance et retire l'appel en une seule écriture", async () => {
+    const due = person({ followUpReason: "Appeler", followUpDate: today })
+    const { run, people, stored, storedHistory } = setup({ people: [due] })
+    await run(markDone(due.id))
+    const [call] = await storedHistory(due.id)
+    const update = vi.spyOn(await people(), "update")
+
+    await run(undoDone(due.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      due.id,
+      { followUpDoneOn: null },
+      undefined,
+      undefined,
+      call?.id
+    )
+    expect((await stored(due.id))?.followUpDoneOn).toBeNull()
+    expect(await storedHistory(due.id)).toEqual([])
+  })
+
+  it("Demain reporte la relance en une seule écriture", async () => {
+    const due = person({ followUpReason: "Appeler", followUpDate: today })
+    const { run, people } = setup({ people: [due] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(postpone(due.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(due.id, {
+      followUpDate: "2026-12-05",
+      followUpTime: null
+    })
+  })
+
+  it("le lendemain de Fait, la personne n'est plus dans Aujourd'hui sauf nouvelle relance", async () => {
+    const closed = person({ followUpReason: "Appeler", followUpDate: today })
+    const replanned = person({
+      followUpReason: "Appeler",
+      followUpDate: today
+    })
+    const { run } = setup({ people: [closed, replanned] })
+    await run(markDone(closed.id))
+    await run(markDone(replanned.id))
+    await run(
+      savePerson({
+        id: replanned.id,
+        followUpReason: "Envoyer le devis",
+        followUpDate: "2026-12-05"
+      })
+    )
+
+    await run(TestClock.adjust("1 day"))
+    const nextDay = await run(getToday)
+
+    expect(nextDay.today).toBe("2026-12-05")
+    expect(nextDay.dueToday.map((row) => row.id)).toEqual([replanned.id])
+    expect(nextDay.overdue).toEqual([])
+    expect((await run(getPerson(closed.id)))?.followUp).toBeNull()
   })
 })
 
