@@ -1,4 +1,4 @@
-import { useForm, useStore } from "@tanstack/react-form"
+import { useForm, useSelector } from "@tanstack/react-form"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -32,8 +32,8 @@ export function SignInForm({ signIn, onSignedIn }: SignInFormProps) {
       }
     }
   })
-  const invalid = useStore(form.store, (state) => !state.isValid)
-  const pending = useStore(form.store, (state) => state.isSubmitting)
+  const invalid = useSelector(form.store, (state) => !state.isValid)
+  const pending = useSelector(form.store, (state) => state.isSubmitting)
   const error = invalid ? missingFields : serverError
 
   return (
