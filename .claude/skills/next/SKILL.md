@@ -18,6 +18,8 @@ A product change follows the same chain from the top: `prototype` (update), `int
 
 Alongside: `enforce-rules` when a file in `.claude/rules/` changed; `setup-oxc` when the `fmt` or `lint` block is missing.
 
+Several lots in a row, autonomously, with one PR: the `lots-auto` skill.
+
 ## 1. Read the state
 
 | Signal                                                                       | Means                                             |
