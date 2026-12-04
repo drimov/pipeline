@@ -5,7 +5,7 @@ description: Choose the project's design system at the start of a project - thre
 
 # design-system · three proposals, one choice
 
-Runs once, at the start of the project, before the mockups and the lots.
+Runs once, after the `intent` skill and before the mockups and the lots.
 Load the `frontend-design` skill first: each proposal must have its own clear direction, not a templated default.
 
 ## 1. Read
