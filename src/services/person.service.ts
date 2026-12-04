@@ -13,7 +13,10 @@ import type {
   Source,
   Stage
 } from "@/data/person.repository"
-import type { SignatureRepository } from "@/data/signature.repository"
+import type {
+  SignatureRepository,
+  SignatureWrite
+} from "@/data/signature.repository"
 import {
   addDays,
   daysBetween,
@@ -322,7 +325,7 @@ export function createPersonService(repositories: Repositories, now: Date) {
   type StageChange = {
     patch: Partial<NewPerson>
     entry: PersonEntry
-    signed: boolean
+    signature?: SignatureWrite
   }
 
   function stageChange(
@@ -339,8 +342,7 @@ export function createPersonService(repositories: Repositories, now: Date) {
         throw new Error("Un prospect a toujours une étape.")
       return {
         patch: { stage: null, amount: null },
-        entry: entry("stage", "Projet clos"),
-        signed: false
+        entry: entry("stage", "Projet clos")
       }
     }
     if (target === "to-contact" && person.type === "client")
@@ -359,7 +361,13 @@ export function createPersonService(repositories: Repositories, now: Date) {
           "signed",
           person.type === "prospect" ? "Signé, devient client" : "Projet signé"
         ),
-        signed: true
+        signature: {
+          create: {
+            signedOn: today,
+            amount: person.amount,
+            source: person.source
+          }
+        }
       }
 
     return {
@@ -367,28 +375,19 @@ export function createPersonService(repositories: Repositories, now: Date) {
       entry: entry(
         "stage",
         `${revived ? "Relancé, passé en" : "Passé en"} ${stageLabels[target]}`
-      ),
-      signed: false
+      )
     }
   }
 
-  async function applyStage(
-    person: Person,
-    change: StageChange | null,
-    fields: Partial<NewPerson> = {}
+  function write(
+    id: string,
+    patch: Partial<NewPerson>,
+    entry?: PersonEntry,
+    signature?: SignatureWrite
   ) {
-    const updated = await people.update(
-      person.id,
-      { ...fields, ...change?.patch },
-      change?.entry
-    )
-    if (change?.signed)
-      await signatures.create({
-        personId: person.id,
-        signedOn: today,
-        amount: updated.amount,
-        source: updated.source
-      })
+    return signature
+      ? people.update(id, patch, entry, signature)
+      : people.update(id, patch, entry)
   }
 
   async function ensureDueFollowUp(id: string) {
@@ -666,41 +665,62 @@ export function createPersonService(repositories: Repositories, now: Date) {
         input.stage === undefined
           ? null
           : stageChange({ ...person, ...patch }, input.stage)
+      const signature =
+        input.amount !== undefined && person.stage === "signed"
+          ? await currentSignature(person.id)
+          : undefined
       if (input.note) await log(person.id, "note", input.note)
-      await applyStage(person, change, patch)
-      if (input.amount !== undefined && person.stage === "signed") {
-        const signature = await currentSignature(person.id)
-        if (signature)
-          await signatures.update(signature.id, { amount: input.amount })
-      }
+      await write(
+        person.id,
+        { ...patch, ...change?.patch },
+        change?.entry,
+        change?.signature ??
+          (signature && {
+            update: signature.id,
+            patch: { amount: input.amount }
+          })
+      )
     },
 
     moveStage: async (id: string, stage: Stage): Promise<void> => {
       const person = await find(id)
       const change = stageChange(person, stage)
-      if (change) await applyStage(person, change)
+      if (change) await write(id, change.patch, change.entry, change.signature)
     },
 
     finishProject: async (id: string): Promise<void> => {
       const person = await find(id)
       if (person.stage !== "signed")
         throw new Error("Seul un projet signé peut être terminé.")
-      await people.update(id, { stage: null, amount: null })
-      await log(
+      await people.update(
         id,
-        "finished",
-        person.amount === null
-          ? "Projet terminé"
-          : `Projet terminé · ${euros(person.amount)}`
+        { stage: null, amount: null },
+        entry(
+          "finished",
+          person.amount === null
+            ? "Projet terminé"
+            : `Projet terminé · ${euros(person.amount)}`
+        )
       )
     },
 
     setSignatureDate: async (id: string, signedOn: string): Promise<void> => {
       const person = await find(id)
-      const signature =
-        person.stage === "signed" ? await currentSignature(id) : undefined
+      const all = await signatures.listByPerson(id)
+      const signature = person.stage === "signed" ? all.at(-1) : undefined
       if (!signature) throw new Error("Aucune signature en cours.")
-      await signatures.update(signature.id, { signedOn })
+      let firstSignedOn = signedOn
+      for (const other of all)
+        if (other.id !== signature.id && other.signedOn < firstSignedOn)
+          firstSignedOn = other.signedOn
+      const [first = signature] = all
+      const sinceFirstSignature = person.clientSince === monthOf(first.signedOn)
+      await people.update(
+        id,
+        sinceFirstSignature ? { clientSince: monthOf(firstSignedOn) } : {},
+        undefined,
+        { update: signature.id, patch: { signedOn } }
+      )
     },
 
     dropProject: async (id: string, reason: RefusalReason): Promise<void> => {

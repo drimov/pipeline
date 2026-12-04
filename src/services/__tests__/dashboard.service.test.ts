@@ -9,6 +9,7 @@ import {
   today
 } from "@/services/__tests__/person-fixtures"
 import { createDashboardService } from "@/services/dashboard.service"
+import { createPersonService } from "@/services/person.service"
 
 const signature = (
   personId: string,
@@ -191,6 +192,46 @@ describe("DashboardService", () => {
       average: 0,
       averageBasket: 0,
       bestMonth: null
+    })
+  })
+})
+
+describe("DashboardService · signatures", () => {
+  it("une signature dont la date change compte dans le nouveau mois", async () => {
+    const lead = person({ stage: "negotiation", amount: 1234 })
+    const repos = repositories({ people: [lead] })
+    const people = createPersonService(repos, now)
+    const dashboard = createDashboardService(repos, now)
+
+    await people.moveStage(lead.id, "signed")
+    const signedToday = (await dashboard.getDashboard()).year.months
+    await people.setSignatureDate(lead.id, "2026-10-15")
+    const moved = await dashboard.getDashboard()
+
+    expect(signedToday[11]?.amount).toBe(1234)
+    expect(moved.year.months[11]?.amount).toBe(0)
+    expect(moved.year.months[9]?.amount).toBe(1234)
+    expect(moved.month.signed).toEqual({ amount: 0, count: 0 })
+  })
+
+  it("un projet terminé puis un nouveau projet gardent l'ancienne signature comptée", async () => {
+    const lead = person({ stage: "negotiation", amount: 1700 })
+    const repos = repositories({ people: [lead] })
+    const people = createPersonService(repos, now)
+    const dashboard = createDashboardService(repos, now)
+
+    await people.moveStage(lead.id, "signed")
+    await people.finishProject(lead.id)
+    await people.save({ id: lead.id, stage: "in-discussion", amount: 300 })
+
+    const afterNewProject = await dashboard.getDashboard()
+    expect(afterNewProject.year).toMatchObject({ total: 1700, count: 1 })
+    expect(afterNewProject.month.signed).toEqual({ amount: 1700, count: 1 })
+
+    await people.moveStage(lead.id, "signed")
+    expect((await dashboard.getDashboard()).year).toMatchObject({
+      total: 2000,
+      count: 2
     })
   })
 })

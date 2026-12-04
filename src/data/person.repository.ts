@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 
 import { getDatabase, type Database } from "@/data/db"
 import type { PersonEntry } from "@/data/history-entry.repository"
@@ -8,7 +8,8 @@ import type {
   sources,
   stages
 } from "@/data/schema"
-import { historyEntries, people } from "@/data/schema"
+import { historyEntries, people, signatures } from "@/data/schema"
+import type { SignatureWrite } from "@/data/signature.repository"
 
 export type PersonType = (typeof personTypes)[number]
 export type Stage = (typeof stages)[number]
@@ -26,7 +27,8 @@ export interface PersonRepository {
   update(
     id: string,
     patch: Partial<NewPerson>,
-    entry?: PersonEntry
+    entry?: PersonEntry,
+    signature?: SignatureWrite
   ): Promise<Person>
 }
 
@@ -34,7 +36,8 @@ export interface PersonRepository {
 const insertionOrder = sql`rowid`
 
 // node:sqlite is synchronous: a Drizzle transaction must run synchronously, so the
-// person and its history entry are written here, in one transaction, not by the service.
+// person, its history entry and its signature are written here, in one transaction,
+// not by the service.
 export function createPersonRepository(db: Database): PersonRepository {
   return {
     list: () => db.select().from(people).orderBy(insertionOrder),
@@ -52,7 +55,7 @@ export function createPersonRepository(db: Database): PersonRepository {
             .run()
         return created
       }),
-    update: async (id, patch, entry) =>
+    update: async (id, patch, entry, signature) =>
       db.transaction((tx) => {
         const updated =
           Object.keys(patch).length === 0
@@ -68,6 +71,25 @@ export function createPersonRepository(db: Database): PersonRepository {
           tx.insert(historyEntries)
             .values({ ...entry, personId: id })
             .run()
+        if (signature && "create" in signature)
+          tx.insert(signatures)
+            .values({ ...signature.create, personId: id })
+            .run()
+        if (signature && "update" in signature) {
+          const signed = tx
+            .update(signatures)
+            .set(signature.patch)
+            .where(
+              and(
+                eq(signatures.id, signature.update),
+                eq(signatures.personId, id)
+              )
+            )
+            .returning()
+            .get()
+          if (!signed)
+            throw new Error(`Signature introuvable : ${signature.update}`)
+        }
         return updated
       })
   }

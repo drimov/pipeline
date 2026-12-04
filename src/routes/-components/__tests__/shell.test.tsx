@@ -223,6 +223,41 @@ describe("Fiche d'une personne", () => {
     expect(stages.queryByRole("button", { name: "À contacter" })).toBeNull()
   })
 
+  it("affiche la date de signature dès que le projet est signé", async () => {
+    const lead = await service.create({
+      type: "prospect",
+      firstName: "Margaux",
+      lastName: "Besson",
+      phone: "06 12 48 90 33",
+      followUp: "none"
+    })
+    const rootRoute = createRootRoute()
+    const panelRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/",
+      loader: () => service.getPerson(lead.id),
+      component: function Panel() {
+        const detail = panelRoute.useLoaderData()
+        return detail ? <PersonPanel person={detail} /> : null
+      }
+    })
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([panelRoute]),
+      history: createMemoryHistory({ initialEntries: ["/"] })
+    })
+    render(<RouterProvider router={router} />)
+    const user = userEvent.setup()
+    await screen.findByRole("heading", { name: "Margaux Besson" })
+
+    await user.click(screen.getByRole("button", { name: "Signé" }))
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>("Date de signature"))
+        .value
+    ).toBe("2026-12-04")
+  })
+
   it("affiche l'historique daté, du plus récent au plus ancien", async () => {
     await renderPanel(async (id) => {
       await service.save({ id, note: "Rappeler après les fêtes" })

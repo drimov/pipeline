@@ -1,16 +1,17 @@
-import { signatureSeed } from "@/data/fakes/signature.seed"
-import { createInMemoryTable } from "@/data/in-memory-table"
-import type { Source } from "@/data/person.repository"
+import { asc, eq, sql } from "drizzle-orm"
 
-export type Signature = {
-  id: string
-  personId: string
-  signedOn: string
-  amount: number | null
-  source: Source | null
-}
+import { getDatabase, type Database } from "@/data/db"
+import { signatures } from "@/data/schema"
+
+export type Signature = typeof signatures.$inferSelect
 
 export type NewSignature = Omit<Signature, "id">
+
+export type PersonSignature = Omit<NewSignature, "personId">
+
+export type SignatureWrite =
+  | { create: PersonSignature }
+  | { update: string; patch: Partial<PersonSignature> }
 
 export interface SignatureRepository {
   list(): Promise<Signature[]>
@@ -19,24 +20,35 @@ export interface SignatureRepository {
   update(id: string, patch: Partial<NewSignature>): Promise<Signature>
 }
 
-export function createSignatureRepository(
-  rows: readonly Signature[]
-): SignatureRepository {
-  const table = createInMemoryTable(rows)
+// SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
+const insertionOrder = sql`rowid`
+
+export function createSignatureRepository(db: Database): SignatureRepository {
   return {
-    list: async () => table.all(),
-    listByPerson: async (personId) =>
-      table
-        .all()
-        .filter((signature) => signature.personId === personId)
-        .sort((a, b) => a.signedOn.localeCompare(b.signedOn)),
-    create: async (input) => table.insert(input),
-    update: async (id, patch) => table.update(id, patch)
+    list: () => db.select().from(signatures).orderBy(insertionOrder),
+    listByPerson: (personId) =>
+      db
+        .select()
+        .from(signatures)
+        .where(eq(signatures.personId, personId))
+        .orderBy(asc(signatures.signedOn), insertionOrder),
+    create: async (input) => {
+      const [created] = await db.insert(signatures).values(input).returning()
+      if (!created) throw new Error("Insertion de la signature sans retour")
+      return created
+    },
+    update: async (id, patch) => {
+      const [updated] = await db
+        .update(signatures)
+        .set(patch)
+        .where(eq(signatures.id, id))
+        .returning()
+      if (!updated) throw new Error(`Signature introuvable : ${id}`)
+      return updated
+    }
   }
 }
 
-const repository = createSignatureRepository(signatureSeed(new Date()))
-
 export function getSignatureRepository(): SignatureRepository {
-  return repository
+  return createSignatureRepository(getDatabase())
 }

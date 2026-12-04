@@ -151,7 +151,8 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
   const [plan, setPlan] = useState({ reason: "", date: "", time: "" })
   const [dropping, setDropping] = useState(false)
   const [dropReason, setDropReason] = useState<RefusalReason | null>(null)
-  const [signedOn, setSignedOn] = useState(person.signedOn ?? "")
+  const [typedSignedOn, setSignedOn] = useState<string | null>(null)
+  const signedOn = typedSignedOn ?? person.signedOn ?? ""
   const [editing, setEditing] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
 

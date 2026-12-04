@@ -51,9 +51,14 @@ export function repositories({
   signatures?: Signature[]
 } = {}) {
   const historyEntries = createInMemoryHistoryEntryRepository(history)
+  const signatureRows = createInMemorySignatureRepository(signatures)
   return {
-    people: createInMemoryPersonRepository(historyEntries, people),
+    people: createInMemoryPersonRepository(
+      historyEntries,
+      people,
+      signatureRows
+    ),
     history: historyEntries,
-    signatures: createInMemorySignatureRepository(signatures)
+    signatures: signatureRows
   }
 }
