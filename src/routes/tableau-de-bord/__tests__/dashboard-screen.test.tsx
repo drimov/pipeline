@@ -155,4 +155,55 @@ describe("Tableau de bord", () => {
     expect(chart.textContent).toMatch(/mai 6\s200\s€/)
     expect(screen.getByText("Mois sans signature")).toBeTruthy()
   })
+
+  it("montre sur « Le mois » le taux de signature de l'année, refus compris", async () => {
+    renderDashboard(await dashboard(), "month")
+
+    const rate = (await screen.findByText("Taux de signature 2026"))
+      .parentElement!
+    expect(within(rate).getByText("67 %")).toBeTruthy()
+    expect(within(rate).getByText("2 signés, 1 refus")).toBeTruthy()
+  })
+
+  it("donne sur « Ce qui marche » le montant signé et le taux de chaque source, puis les refus par motif", async () => {
+    renderDashboard(await dashboard(), "sources")
+
+    const bySource = (
+      await screen.findByText("Chiffre signé par source")
+    ).closest("section")!
+    expect(
+      within(bySource).getByText(
+        "Recommandation : 11 800 € signés, 2 signatures sur 2 réponses (100 %), 1 prospect en cours"
+      )
+    ).toBeTruthy()
+    expect(
+      within(bySource).getByText(
+        "LinkedIn : 0 € signés, 0 signature sur 1 réponse (0 %), 0 prospect en cours"
+      )
+    ).toBeTruthy()
+    const reasons = screen
+      .getByText("Pourquoi ça ne signe pas")
+      .closest("section")!
+    expect(within(reasons).getByText("Timing : 1 refus")).toBeTruthy()
+  })
+
+  it("montre sur « L'année » la moyenne, le meilleur mois et les mois sans signature", async () => {
+    renderDashboard(await dashboard(), "year")
+
+    const tile = async (label: string) =>
+      (await screen.findByText(label, { exact: true })).parentElement!
+    expect(
+      within(await tile("Moyenne par mois")).getByText("983 €")
+    ).toBeTruthy()
+    const best = await tile("Meilleur mois")
+    expect(within(best).getByText("mai")).toBeTruthy()
+    expect(within(best).getByText("6 200 €")).toBeTruthy()
+    const without = await tile("Mois sans signature")
+    expect(within(without).getByText("10")).toBeTruthy()
+    expect(
+      within(without).getByText(
+        "janv., févr., mars, avr., juin, juil., août, sept., oct., nov."
+      )
+    ).toBeTruthy()
+  })
 })

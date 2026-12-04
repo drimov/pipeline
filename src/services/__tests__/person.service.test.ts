@@ -1,4 +1,5 @@
 import { DateTime, Effect } from "effect"
+import { TestClock } from "effect/testing"
 import { describe, expect, it, vi } from "vite-plus/test"
 
 import { HistoryEntryRepository } from "@/data/history-entry.repository"
@@ -226,6 +227,88 @@ describe("PersonService · Aujourd'hui", () => {
     await run(undoDone(done.id))
 
     expect((await stored(done.id))?.followUpDoneOn).toBeNull()
+  })
+
+  it("Fait clôture la relance et note l'appel en une seule écriture", async () => {
+    const due = person({ followUpReason: "Appeler", followUpDate: today })
+    const { run, people, storedHistory } = setup({ people: [due] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(markDone(due.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      due.id,
+      { followUpDoneOn: today },
+      {
+        date: today,
+        kind: "call-done",
+        text: "Appel passé · relance clôturée",
+        reason: null
+      }
+    )
+    expect(await storedHistory(due.id)).toHaveLength(1)
+  })
+
+  it("annuler Fait rouvre la relance et retire l'appel en une seule écriture", async () => {
+    const due = person({ followUpReason: "Appeler", followUpDate: today })
+    const { run, people, stored, storedHistory } = setup({ people: [due] })
+    await run(markDone(due.id))
+    const [call] = await storedHistory(due.id)
+    const update = vi.spyOn(await people(), "update")
+
+    await run(undoDone(due.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      due.id,
+      { followUpDoneOn: null },
+      undefined,
+      undefined,
+      call?.id
+    )
+    expect((await stored(due.id))?.followUpDoneOn).toBeNull()
+    expect(await storedHistory(due.id)).toEqual([])
+  })
+
+  it("Demain reporte la relance en une seule écriture", async () => {
+    const due = person({ followUpReason: "Appeler", followUpDate: today })
+    const { run, people } = setup({ people: [due] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(postpone(due.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(due.id, {
+      followUpDate: "2026-12-05",
+      followUpTime: null
+    })
+  })
+
+  it("le lendemain de Fait, la personne n'est plus dans Aujourd'hui sauf nouvelle relance", async () => {
+    const closed = person({ followUpReason: "Appeler", followUpDate: today })
+    const replanned = person({
+      followUpReason: "Appeler",
+      followUpDate: today
+    })
+    const { run } = setup({ people: [closed, replanned] })
+    await run(markDone(closed.id))
+    await run(markDone(replanned.id))
+    await run(
+      savePerson({
+        id: replanned.id,
+        followUpReason: "Envoyer le devis",
+        followUpDate: "2026-12-05"
+      })
+    )
+
+    await run(TestClock.adjust("1 day"))
+    const nextDay = await run(getToday)
+
+    expect(nextDay.today).toBe("2026-12-05")
+    expect(nextDay.dueToday.map((row) => row.id)).toEqual([replanned.id])
+    expect(nextDay.overdue).toEqual([])
+    expect((await run(getPerson(closed.id)))?.followUp).toBeNull()
   })
 })
 
@@ -1253,6 +1336,90 @@ describe("PersonService · Création et modification", () => {
   })
 })
 
+describe("PersonService · Relance et compte rendu", () => {
+  it("planifie une relance pour demain, visible dans la fiche et dans les listes", async () => {
+    const lead = person({ stage: "in-discussion" })
+    const client = person({ type: "client", stage: null })
+    const { run } = setup({ people: [lead, client] })
+
+    await run(
+      savePerson({
+        id: lead.id,
+        followUpReason: "Envoyer le devis",
+        followUpDate: "2026-12-05",
+        followUpTime: "09:30"
+      })
+    )
+    await run(
+      savePerson({
+        id: client.id,
+        followUpReason: "Prendre des nouvelles",
+        followUpDate: "2026-12-05"
+      })
+    )
+
+    const tomorrow = { status: "later", daysFromToday: 1, date: "2026-12-05" }
+    expect((await run(getPerson(lead.id)))?.followUp).toEqual({
+      ...tomorrow,
+      reason: "Envoyer le devis",
+      time: "09:30"
+    })
+    expect(
+      (await run(listPeople({ type: "prospect" }))).rows[0]?.followUp
+    ).toMatchObject({ ...tomorrow, reason: "Envoyer le devis" })
+    expect(
+      (await run(listPeople({ type: "client" }))).rows[0]?.followUp
+    ).toMatchObject({
+      ...tomorrow,
+      reason: "Prendre des nouvelles",
+      time: null
+    })
+    expect((await run(getToday)).total).toBe(0)
+  })
+
+  it("le compte rendu passe en tête de l'historique, même avec un changement d'étape", async () => {
+    const lead = person({})
+    const { run } = setup({ people: [lead] })
+
+    await run(
+      savePerson({
+        id: lead.id,
+        stage: "in-discussion",
+        note: "Intéressée, devis à envoyer"
+      })
+    )
+
+    expect(
+      (await run(getPerson(lead.id)))?.history.map((entry) => entry.text)
+    ).toEqual(["Intéressée, devis à envoyer", "Passé en En discussion"])
+  })
+
+  it("écrit la fiche, l'étape et le compte rendu en une seule écriture", async () => {
+    const lead = person({})
+    const { run, people } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(
+      savePerson({ id: lead.id, stage: "negotiation", note: "Appel, ok" })
+    )
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      expect.objectContaining({ stage: "negotiation" }),
+      [
+        {
+          date: today,
+          kind: "stage",
+          text: "Passé en Négociation",
+          reason: null
+        },
+        { date: today, kind: "note", text: "Appel, ok", reason: null }
+      ]
+    )
+  })
+})
+
 describe("PersonService · Archivage et doublons", () => {
   it("archive puis restaure une fiche", async () => {
     const lead = person({ followUpReason: "A", followUpDate: today })
@@ -1270,6 +1437,92 @@ describe("PersonService · Archivage et doublons", () => {
     expect(
       (await run(getPerson(lead.id)))?.history.map((entry) => entry.kind)
     ).toEqual(["restored", "archived"])
+  })
+
+  it("archiver écrit la fiche et son entrée « Archivé » en une seule écriture", async () => {
+    const lead = person()
+    const { run, people, storedHistory } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(archivePerson(lead.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      { archivedAt: today },
+      { date: today, kind: "archived", text: "Archivé", reason: null }
+    )
+    expect(await storedHistory(lead.id)).toHaveLength(1)
+  })
+
+  it("restaurer écrit la fiche et son entrée « Restauré » en une seule écriture", async () => {
+    const lead = person({ archivedAt: "2026-11-01" })
+    const { run, people, storedHistory } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(restorePerson(lead.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      { archivedAt: null },
+      { date: today, kind: "restored", text: "Restauré", reason: null }
+    )
+    expect(await storedHistory(lead.id)).toHaveLength(1)
+  })
+
+  it("une fiche archivée n'est plus comptée nulle part, puis revient à sa place une fois restaurée", async () => {
+    const client = person({
+      type: "client",
+      stage: "negotiation",
+      amount: 4800,
+      followUpReason: "Relancer",
+      followUpDate: today
+    })
+    const { run } = setup({ people: [client] })
+    const before = {
+      counts: await run(getNavigationCounts),
+      pipeline: await run(getPipeline()),
+      clients: await run(listPeople({ type: "client" }))
+    }
+
+    await run(archivePerson(client.id))
+
+    expect(await run(getNavigationCounts)).toEqual({
+      todayRemaining: 0,
+      openDeals: 0,
+      prospects: 0,
+      clients: 0
+    })
+    expect((await run(getToday)).total).toBe(0)
+    const pipeline = await run(getPipeline())
+    expect(pipeline.openCount).toBe(0)
+    expect(pipeline.columns[2]).toMatchObject({ count: 0, total: 0 })
+    expect(await run(listPeople({ type: "client" }))).toEqual({
+      total: 0,
+      rows: []
+    })
+    expect(
+      (await run(listPeople({ type: "client", filter: "archived" }))).rows
+    ).toMatchObject([{ id: client.id, stage: "negotiation", amount: 4800 }])
+
+    await run(restorePerson(client.id))
+
+    expect(await run(getNavigationCounts)).toEqual(before.counts)
+    expect(await run(getPipeline())).toEqual(before.pipeline)
+    expect(await run(listPeople({ type: "client" }))).toEqual(before.clients)
+  })
+
+  it("archiver ou restaurer une fiche inconnue échoue sans rien écrire", async () => {
+    const { run, storedHistory } = setup()
+
+    await expect(run(archivePerson("inconnu"))).rejects.toMatchObject(
+      failure("PersonNotFound", "Personne introuvable")
+    )
+    await expect(run(restorePerson("inconnu"))).rejects.toMatchObject(
+      failure("PersonNotFound", "Personne introuvable")
+    )
+    expect(await storedHistory("inconnu")).toEqual([])
   })
 
   it("repère un doublon par téléphone, email ou nom, archivés compris", async () => {

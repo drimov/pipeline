@@ -14,6 +14,7 @@ import { AppShell } from "@/routes/-components/app-shell"
 import { PersonPanel } from "@/routes/-components/person-panel"
 import { testRuntime } from "@/services/__tests__/person-fixtures"
 import {
+  archivePerson,
   createPerson,
   dropProject,
   editPersonDetails,
@@ -21,6 +22,7 @@ import {
   getPerson,
   getPipeline,
   listPeople,
+  restorePerson,
   savePerson
 } from "@/services/person.service"
 import type {
@@ -61,6 +63,12 @@ beforeEach(() => {
   )
   fns.savePerson.mockImplementation(({ data }: { data: SavePersonInput }) =>
     run(savePerson(data))
+  )
+  fns.archivePerson.mockImplementation(({ data }: { data: { id: string } }) =>
+    run(archivePerson(data.id))
+  )
+  fns.restorePerson.mockImplementation(({ data }: { data: { id: string } }) =>
+    run(restorePerson(data.id))
   )
   fns.dropProject.mockImplementation(
     ({ data }: { data: { id: string; reason: "price" } }) =>
@@ -156,6 +164,29 @@ describe("Coque de l'application", () => {
     expect(
       await screen.findByText(/Margaux Besson existe déjà \(même téléphone\)/)
     ).toBeTruthy()
+  })
+
+  it("sans authentification, ne propose pas de se déconnecter", async () => {
+    renderInRouter(() => <AppShell counts={counts}>Contenu</AppShell>)
+
+    await screen.findByRole("navigation", { name: "Navigation principale" })
+    expect(screen.queryByRole("button", { name: "Se déconnecter" })).toBeNull()
+  })
+
+  it("avec l'authentification, Se déconnecter est proposé dans la barre latérale et à côté du thème", async () => {
+    const onSignOut = vi.fn()
+    const { user } = renderInRouter(() => (
+      <AppShell counts={counts} onSignOut={onSignOut}>
+        Contenu
+      </AppShell>
+    ))
+
+    const buttons = await screen.findAllByRole("button", {
+      name: "Se déconnecter"
+    })
+    expect(buttons).toHaveLength(3)
+    for (const button of buttons) await user.click(button)
+    expect(onSignOut).toHaveBeenCalledTimes(3)
   })
 })
 
@@ -304,6 +335,77 @@ describe("Fiche d'une personne", () => {
     expect((await run(getPerson(id)))?.about).toBe("Décide avec son associé.")
   })
 
+  it("planifie une relance pour demain avec Enregistrer", async () => {
+    const { user, id } = await renderPanel()
+
+    await user.click(
+      screen.getByRole("button", { name: "+ Planifier une relance" })
+    )
+    await user.type(screen.getByLabelText("Motif"), "Envoyer le devis")
+    await user.click(screen.getByRole("button", { name: "Demain" }))
+    await user.type(screen.getByLabelText("Heure (facultatif)"), "09:30")
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(fns.savePerson).toHaveBeenCalledWith({
+        data: {
+          id,
+          followUpReason: "Envoyer le devis",
+          followUpDate: "2026-12-05",
+          followUpTime: "09:30"
+        }
+      })
+    )
+    expect((await run(getPerson(id)))?.followUp).toMatchObject({
+      reason: "Envoyer le devis",
+      date: "2026-12-05",
+      time: "09:30"
+    })
+  })
+
+  it("« Modifier » sur la prochaine action préremplit motif, date et heure, et garde le motif", async () => {
+    const { user, id } = await renderPanel(async (id) => {
+      await run(
+        savePerson({
+          id,
+          followUpReason: "Envoyer le devis",
+          followUpDate: "2026-12-09",
+          followUpTime: "14:30"
+        })
+      )
+    })
+
+    await user.click(
+      within(
+        screen.getByRole("region", { name: "Prochaine action" })
+      ).getByRole("button", { name: "Modifier" })
+    )
+
+    expect(screen.getByLabelText<HTMLInputElement>("Motif").value).toBe(
+      "Envoyer le devis"
+    )
+    expect(screen.getByLabelText<HTMLInputElement>("Ou une date").value).toBe(
+      "2026-12-09"
+    )
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Heure (facultatif)").value
+    ).toBe("14:30")
+
+    await user.click(screen.getByRole("button", { name: "Demain" }))
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(fns.savePerson).toHaveBeenCalledWith({
+        data: {
+          id,
+          followUpReason: "Envoyer le devis",
+          followUpDate: "2026-12-05",
+          followUpTime: "14:30"
+        }
+      })
+    )
+  })
+
   it("exige un motif avant « Pas intéressé »", async () => {
     const { user, id } = await renderPanel()
 
@@ -369,6 +471,36 @@ describe("Fiche d'une personne", () => {
     expect(
       screen.queryByRole("button", { name: "Projet abandonné" })
     ).toBeNull()
+  })
+
+  it("archive la fiche avec « Archiver cette fiche »", async () => {
+    const { user, id } = await renderPanel()
+
+    await user.click(
+      screen.getByRole("button", { name: "Archiver cette fiche" })
+    )
+
+    await waitFor(() =>
+      expect(fns.archivePerson).toHaveBeenCalledWith({ data: { id } })
+    )
+    expect((await run(getPerson(id)))?.archived).toBe(true)
+  })
+
+  it("une fiche archivée l'annonce et se restaure avec « Restaurer »", async () => {
+    const { user, id } = await renderPanel(async (id) => {
+      await run(archivePerson(id))
+    })
+
+    expect(screen.getByText(/^Archivé · /)).toBeTruthy()
+    expect(
+      screen.queryByRole("button", { name: "Archiver cette fiche" })
+    ).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Restaurer" }))
+
+    await waitFor(() =>
+      expect(fns.restorePerson).toHaveBeenCalledWith({ data: { id } })
+    )
+    expect((await run(getPerson(id)))?.archived).toBe(false)
   })
 
   async function openEditForm(user: ReturnType<typeof userEvent.setup>) {

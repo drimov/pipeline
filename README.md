@@ -15,16 +15,32 @@ vp run dev
 
 The `pipeline.db` database is created on first run, and the migrations in `drizzle/` are applied to it.
 
+## Authentication
+
+Off by default: the app opens without signing in. To turn it on, put these variables in `.env.local` (git-ignored, never committed) and restart the server:
+
+| Variable             | Purpose                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_ENABLED`       | `true` turns authentication on; absent or `false`, it is off                                                                                      |
+| `AUTH_EMAIL`         | Email of the single account                                                                                                                       |
+| `AUTH_PASSWORD`      | Its password, at least 8 characters with a lowercase, an uppercase, a digit and a special character; hashed by Better Auth when the server starts |
+| `BETTER_AUTH_SECRET` | Secret that signs the session cookies, at least 32 random characters                                                                              |
+| `BETTER_AUTH_URL`    | Public URL of the app, e.g. `http://localhost:3000` (Better Auth checks request origins against it)                                               |
+
+Generate the secret with `node -e "console.log(crypto.randomBytes(32).toString('base64'))"`.
+
+On, every page asks to sign in and every server function refuses a call without a session. The account is the configured one only: created when missing, its password reset when `AUTH_PASSWORD` changes (which signs out its sessions), any other account removed. No sign-up, no password reset. Sign-in attempts are rate limited by Better Auth (3 per 10 seconds per client address).
+
 ## Commands
 
-| Command              | Purpose                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `vp run dev`         | Development server (port 3000)                                                              |
-| `vp check`           | Formatting, lint and type checking                                                          |
-| `vp test`            | Tests                                                                                       |
-| `vp test --coverage` | Tests with coverage (100% required on services)                                             |
-| `vp run test:e2e`    | End-to-end tests (Playwright, `e2e/`) on a dev server (port 3100) with a throwaway database |
-| `vp run db:generate` | Generates a migration in `drizzle/` after a change to `src/data/schema.ts`                  |
+| Command              | Purpose                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vp run dev`         | Development server (port 3000)                                                                                                                          |
+| `vp check`           | Formatting, lint and type checking                                                                                                                      |
+| `vp test`            | Tests                                                                                                                                                   |
+| `vp test --coverage` | Tests with coverage (100% required on services)                                                                                                         |
+| `vp run test:e2e`    | End-to-end tests (Playwright, `e2e/`) on two dev servers with throwaway databases: authentication off (port 3100, or `E2E_PORT`) and on (the next port) |
+| `vp run db:generate` | Generates a migration in `drizzle/` after a change to `src/data/schema.ts`                                                                              |
 
 Before the first end-to-end run, install the browser: `vp exec playwright install chromium`.
 

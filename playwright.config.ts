@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
 
-const port = 3100
+import { authPort, authServerEnv, authURL } from "./e2e/auth-server"
+
+const port = Number(process.env.E2E_PORT ?? 3100)
 
 export default defineConfig({
   testDir: "e2e",
@@ -15,11 +17,20 @@ export default defineConfig({
     trace: "retain-on-failure"
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `node e2e/reset-database.ts && vp dev --port ${port}`,
-    url: `http://localhost:${port}`,
-    env: { DATABASE_PATH: "e2e/.data/e2e.db" },
-    reuseExistingServer: false,
-    timeout: 120_000
-  }
+  webServer: [
+    {
+      command: `node e2e/reset-database.ts && vp dev --port ${port}`,
+      url: `http://localhost:${port}`,
+      env: { DATABASE_PATH: "e2e/.data/e2e.db", AUTH_ENABLED: "false" },
+      reuseExistingServer: false,
+      timeout: 120_000
+    },
+    {
+      command: `vp dev --port ${authPort}`,
+      url: authURL,
+      env: authServerEnv,
+      reuseExistingServer: false,
+      timeout: 120_000
+    }
+  ]
 })

@@ -30,17 +30,23 @@ export class PersonRepository extends Context.Service<
     update(
       id: string,
       patch: Partial<NewPerson>,
-      entry?: PersonEntry,
-      signature?: SignatureWrite
+      entry?: PersonEntry | readonly PersonEntry[],
+      signature?: SignatureWrite,
+      removedEntryId?: string
     ): Effect.Effect<Person>
   }
 >()("PersonRepository") {}
+
+export const entriesOf = (
+  entry: PersonEntry | readonly PersonEntry[] | undefined
+): readonly PersonEntry[] =>
+  entry === undefined ? [] : "kind" in entry ? [entry] : entry
 
 // SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
 const insertionOrder = sql`rowid`
 
 // node:sqlite is synchronous: a Drizzle transaction must run synchronously, so the
-// person, its history entry and its signature are written here, in one transaction,
+// person, its history entries and its signature are written here, in one transaction,
 // not by the service.
 export function makePersonRepository(
   db: Database
@@ -64,7 +70,7 @@ export function makePersonRepository(
           return created
         })
       ),
-    update: (id, patch, entry, signature) =>
+    update: (id, patch, entry, signature, removedEntryId) =>
       Effect.sync(() =>
         db.transaction((tx) => {
           const updated =
@@ -77,9 +83,18 @@ export function makePersonRepository(
                   .returning()
                   .get()
           if (!updated) throw new Error(`Personne introuvable : ${id}`)
-          if (entry)
+          if (removedEntryId)
+            tx.delete(historyEntries)
+              .where(
+                and(
+                  eq(historyEntries.id, removedEntryId),
+                  eq(historyEntries.personId, id)
+                )
+              )
+              .run()
+          for (const each of entriesOf(entry))
             tx.insert(historyEntries)
-              .values({ ...entry, personId: id })
+              .values({ ...each, personId: id })
               .run()
           if (signature && "create" in signature)
             tx.insert(signatures)

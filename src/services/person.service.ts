@@ -369,16 +369,6 @@ const entry = Effect.fn("entry")(function* (
   return { date: yield* currentDay, kind, text, reason } satisfies PersonEntry
 })
 
-const log = Effect.fn("log")(function* (
-  personId: string,
-  kind: HistoryKind,
-  text: string,
-  reason: RefusalReason | null = null
-) {
-  const history = yield* HistoryEntryRepository
-  yield* history.create({ personId, ...(yield* entry(kind, text, reason)) })
-})
-
 const currentSignature = Effect.fn("currentSignature")(function* (
   personId: string
 ) {
@@ -445,7 +435,7 @@ const stageChange = Effect.fn("stageChange")(function* (
 const write = Effect.fn("write")(function* (
   id: string,
   patch: Partial<NewPerson>,
-  entry?: PersonEntry,
+  entry?: PersonEntry | readonly PersonEntry[],
   signature?: SignatureWrite
 ) {
   const people = yield* PersonRepository
@@ -742,11 +732,13 @@ export const savePerson = Effect.fn("savePerson")(function* (
     input.amount !== undefined && person.stage === "signed"
       ? yield* currentSignature(person.id)
       : undefined
-  if (input.note) yield* log(person.id, "note", input.note)
+  const note = input.note ? yield* entry("note", input.note) : undefined
+  const entries =
+    change && note ? [change.entry, note] : (note ?? change?.entry)
   yield* write(
     person.id,
     { ...patch, ...change?.patch },
-    change?.entry,
+    entries,
     change?.signature ??
       (signature && {
         update: signature.id,
@@ -841,22 +833,27 @@ export const dropProject = Effect.fn("dropProject")(function* ({
 
 export const markDone = Effect.fn("markDone")(function* (id: string) {
   yield* ensureDueFollowUp(id)
-  yield* (yield* PersonRepository).update(id, {
-    followUpDoneOn: yield* currentDay
-  })
-  yield* log(id, "call-done", "Appel passé · relance clôturée")
+  yield* (yield* PersonRepository).update(
+    id,
+    { followUpDoneOn: yield* currentDay },
+    yield* entry("call-done", "Appel passé · relance clôturée")
+  )
 })
 
 export const undoDone = Effect.fn("undoDone")(function* (id: string) {
-  const history = yield* HistoryEntryRepository
   const today = yield* currentDay
   const person = yield* find(id)
   if (person.followUpDoneOn !== today) return yield* new NoCallToUndo()
-  yield* (yield* PersonRepository).update(id, { followUpDoneOn: null })
-  const entry = (yield* history.listByPerson(id)).find(
+  const call = (yield* (yield* HistoryEntryRepository).listByPerson(id)).find(
     (candidate) => candidate.kind === "call-done" && candidate.date === today
   )
-  if (entry) yield* history.remove(entry.id)
+  yield* (yield* PersonRepository).update(
+    id,
+    { followUpDoneOn: null },
+    undefined,
+    undefined,
+    call?.id
+  )
 })
 
 export const postpone = Effect.fn("postpone")(function* (id: string) {
@@ -869,14 +866,18 @@ export const postpone = Effect.fn("postpone")(function* (id: string) {
 
 export const archivePerson = Effect.fn("archivePerson")(function* (id: string) {
   yield* find(id)
-  yield* (yield* PersonRepository).update(id, {
-    archivedAt: yield* currentDay
-  })
-  yield* log(id, "archived", "Archivé")
+  yield* (yield* PersonRepository).update(
+    id,
+    { archivedAt: yield* currentDay },
+    yield* entry("archived", "Archivé")
+  )
 })
 
 export const restorePerson = Effect.fn("restorePerson")(function* (id: string) {
   yield* find(id)
-  yield* (yield* PersonRepository).update(id, { archivedAt: null })
-  yield* log(id, "restored", "Restauré")
+  yield* (yield* PersonRepository).update(
+    id,
+    { archivedAt: null },
+    yield* entry("restored", "Restauré")
+  )
 })

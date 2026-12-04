@@ -2,7 +2,11 @@ import { Effect, Layer } from "effect"
 
 import { HistoryEntryRepository } from "@/data/history-entry.repository"
 import { createInMemoryTable } from "@/data/in-memory-table"
-import { PersonRepository, type Person } from "@/data/person.repository"
+import {
+  PersonRepository,
+  entriesOf,
+  type Person
+} from "@/data/person.repository"
 import { SignatureRepository } from "@/data/signature.repository"
 
 export function personRepositoryFake(rows: readonly Person[] = []) {
@@ -21,10 +25,17 @@ export function personRepositoryFake(rows: readonly Person[] = []) {
             if (entry) yield* history.create({ ...entry, personId: created.id })
             return created
           }),
-        update: (id, patch, entry, signature) =>
+        update: (id, patch, entry, signature, removedEntryId) =>
           Effect.gen(function* () {
             const updated = table.update(id, patch)
-            if (entry) yield* history.create({ ...entry, personId: id })
+            if (removedEntryId) {
+              const removed = (yield* history.listByPerson(id)).find(
+                (each) => each.id === removedEntryId
+              )
+              if (removed) yield* history.remove(removed.id)
+            }
+            for (const each of entriesOf(entry))
+              yield* history.create({ ...each, personId: id })
             if (signature && "create" in signature)
               yield* signatures.create({ ...signature.create, personId: id })
             if (signature && "update" in signature)

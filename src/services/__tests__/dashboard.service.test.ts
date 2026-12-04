@@ -9,6 +9,8 @@ import {
 } from "@/services/__tests__/person-fixtures"
 import { getDashboard } from "@/services/dashboard.service"
 import {
+  archivePerson,
+  dropProject,
   finishProject,
   moveStage,
   savePerson,
@@ -43,6 +45,46 @@ const refusal = (
 })
 
 describe("DashboardService", () => {
+  it("compte toujours les signatures et refus d'une personne archivée", async () => {
+    const signed = person({
+      type: "client",
+      stage: "signed",
+      amount: 3000,
+      source: "website"
+    })
+    const refused = person({ refusalReason: "competitor", source: "website" })
+    const run = testRuntime({
+      people: [signed, refused],
+      signatures: [signature(signed.id, today, 3000, "website")],
+      history: [refusal(refused.id, today, "refused", "competitor")]
+    })
+    const before = await run(getDashboard)
+
+    await run(archivePerson(signed.id))
+    await run(archivePerson(refused.id))
+    const dashboard = await run(getDashboard)
+
+    expect(dashboard).toEqual(before)
+    expect(dashboard.month).toMatchObject({
+      signed: { amount: 3000, count: 1 },
+      signingRate: { percent: 50, signed: 1, refused: 1 }
+    })
+    expect(dashboard.sources.rows).toEqual([
+      {
+        source: "website",
+        amount: 3000,
+        signed: 1,
+        refused: 1,
+        rate: 50,
+        open: 0
+      }
+    ])
+    expect(dashboard.sources.reasons).toEqual([
+      { reason: "competitor", count: 1 }
+    ])
+    expect(dashboard.year).toMatchObject({ total: 3000, count: 1 })
+  })
+
   it("calcule les chiffres du mois, des sources et de l'année", async () => {
     const referral = person({
       type: "client",
@@ -191,6 +233,50 @@ describe("DashboardService", () => {
       averageBasket: 0,
       bestMonth: null
     })
+  })
+})
+
+describe("DashboardService · refus", () => {
+  it("« Pas intéressé » et « Projet abandonné » comptent comme refus dans le taux, la source et le motif", async () => {
+    const prospect = person({
+      stage: "in-discussion",
+      amount: 800,
+      source: "trade-show"
+    })
+    const client = person({
+      type: "client",
+      stage: "negotiation",
+      amount: 1200,
+      source: "trade-show"
+    })
+    const signed = person({ stage: "negotiation", amount: 2000 })
+    const run = testRuntime({ people: [prospect, client, signed] })
+    await run(moveStage({ id: signed.id, stage: "signed" }))
+    const before = await run(getDashboard)
+
+    await run(dropProject({ id: prospect.id, reason: "competitor" }))
+    await run(dropProject({ id: client.id, reason: "price" }))
+    const after = await run(getDashboard)
+
+    expect(before.month.signingRate).toEqual({
+      percent: 100,
+      signed: 1,
+      refused: 0
+    })
+    expect(before.month.atStake).toEqual({ amount: 2000, count: 2 })
+    expect(after.month.signingRate).toEqual({
+      percent: 33,
+      signed: 1,
+      refused: 2
+    })
+    expect(after.month.atStake).toEqual({ amount: 0, count: 0 })
+    expect(
+      after.sources.rows.find((row) => row.source === "trade-show")
+    ).toMatchObject({ signed: 0, refused: 2, rate: 0 })
+    expect(after.sources.reasons).toEqual([
+      { reason: "price", count: 1 },
+      { reason: "competitor", count: 1 }
+    ])
   })
 })
 
