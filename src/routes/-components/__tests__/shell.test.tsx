@@ -321,6 +321,56 @@ describe("Fiche d'une personne", () => {
     )
   })
 
+  it("Projet abandonné d'un client exige un motif et l'envoie", async () => {
+    const client = await run(
+      createPerson({
+        type: "client",
+        firstName: "Élise",
+        lastName: "Carpentier",
+        email: "elise@exemple.fr",
+        followUp: "none"
+      })
+    )
+    await run(savePerson({ id: client.id, stage: "in-discussion" }))
+    const detail = await run(getPerson(client.id))
+    const { user } = renderInRouter(() =>
+      detail ? <PersonPanel person={detail} /> : null
+    )
+
+    await user.click(
+      await screen.findByRole("button", { name: "Projet abandonné" })
+    )
+    expect(screen.queryByRole("button", { name: "Pas intéressé" })).toBeNull()
+    const confirm = screen.getByRole("button", { name: "Confirmer" })
+    expect(confirm.hasAttribute("disabled")).toBe(true)
+    await user.click(screen.getByRole("button", { name: "Timing" }))
+    await user.click(confirm)
+
+    await waitFor(() =>
+      expect(fns.dropProject).toHaveBeenCalledWith({
+        data: { id: client.id, reason: "timing" }
+      })
+    )
+    expect(await run(getPerson(client.id))).toMatchObject({
+      type: "client",
+      stage: null
+    })
+  })
+
+  it("ne propose ni Pas intéressé ni Projet abandonné pour un projet signé", async () => {
+    await renderPanel(async (id) => {
+      await run(savePerson({ id, stage: "signed" }))
+    })
+
+    expect(
+      await screen.findByRole("button", { name: "Projet terminé" })
+    ).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Pas intéressé" })).toBeNull()
+    expect(
+      screen.queryByRole("button", { name: "Projet abandonné" })
+    ).toBeNull()
+  })
+
   async function openEditForm(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole("button", { name: "Modifier" }))
     return within(

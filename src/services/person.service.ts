@@ -814,23 +814,28 @@ export const dropProject = Effect.fn("dropProject")(function* ({
   )
     return yield* new ProjectCannotBeDropped()
   if (person.type === "prospect") {
-    yield* people.update(id, {
-      refusalReason: reason,
-      refusedOn: yield* currentDay,
-      followUpReason: null,
-      followUpDate: null,
-      followUpTime: null,
-      followUpDoneOn: null
-    })
-    yield* log(id, "refused", `Pas intéressé · ${reasonLabels[reason]}`, reason)
+    yield* people.update(
+      id,
+      {
+        refusalReason: reason,
+        refusedOn: yield* currentDay,
+        followUpReason: null,
+        followUpDate: null,
+        followUpTime: null,
+        followUpDoneOn: null
+      },
+      yield* entry("refused", `Pas intéressé · ${reasonLabels[reason]}`, reason)
+    )
     return
   }
-  yield* people.update(id, { stage: null, amount: null })
-  yield* log(
+  yield* people.update(
     id,
-    "abandoned",
-    `Projet abandonné · ${reasonLabels[reason]}`,
-    reason
+    { stage: null, amount: null },
+    yield* entry(
+      "abandoned",
+      `Projet abandonné · ${reasonLabels[reason]}`,
+      reason
+    )
   )
 })
 
