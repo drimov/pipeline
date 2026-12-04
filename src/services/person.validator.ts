@@ -172,6 +172,8 @@ export const MoveStageInput = Schema.Struct({
   stage: Schema.Literals(stages)
 })
 
+export type MoveStageInput = typeof MoveStageInput.Type
+
 export const moveStageInputValidator = Schema.toStandardSchemaV1(
   MoveStageInput,
   parseOptions
@@ -182,6 +184,8 @@ export const DropProjectInput = Schema.Struct({
   reason: Schema.Literals(refusalReasons)
 })
 
+export type DropProjectInput = typeof DropProjectInput.Type
+
 export const dropProjectInputValidator = Schema.toStandardSchemaV1(
   DropProjectInput,
   parseOptions
@@ -191,6 +195,8 @@ export const SignatureDateInput = Schema.Struct({
   id: Id,
   signedOn: DateString
 })
+
+export type SignatureDateInput = typeof SignatureDateInput.Type
 
 export const signatureDateInputValidator = Schema.toStandardSchemaV1(
   SignatureDateInput,

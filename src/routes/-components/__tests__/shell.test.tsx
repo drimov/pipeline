@@ -12,10 +12,16 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { AppShell } from "@/routes/-components/app-shell"
 import { PersonPanel } from "@/routes/-components/person-panel"
-import { now, repositories } from "@/services/__tests__/person-fixtures"
+import { testRuntime } from "@/services/__tests__/person-fixtures"
 import {
-  type PersonService,
-  createPersonService
+  createPerson,
+  dropProject,
+  editPersonDetails,
+  findDuplicate,
+  getPerson,
+  getPipeline,
+  listPeople,
+  savePerson
 } from "@/services/person.service"
 import type {
   DuplicateQueryInput,
@@ -38,27 +44,27 @@ const fns = vi.hoisted(() => ({
 
 vi.mock("@/services/person.functions", () => fns)
 
-let service: PersonService
+let run: ReturnType<typeof testRuntime>
 
 beforeEach(() => {
-  service = createPersonService(repositories(), now)
+  run = testRuntime()
   for (const fn of Object.values(fns)) fn.mockReset()
   fns.createPerson.mockImplementation(
     async ({ data }: { data: NewPersonInput }) =>
-      (await service.create(data)).id
+      (await run(createPerson(data))).id
   )
   fns.findDuplicate.mockImplementation(
-    ({ data }: { data: DuplicateQueryInput }) => service.findDuplicate(data)
+    ({ data }: { data: DuplicateQueryInput }) => run(findDuplicate(data))
   )
   fns.editPersonDetails.mockImplementation(
-    ({ data }: { data: PersonDetailsInput }) => service.editDetails(data)
+    ({ data }: { data: PersonDetailsInput }) => run(editPersonDetails(data))
   )
   fns.savePerson.mockImplementation(({ data }: { data: SavePersonInput }) =>
-    service.save(data)
+    run(savePerson(data))
   )
   fns.dropProject.mockImplementation(
     ({ data }: { data: { id: string; reason: "price" } }) =>
-      service.dropProject(data.id, data.reason)
+      run(dropProject({ id: data.id, reason: data.reason }))
   )
 })
 
@@ -120,21 +126,23 @@ describe("Coque de l'application", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/prospects")
     )
-    const [created] = await service
-      .listPeople({ type: "prospect" })
-      .then((list) => list.rows)
+    const [created] = await run(listPeople({ type: "prospect" })).then(
+      (list) => list.rows
+    )
     expect(created).toMatchObject({ name: "Léa Roy", stage: "to-contact" })
     expect(router.state.location.search).toEqual({ personne: created?.id })
   })
 
   it("prévient d'un doublon sans bloquer", async () => {
-    await service.create({
-      type: "prospect",
-      firstName: "Margaux",
-      lastName: "Besson",
-      phone: "06 12 48 90 33",
-      followUp: "none"
-    })
+    await run(
+      createPerson({
+        type: "prospect",
+        firstName: "Margaux",
+        lastName: "Besson",
+        phone: "06 12 48 90 33",
+        followUp: "none"
+      })
+    )
     const { user } = renderInRouter(() => (
       <AppShell counts={counts}>Contenu</AppShell>
     ))
@@ -153,15 +161,17 @@ describe("Coque de l'application", () => {
 
 describe("Fiche d'une personne", () => {
   async function renderPanel(prepare?: (id: string) => Promise<void>) {
-    const created = await service.create({
-      type: "prospect",
-      firstName: "Margaux",
-      lastName: "Besson",
-      phone: "06 12 48 90 33",
-      followUp: "none"
-    })
+    const created = await run(
+      createPerson({
+        type: "prospect",
+        firstName: "Margaux",
+        lastName: "Besson",
+        phone: "06 12 48 90 33",
+        followUp: "none"
+      })
+    )
     await prepare?.(created.id)
-    const detail = await service.getPerson(created.id)
+    const detail = await run(getPerson(created.id))
     const view = renderInRouter(() =>
       detail ? <PersonPanel person={detail} /> : null
     )
@@ -187,7 +197,7 @@ describe("Fiche d'une personne", () => {
 
   it("enregistre le montant saisi avec Enregistrer", async () => {
     const { user, id } = await renderPanel(async (id) => {
-      await service.save({ id, stage: "in-discussion" })
+      await run(savePerson({ id, stage: "in-discussion" }))
     })
 
     await user.type(screen.getByLabelText("Montant estimé du projet"), "4800")
@@ -199,21 +209,23 @@ describe("Fiche d'une personne", () => {
         data: { id, amount: 4800 }
       })
     )
-    const pipeline = await service.getPipeline()
+    const pipeline = await run(getPipeline())
     expect(pipeline.columns[1]).toMatchObject({ count: 1, total: 4800 })
     expect(pipeline.columns[1]?.cards[0]?.amount).toBe(4800)
   })
 
   it("ne propose pas « À contacter » à un client", async () => {
-    const client = await service.create({
-      type: "client",
-      firstName: "Élise",
-      lastName: "Carpentier",
-      email: "elise@exemple.fr",
-      followUp: "none"
-    })
-    await service.save({ id: client.id, stage: "in-discussion" })
-    const detail = await service.getPerson(client.id)
+    const client = await run(
+      createPerson({
+        type: "client",
+        firstName: "Élise",
+        lastName: "Carpentier",
+        email: "elise@exemple.fr",
+        followUp: "none"
+      })
+    )
+    await run(savePerson({ id: client.id, stage: "in-discussion" }))
+    const detail = await run(getPerson(client.id))
     renderInRouter(() => (detail ? <PersonPanel person={detail} /> : null))
 
     const stages = within(await screen.findByRole("list", { name: "Étape" }))
@@ -224,18 +236,20 @@ describe("Fiche d'une personne", () => {
   })
 
   it("affiche la date de signature dès que le projet est signé", async () => {
-    const lead = await service.create({
-      type: "prospect",
-      firstName: "Margaux",
-      lastName: "Besson",
-      phone: "06 12 48 90 33",
-      followUp: "none"
-    })
+    const lead = await run(
+      createPerson({
+        type: "prospect",
+        firstName: "Margaux",
+        lastName: "Besson",
+        phone: "06 12 48 90 33",
+        followUp: "none"
+      })
+    )
     const rootRoute = createRootRoute()
     const panelRoute = createRoute({
       getParentRoute: () => rootRoute,
       path: "/",
-      loader: () => service.getPerson(lead.id),
+      loader: () => run(getPerson(lead.id)),
       component: function Panel() {
         const detail = panelRoute.useLoaderData()
         return detail ? <PersonPanel person={detail} /> : null
@@ -260,7 +274,7 @@ describe("Fiche d'une personne", () => {
 
   it("affiche l'historique daté, du plus récent au plus ancien", async () => {
     await renderPanel(async (id) => {
-      await service.save({ id, note: "Rappeler après les fêtes" })
+      await run(savePerson({ id, note: "Rappeler après les fêtes" }))
     })
 
     const history = screen.getByRole("region", { name: "Historique" })
@@ -287,9 +301,7 @@ describe("Fiche d'une personne", () => {
         data: { id, about: "Décide avec son associé." }
       })
     )
-    expect((await service.getPerson(id))?.about).toBe(
-      "Décide avec son associé."
-    )
+    expect((await run(getPerson(id)))?.about).toBe("Décide avec son associé.")
   })
 
   it("exige un motif avant « Pas intéressé »", async () => {
@@ -310,15 +322,17 @@ describe("Fiche d'une personne", () => {
   })
 
   it("Projet abandonné d'un client exige un motif et l'envoie", async () => {
-    const client = await service.create({
-      type: "client",
-      firstName: "Élise",
-      lastName: "Carpentier",
-      email: "elise@exemple.fr",
-      followUp: "none"
-    })
-    await service.save({ id: client.id, stage: "in-discussion" })
-    const detail = await service.getPerson(client.id)
+    const client = await run(
+      createPerson({
+        type: "client",
+        firstName: "Élise",
+        lastName: "Carpentier",
+        email: "elise@exemple.fr",
+        followUp: "none"
+      })
+    )
+    await run(savePerson({ id: client.id, stage: "in-discussion" }))
+    const detail = await run(getPerson(client.id))
     const { user } = renderInRouter(() =>
       detail ? <PersonPanel person={detail} /> : null
     )
@@ -337,7 +351,7 @@ describe("Fiche d'une personne", () => {
         data: { id: client.id, reason: "timing" }
       })
     )
-    expect(await service.getPerson(client.id)).toMatchObject({
+    expect(await run(getPerson(client.id))).toMatchObject({
       type: "client",
       stage: null
     })
@@ -345,7 +359,7 @@ describe("Fiche d'une personne", () => {
 
   it("ne propose ni Pas intéressé ni Projet abandonné pour un projet signé", async () => {
     await renderPanel(async (id) => {
-      await service.save({ id, stage: "signed" })
+      await run(savePerson({ id, stage: "signed" }))
     })
 
     expect(
@@ -387,7 +401,7 @@ describe("Fiche d'une personne", () => {
         screen.queryByRole("dialog", { name: "Modifier la personne" })
       ).toBeNull()
     )
-    const detail = await service.getPerson(id)
+    const detail = await run(getPerson(id))
     expect(detail?.phone).toBe("07 98 76 54 32")
     expect(detail?.history[0]?.text).toBe("Coordonnées modifiées")
   })
@@ -406,13 +420,15 @@ describe("Fiche d'une personne", () => {
   })
 
   it("ne signale pas la personne elle-même comme doublon", async () => {
-    await service.create({
-      type: "client",
-      firstName: "Hugo",
-      lastName: "Faure",
-      phone: "07 11 22 33 44",
-      followUp: "none"
-    })
+    await run(
+      createPerson({
+        type: "client",
+        firstName: "Hugo",
+        lastName: "Faure",
+        phone: "07 11 22 33 44",
+        followUp: "none"
+      })
+    )
     const { user, id } = await renderPanel()
 
     const form = await openEditForm(user)

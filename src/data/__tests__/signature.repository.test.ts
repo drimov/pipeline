@@ -1,17 +1,15 @@
+import { Effect } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
+import { fakeRepositories } from "@/data/__tests__/fake-repositories"
 import { openDatabase } from "@/data/db"
-import { createInMemoryHistoryEntryRepository } from "@/data/history-entry.repository.fake"
+import { makePersonRepository, type NewPerson } from "@/data/person.repository"
 import {
-  createPersonRepository,
-  type NewPerson
-} from "@/data/person.repository"
-import { createInMemoryPersonRepository } from "@/data/person.repository.fake"
-import {
-  createSignatureRepository,
+  makeSignatureRepository,
   type NewSignature
 } from "@/data/signature.repository"
-import { createInMemorySignatureRepository } from "@/data/signature.repository.fake"
+
+const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
 
 const person: NewPerson = {
   type: "client",
@@ -37,29 +35,21 @@ const person: NewPerson = {
 }
 
 describe.each([
-  [
-    "fake",
-    () => ({
-      people: createInMemoryPersonRepository(
-        createInMemoryHistoryEntryRepository()
-      ),
-      signatures: createInMemorySignatureRepository()
-    })
-  ],
+  ["fake", fakeRepositories],
   [
     "Drizzle",
     () => {
       const db = openDatabase(":memory:")
       return {
-        people: createPersonRepository(db),
-        signatures: createSignatureRepository(db)
+        people: makePersonRepository(db),
+        signatures: makeSignatureRepository(db)
       }
     }
   ]
 ])("SignatureRepository (%s)", (_, createRepositories) => {
   async function setup() {
     const repositories = createRepositories()
-    const camille = await repositories.people.create(person)
+    const camille = await run(repositories.people.create(person))
     const signature = (signedOn: string): NewSignature => ({
       personId: camille.id,
       signedOn,
@@ -72,17 +62,19 @@ describe.each([
   it("renvoie une liste vide sur une base neuve", async () => {
     const { signatures } = await setup()
 
-    expect(await signatures.list()).toEqual([])
+    expect(await run(signatures.list())).toEqual([])
   })
 
   it("crée une signature avec un id et garde chaque champ", async () => {
     const { signatures, signature } = await setup()
 
-    const created = await signatures.create({
-      ...signature("2026-12-04"),
-      amount: null,
-      source: null
-    })
+    const created = await run(
+      signatures.create({
+        ...signature("2026-12-04"),
+        amount: null,
+        source: null
+      })
+    )
 
     expect(created).toEqual({
       ...signature("2026-12-04"),
@@ -90,34 +82,43 @@ describe.each([
       source: null,
       id: expect.any(String)
     })
-    expect(await signatures.list()).toEqual([created])
+    expect(await run(signatures.list())).toEqual([created])
   })
 
   it("liste les signatures d'une personne de la plus ancienne à la plus récente", async () => {
     const { signatures, signature, camille, people } = await setup()
-    const other = await people.create({ ...person, firstName: "Hugo" })
-    const recent = await signatures.create(signature("2026-12-04"))
-    const old = await signatures.create(signature("2026-03-12"))
-    await signatures.create({ ...signature("2026-05-12"), personId: other.id })
+    const other = await run(people.create({ ...person, firstName: "Hugo" }))
+    const recent = await run(signatures.create(signature("2026-12-04")))
+    const old = await run(signatures.create(signature("2026-03-12")))
+    await run(
+      signatures.create({ ...signature("2026-05-12"), personId: other.id })
+    )
 
-    expect(await signatures.listByPerson(camille.id)).toEqual([old, recent])
+    expect(await run(signatures.listByPerson(camille.id))).toEqual([
+      old,
+      recent
+    ])
   })
 
   it("modifie une signature et renvoie la version à jour", async () => {
     const { signatures, signature } = await setup()
-    const created = await signatures.create(signature("2026-12-04"))
+    const created = await run(signatures.create(signature("2026-12-04")))
 
-    const updated = await signatures.update(created.id, {
-      signedOn: "2026-11-28",
-      amount: 6000
-    })
+    const updated = await run(
+      signatures.update(created.id, {
+        signedOn: "2026-11-28",
+        amount: 6000
+      })
+    )
 
     expect(updated).toEqual({
       ...created,
       signedOn: "2026-11-28",
       amount: 6000
     })
-    expect(await signatures.list()).toEqual([updated])
-    await expect(signatures.update("inconnue", { amount: 1 })).rejects.toThrow()
+    expect(await run(signatures.list())).toEqual([updated])
+    await expect(
+      run(signatures.update("inconnue", { amount: 1 }))
+    ).rejects.toThrow()
   })
 })

@@ -1,9 +1,13 @@
+import { DateTime } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
 import { historyEntrySeed } from "@/data/fakes/history-entry.seed"
 import { personSeed } from "@/data/fakes/person.seed"
 import { signatureSeed } from "@/data/fakes/signature.seed"
-const now = new Date(2026, 11, 4, 10, 0)
+const now = DateTime.makeZonedUnsafe(
+  { year: 2026, month: 12, day: 4, hour: 10 },
+  { timeZone: "Europe/Paris", adjustForTimeZone: true }
+)
 const people = personSeed(now)
 
 describe("Données de démonstration", () => {

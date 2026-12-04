@@ -1,12 +1,15 @@
-import { claireSignatureMonth, seedIds } from "@/data/fakes/person.seed"
+import type { DateTime } from "effect"
+
+import {
+  claireSignatureMonth,
+  seedCalendar,
+  seedIds
+} from "@/data/fakes/person.seed"
 import type { Source } from "@/data/person.repository"
 import type { Signature } from "@/data/signature.repository"
-import { dateIn, localDate, monthIndexOf, yearOf } from "@/lib/calendar-date"
 
-export function signatureSeed(now: Date): Signature[] {
-  const today = localDate(now)
-  const year = yearOf(today)
-  const currentMonth = monthIndexOf(today)
+export function signatureSeed(now: DateTime.Zoned): Signature[] {
+  const { today, currentMonth, dateIn } = seedCalendar(now)
 
   const past: Array<[number, string, number, Source]> = [
     [0, seedIds.hugo, 2400, "word-of-mouth"],
@@ -14,7 +17,7 @@ export function signatureSeed(now: Date): Signature[] {
     [3, seedIds.lucie, 1800, "trade-show"],
     [4, seedIds.hugo, 6200, "word-of-mouth"],
     [5, seedIds.lucie, 3000, "trade-show"],
-    [claireSignatureMonth(today), seedIds.claire, 3200, "website"],
+    [claireSignatureMonth(now), seedIds.claire, 3200, "website"],
     [9, seedIds.elise, 2600, "linkedin"],
     [10, seedIds.hugo, 4500, "word-of-mouth"]
   ]
@@ -25,7 +28,7 @@ export function signatureSeed(now: Date): Signature[] {
       .map(([month, personId, amount, source], index) => ({
         id: `seed-signature-${index}`,
         personId,
-        signedOn: dateIn(year, month, 12),
+        signedOn: dateIn(month, 12),
         amount,
         source
       })),

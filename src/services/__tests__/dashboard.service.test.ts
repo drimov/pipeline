@@ -3,13 +3,17 @@ import { describe, expect, it } from "vite-plus/test"
 import type { HistoryEntry } from "@/data/history-entry.repository"
 import type { Signature } from "@/data/signature.repository"
 import {
-  now,
   person,
-  repositories,
+  testRuntime,
   today
 } from "@/services/__tests__/person-fixtures"
-import { createDashboardService } from "@/services/dashboard.service"
-import { createPersonService } from "@/services/person.service"
+import { getDashboard } from "@/services/dashboard.service"
+import {
+  finishProject,
+  moveStage,
+  savePerson,
+  setSignatureDate
+} from "@/services/person.service"
 
 const signature = (
   personId: string,
@@ -70,7 +74,7 @@ describe("DashboardService", () => {
       followUpDate: "2026-12-01",
       refusalReason: "price"
     })
-    const { people, history, signatures } = repositories({
+    const run = testRuntime({
       people: [
         referral,
         linkedin,
@@ -99,10 +103,7 @@ describe("DashboardService", () => {
       ]
     })
 
-    const dashboard = await createDashboardService(
-      { people, history, signatures },
-      now
-    ).getDashboard()
+    const dashboard = await run(getDashboard)
 
     expect(dashboard.month).toMatchObject({
       signed: { amount: 5600, count: 1 },
@@ -174,10 +175,7 @@ describe("DashboardService", () => {
   })
 
   it("reste lisible sans aucune donnée", async () => {
-    const dashboard = await createDashboardService(
-      repositories(),
-      now
-    ).getDashboard()
+    const dashboard = await testRuntime()(getDashboard)
 
     expect(dashboard.month.signingRate.percent).toBeNull()
     expect(dashboard.sources).toMatchObject({
@@ -199,14 +197,12 @@ describe("DashboardService", () => {
 describe("DashboardService · signatures", () => {
   it("une signature dont la date change compte dans le nouveau mois", async () => {
     const lead = person({ stage: "negotiation", amount: 1234 })
-    const repos = repositories({ people: [lead] })
-    const people = createPersonService(repos, now)
-    const dashboard = createDashboardService(repos, now)
+    const run = testRuntime({ people: [lead] })
 
-    await people.moveStage(lead.id, "signed")
-    const signedToday = (await dashboard.getDashboard()).year.months
-    await people.setSignatureDate(lead.id, "2026-10-15")
-    const moved = await dashboard.getDashboard()
+    await run(moveStage({ id: lead.id, stage: "signed" }))
+    const signedToday = (await run(getDashboard)).year.months
+    await run(setSignatureDate({ id: lead.id, signedOn: "2026-10-15" }))
+    const moved = await run(getDashboard)
 
     expect(signedToday[11]?.amount).toBe(1234)
     expect(moved.year.months[11]?.amount).toBe(0)
@@ -216,20 +212,18 @@ describe("DashboardService · signatures", () => {
 
   it("un projet terminé puis un nouveau projet gardent l'ancienne signature comptée", async () => {
     const lead = person({ stage: "negotiation", amount: 1700 })
-    const repos = repositories({ people: [lead] })
-    const people = createPersonService(repos, now)
-    const dashboard = createDashboardService(repos, now)
+    const run = testRuntime({ people: [lead] })
 
-    await people.moveStage(lead.id, "signed")
-    await people.finishProject(lead.id)
-    await people.save({ id: lead.id, stage: "in-discussion", amount: 300 })
+    await run(moveStage({ id: lead.id, stage: "signed" }))
+    await run(finishProject(lead.id))
+    await run(savePerson({ id: lead.id, stage: "in-discussion", amount: 300 }))
 
-    const afterNewProject = await dashboard.getDashboard()
+    const afterNewProject = await run(getDashboard)
     expect(afterNewProject.year).toMatchObject({ total: 1700, count: 1 })
     expect(afterNewProject.month.signed).toEqual({ amount: 1700, count: 1 })
 
-    await people.moveStage(lead.id, "signed")
-    expect((await dashboard.getDashboard()).year).toMatchObject({
+    await run(moveStage({ id: lead.id, stage: "signed" }))
+    expect((await run(getDashboard)).year).toMatchObject({
       total: 2000,
       count: 2
     })
