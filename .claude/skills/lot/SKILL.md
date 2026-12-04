@@ -53,7 +53,7 @@ Argument: the lot number ($ARGUMENTS).
   | Red (tests written, no code) | E pass | A fail | E + A |
   | Green (code written) | E pass | A pass | E + A |
 
-  - « Added » lists the new tests by file. A test changed rather than added is listed apart, with why.
+  - « Added » counts only the tests written for this lot's criteria, listed by file, each with the criterion it proves. No test unrelated to the lot. A test changed rather than added is listed apart, with why.
   - The red and green lines quote the summary line of the real output (`Tests  14 failed | 140 passed`).
 
 Next step: the `lot` skill on the next lot in `lots.md`.
