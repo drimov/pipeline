@@ -1,0 +1,110 @@
+import { Context, Effect, Layer } from "effect"
+
+import { getDatabase, type Database } from "@/data/db"
+import { account, session, user, verification } from "@/data/schema"
+
+export type Account = { id: string; email: string }
+
+export type AuthSession = { accountId: string }
+
+export class AuthRepository extends Context.Service<
+  AuthRepository,
+  {
+    accounts(): Effect.Effect<Account[]>
+    createAccount(email: string, password: string): Effect.Effect<Account>
+    passwordMatches(id: string, password: string): Effect.Effect<boolean>
+    setPassword(id: string, password: string): Effect.Effect<void>
+    removeAccount(id: string): Effect.Effect<void>
+    sessionOf(headers: Headers): Effect.Effect<AuthSession | undefined>
+    handle(request: Request): Effect.Effect<Response>
+  }
+>()("AuthRepository") {}
+
+// BETTER_AUTH_SECRET and BETTER_AUTH_URL are read from the environment by Better Auth itself.
+// Imported on first use: with authentication off, the server never loads Better Auth.
+async function createAuth(db: Database) {
+  const [{ betterAuth }, { drizzleAdapter }, { tanstackStartCookies }] =
+    await Promise.all([
+      import("better-auth"),
+      import("better-auth/adapters/drizzle"),
+      import("better-auth/tanstack-start")
+    ])
+  return betterAuth({
+    database: drizzleAdapter(db, {
+      provider: "sqlite",
+      schema: { user, session, account, verification }
+    }),
+    emailAndPassword: { enabled: true, disableSignUp: true },
+    rateLimit: { enabled: true },
+    plugins: [tanstackStartCookies()]
+  })
+}
+
+const credential = "credential"
+
+// node:sqlite runs Drizzle transactions synchronously: Better Auth's asynchronous
+// writes (user then credential account) cannot share one, as in its own sign-up.
+export function makeAuthRepository(db: Database): AuthRepository["Service"] {
+  let auth: ReturnType<typeof createAuth> | undefined
+  const getAuth = () => (auth ??= createAuth(db))
+  const context = async () => (await getAuth()).$context
+
+  async function passwordHash(id: string) {
+    const accounts = await (await context()).internalAdapter.findAccounts(id)
+    return accounts.find((candidate) => candidate.providerId === credential)
+      ?.password
+  }
+
+  return {
+    accounts: () =>
+      Effect.promise(async () => {
+        const users = await (await context()).internalAdapter.listUsers()
+        return users.map(({ id, email }) => ({ id, email }))
+      }),
+    createAccount: (email, password) =>
+      Effect.promise(async () => {
+        const ctx = await context()
+        const created = await ctx.internalAdapter.createUser(
+          { email, name: email },
+          { method: "email-password" }
+        )
+        await ctx.internalAdapter.linkAccount({
+          userId: created.id,
+          providerId: credential,
+          accountId: created.id,
+          password: await ctx.password.hash(password)
+        })
+        return { id: created.id, email: created.email }
+      }),
+    passwordMatches: (id, password) =>
+      Effect.promise(async () => {
+        const hash = await passwordHash(id)
+        if (!hash) return false
+        return (await context()).password.verify({ password, hash })
+      }),
+    setPassword: (id, password) =>
+      Effect.promise(async () => {
+        const ctx = await context()
+        await ctx.internalAdapter.updatePassword(
+          id,
+          await ctx.password.hash(password)
+        )
+        await ctx.internalAdapter.deleteUserSessions(id)
+      }),
+    removeAccount: (id) =>
+      Effect.promise(async () =>
+        (await context()).internalAdapter.deleteUser(id)
+      ),
+    sessionOf: (headers) =>
+      Effect.promise(async () => {
+        const current = await (await getAuth()).api.getSession({ headers })
+        return current ? { accountId: current.user.id } : undefined
+      }),
+    handle: (request) =>
+      Effect.promise(async () => (await getAuth()).handler(request))
+  }
+}
+
+export const authRepositoryLayer = Layer.sync(AuthRepository, () =>
+  makeAuthRepository(getDatabase())
+)

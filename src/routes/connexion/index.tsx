@@ -1,20 +1,22 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, useRouter } from "@tanstack/react-router"
 
+import { signInWithEmail } from "@/lib/auth-client"
 import { SignInForm } from "@/routes/connexion/-components/sign-in-form"
-import { signIn } from "@/services/session.functions"
 
 export const Route = createFileRoute("/connexion/")({
   component: SignInPage
 })
 
 function SignInPage() {
-  const navigate = useNavigate()
+  const router = useRouter()
 
   return (
     <main className="grid min-h-dvh place-items-center bg-background p-4 sm:p-6">
       <SignInForm
-        signIn={signIn}
-        onSignedIn={() => void navigate({ to: "/" })}
+        signIn={({ data }) => signInWithEmail(data)}
+        onSignedIn={() =>
+          void router.invalidate().then(() => router.navigate({ to: "/" }))
+        }
       />
     </main>
   )
