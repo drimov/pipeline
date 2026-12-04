@@ -304,6 +304,77 @@ describe("Fiche d'une personne", () => {
     expect((await run(getPerson(id)))?.about).toBe("Décide avec son associé.")
   })
 
+  it("planifie une relance pour demain avec Enregistrer", async () => {
+    const { user, id } = await renderPanel()
+
+    await user.click(
+      screen.getByRole("button", { name: "+ Planifier une relance" })
+    )
+    await user.type(screen.getByLabelText("Motif"), "Envoyer le devis")
+    await user.click(screen.getByRole("button", { name: "Demain" }))
+    await user.type(screen.getByLabelText("Heure (facultatif)"), "09:30")
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(fns.savePerson).toHaveBeenCalledWith({
+        data: {
+          id,
+          followUpReason: "Envoyer le devis",
+          followUpDate: "2026-12-05",
+          followUpTime: "09:30"
+        }
+      })
+    )
+    expect((await run(getPerson(id)))?.followUp).toMatchObject({
+      reason: "Envoyer le devis",
+      date: "2026-12-05",
+      time: "09:30"
+    })
+  })
+
+  it("« Modifier » sur la prochaine action préremplit motif, date et heure, et garde le motif", async () => {
+    const { user, id } = await renderPanel(async (id) => {
+      await run(
+        savePerson({
+          id,
+          followUpReason: "Envoyer le devis",
+          followUpDate: "2026-12-09",
+          followUpTime: "14:30"
+        })
+      )
+    })
+
+    await user.click(
+      within(
+        screen.getByRole("region", { name: "Prochaine action" })
+      ).getByRole("button", { name: "Modifier" })
+    )
+
+    expect(screen.getByLabelText<HTMLInputElement>("Motif").value).toBe(
+      "Envoyer le devis"
+    )
+    expect(screen.getByLabelText<HTMLInputElement>("Ou une date").value).toBe(
+      "2026-12-09"
+    )
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Heure (facultatif)").value
+    ).toBe("14:30")
+
+    await user.click(screen.getByRole("button", { name: "Demain" }))
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(fns.savePerson).toHaveBeenCalledWith({
+        data: {
+          id,
+          followUpReason: "Envoyer le devis",
+          followUpDate: "2026-12-05",
+          followUpTime: "14:30"
+        }
+      })
+    )
+  })
+
   it("exige un motif avant « Pas intéressé »", async () => {
     const { user, id } = await renderPanel()
 

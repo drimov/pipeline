@@ -208,6 +208,27 @@ describe.each([
     ])
     await expect(run(people.update("inconnu", {}, edited))).rejects.toThrow()
   })
+
+  it("modifie une personne avec plusieurs entrées d'historique, la dernière en tête", async () => {
+    const { people, history } = createRepositories()
+    const created = await run(people.create(lea))
+
+    await run(
+      people.update(created.id, { stage: "in-discussion" }, [
+        { ...edited, kind: "stage", text: "Passé en En discussion" },
+        { ...edited, kind: "note", text: "Intéressée, rappeler lundi" }
+      ])
+    )
+
+    expect(await run(history.listByPerson(created.id))).toMatchObject([
+      {
+        personId: created.id,
+        kind: "note",
+        text: "Intéressée, rappeler lundi"
+      },
+      { personId: created.id, kind: "stage", text: "Passé en En discussion" }
+    ])
+  })
 })
 
 describe("PersonRepository avec historique (Drizzle, transaction)", () => {

@@ -30,11 +30,16 @@ export class PersonRepository extends Context.Service<
     update(
       id: string,
       patch: Partial<NewPerson>,
-      entry?: PersonEntry,
+      entry?: PersonEntry | readonly PersonEntry[],
       signature?: SignatureWrite
     ): Effect.Effect<Person>
   }
 >()("PersonRepository") {}
+
+export const entriesOf = (
+  entry: PersonEntry | readonly PersonEntry[] | undefined
+): readonly PersonEntry[] =>
+  entry === undefined ? [] : "kind" in entry ? [entry] : entry
 
 // SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
 const insertionOrder = sql`rowid`
@@ -77,9 +82,9 @@ export function makePersonRepository(
                   .returning()
                   .get()
           if (!updated) throw new Error(`Personne introuvable : ${id}`)
-          if (entry)
+          for (const each of entriesOf(entry))
             tx.insert(historyEntries)
-              .values({ ...entry, personId: id })
+              .values({ ...each, personId: id })
               .run()
           if (signature && "create" in signature)
             tx.insert(signatures)

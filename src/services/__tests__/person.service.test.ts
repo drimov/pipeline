@@ -1253,6 +1253,90 @@ describe("PersonService · Création et modification", () => {
   })
 })
 
+describe("PersonService · Relance et compte rendu", () => {
+  it("planifie une relance pour demain, visible dans la fiche et dans les listes", async () => {
+    const lead = person({ stage: "in-discussion" })
+    const client = person({ type: "client", stage: null })
+    const { run } = setup({ people: [lead, client] })
+
+    await run(
+      savePerson({
+        id: lead.id,
+        followUpReason: "Envoyer le devis",
+        followUpDate: "2026-12-05",
+        followUpTime: "09:30"
+      })
+    )
+    await run(
+      savePerson({
+        id: client.id,
+        followUpReason: "Prendre des nouvelles",
+        followUpDate: "2026-12-05"
+      })
+    )
+
+    const tomorrow = { status: "later", daysFromToday: 1, date: "2026-12-05" }
+    expect((await run(getPerson(lead.id)))?.followUp).toEqual({
+      ...tomorrow,
+      reason: "Envoyer le devis",
+      time: "09:30"
+    })
+    expect(
+      (await run(listPeople({ type: "prospect" }))).rows[0]?.followUp
+    ).toMatchObject({ ...tomorrow, reason: "Envoyer le devis" })
+    expect(
+      (await run(listPeople({ type: "client" }))).rows[0]?.followUp
+    ).toMatchObject({
+      ...tomorrow,
+      reason: "Prendre des nouvelles",
+      time: null
+    })
+    expect((await run(getToday)).total).toBe(0)
+  })
+
+  it("le compte rendu passe en tête de l'historique, même avec un changement d'étape", async () => {
+    const lead = person({})
+    const { run } = setup({ people: [lead] })
+
+    await run(
+      savePerson({
+        id: lead.id,
+        stage: "in-discussion",
+        note: "Intéressée, devis à envoyer"
+      })
+    )
+
+    expect(
+      (await run(getPerson(lead.id)))?.history.map((entry) => entry.text)
+    ).toEqual(["Intéressée, devis à envoyer", "Passé en En discussion"])
+  })
+
+  it("écrit la fiche, l'étape et le compte rendu en une seule écriture", async () => {
+    const lead = person({})
+    const { run, people } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(
+      savePerson({ id: lead.id, stage: "negotiation", note: "Appel, ok" })
+    )
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      expect.objectContaining({ stage: "negotiation" }),
+      [
+        {
+          date: today,
+          kind: "stage",
+          text: "Passé en Négociation",
+          reason: null
+        },
+        { date: today, kind: "note", text: "Appel, ok", reason: null }
+      ]
+    )
+  })
+})
+
 describe("PersonService · Archivage et doublons", () => {
   it("archive puis restaure une fiche", async () => {
     const lead = person({ followUpReason: "A", followUpDate: today })

@@ -397,8 +397,13 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
       )}
 
       {!person.refused && (
-        <div className="flex flex-col gap-2 bg-accent p-4 text-accent-foreground">
-          <Mono className="text-accent-ink">Prochaine action</Mono>
+        <section
+          aria-labelledby="next-action"
+          className="flex flex-col gap-2 bg-accent p-4 text-accent-foreground"
+        >
+          <h3 id="next-action">
+            <Mono className="text-accent-ink">Prochaine action</Mono>
+          </h3>
           {person.followUp ? (
             <>
               <span className="text-[0.9375rem]">{person.followUp.reason}</span>
@@ -433,7 +438,7 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
               </span>
             </>
           )}
-        </div>
+        </section>
       )}
 
       {person.archived && (

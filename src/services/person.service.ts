@@ -445,7 +445,7 @@ const stageChange = Effect.fn("stageChange")(function* (
 const write = Effect.fn("write")(function* (
   id: string,
   patch: Partial<NewPerson>,
-  entry?: PersonEntry,
+  entry?: PersonEntry | readonly PersonEntry[],
   signature?: SignatureWrite
 ) {
   const people = yield* PersonRepository
@@ -742,11 +742,13 @@ export const savePerson = Effect.fn("savePerson")(function* (
     input.amount !== undefined && person.stage === "signed"
       ? yield* currentSignature(person.id)
       : undefined
-  if (input.note) yield* log(person.id, "note", input.note)
+  const note = input.note ? yield* entry("note", input.note) : undefined
+  const entries =
+    change && note ? [change.entry, note] : (note ?? change?.entry)
   yield* write(
     person.id,
     { ...patch, ...change?.patch },
-    change?.entry,
+    entries,
     change?.signature ??
       (signature && {
         update: signature.id,
