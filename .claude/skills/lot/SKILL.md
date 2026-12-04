@@ -16,7 +16,7 @@ Argument: the lot number ($ARGUMENTS).
 
 ## 2. Plan, then wait for my approval
 
-- The lot's screens (from the mockups) and the entities whose fake it replaces.
+- The lot's screens (from the mockups) and the entities it wires to real data.
 - Tasks, layer by layer: presentation, service, data.
 - For each acceptance criterion: the test(s) that prove it, and the layer tested (unit/jsdom or e2e).
 - If a criterion is unclear or impossible to test, flag it.
@@ -25,7 +25,7 @@ Argument: the lot number ($ARGUMENTS).
 
 ## 3. Execute with TDD
 
-- Each entity whose fake the lot replaces: the `wire-entity` skill.
+- Each entity the lot wires to real data: the `wire-entity` skill.
 - Write the tests first. They cover the three layers (service, presentation, data), plus `e2e/` for the browser → server function → browser path. The mockups' screen tests are the starting point: extend them.
 - Run `vp test` and `vp run test:e2e`: they fail. Keep this red output.
 - Write the code, layer by layer, until `vp test` and `vp run test:e2e` pass.

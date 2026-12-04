@@ -19,28 +19,33 @@ Read `INTENT.md`, the validated prototype (link in the README "Visuals" table, s
 
 For each entity, in `src/data/`:
 
-- `<name>.repository.ts`: the entity type, written by hand (the lot replaces it with `typeof <table>.$inferSelect`), and the `<Name>Repository` interface. No Drizzle yet.
-- `<name>.repository.fake.ts`: `createInMemory<Name>Repository(seed = [])`, and `<name>Seed`: a few realistic rows, in French, covering the states the screens show (empty, long text, every enum value).
+- `fakes/<name>.seed.ts`: only the fake data, `<name>Seed`: realistic rows, in French, covering the states the screens show (empty, long text, every enum value), dates relative to today.
+- `<name>.repository.ts`: the entity type, written by hand (the lot replaces it with `typeof <table>.$inferSelect`), the `<Name>Repository` interface, and the app's implementation: in memory over the seed, behind `get<Name>Repository()`. The lot re-implements this file with Drizzle; nothing else changes.
+- `<name>.repository.fake.ts`: `createInMemory<Name>Repository(rows = [])`, implementing the interface, for tests only: never imported by app code.
 - No table, no migration: the lot creates them.
 
 ## 3. Service and server functions
 
 - `<name>.validator.ts`: the Effect schema, its Standard Schema, `decode<Name>Input`.
 - `<name>.service.ts`: `create<Name>Service(repository, now)`, with what the screens need (lists, sorting, filtering), so the presentation holds no logic.
-- `<name>.functions.ts`: `createServerFn`, on one module-level fake: `createInMemory<Name>Repository(<name>Seed)`. The lot swaps it for `get<Name>Repository()`.
-- Tests first: validator and service, with the fake.
+- `<name>.functions.ts`: `createServerFn`, on `get<Name>Repository()`.
+- Tests first: validator and service, with the test fake.
 
 ## 4. Screens
 
-- Every route, laid out as on the prototype for each width, with its components in `-components/`, shadcn components only (`pnpm dlx shadcn@latest add <name>` when one is missing), theme tokens only.
+- Port each screen element by element from the prototype source (`doc/visuels/prototype/project/`), never from a summary:
+  - first write the screen's checklist: every block in order, with its classes' values (font, size, color token, spacing, border, height) and its behaviors (states, buttons, what each action does), for desktop, tablet and phone;
+  - this checklist is the brief when a screen is delegated to an agent;
+  - build, then tick each line against the rendered screen (screenshots at the three widths); a screen is done when every line is ticked.
+- Every route, with its components in `-components/`, shadcn components only (`pnpm dlx shadcn@latest add <name>` when one is missing), theme tokens only.
 - A screen that cannot match the prototype (component, rule): say so and ask, never diverge silently.
 - Data through the route `loader`, forms validated on the client with the validator.
-- Tests first: one jsdom test per screen, on the service with the fake, like `kanban.test.tsx`.
+- Tests first: one jsdom test per screen, on the service with the test fake.
 
 ## 5. Verify
 
 - `vp check` and `vp test` pass.
-- `vp dev`: every screen opens and navigates, on desktop, tablet and phone widths, as on the prototype. The fake resets on each server restart: expected.
+- `vp dev`: every screen opens and navigates, on desktop, tablet and phone widths, as on the prototype. The in-memory data resets on each server restart: expected.
 - No commit unless the user asks.
 
 Next step: the `plan-lots` skill.

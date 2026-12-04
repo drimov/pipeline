@@ -10,7 +10,7 @@ Runs after the `mockups` skill. The lots come from `INTENT.md`; the mockups back
 ## 1. Read
 
 - `INTENT.md`: the source of the lots.
-- The mockups: the routes in `src/routes/`, the entities and fields in `src/data/*.repository.ts`, the fakes still wired in `src/services/*.functions.ts`.
+- The mockups: the routes in `src/routes/`, the entities and fields in `src/data/*.repository.ts`, and which repositories are still in memory (they import `./fakes/`).
 - `lots.md` if it exists: its format is the model, done lots are kept as they are.
 
 ## 2. Propose
@@ -20,7 +20,7 @@ Runs after the `mockups` skill. The lots come from `INTENT.md`; the mockups back
   - `## Lot N · <title starting with a verb>`;
   - the user journey, in French;
   - the input rules if any;
-  - its screens (routes) and the entities whose fake it replaces;
+  - its screens (routes) and the entities it wires to real data;
   - acceptance criteria as `- [ ]` checkboxes, "Étant donné …, quand …, alors …".
 - The order at the top, with the dependencies (`9 après 6`).
 - Nothing in `INTENT.md` without a lot, no lot outside `INTENT.md`: flag any gap.

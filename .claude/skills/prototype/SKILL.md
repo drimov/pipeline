@@ -15,7 +15,8 @@ The user decides by seeing and clicking, not by reading a spec. The prototype co
 ## 2. Build it
 
 - Call the artifacts `guide` with `intent: "design"` (and the `design` topic), then make the canvas it describes: one artboard holding the whole app, views switched through state.
-- Look: the design system in `src/styles.css`, its tokens mapped to plain values: same fonts, colors and badges as the real app. No validated design system yet: run the `design-system` skill first.
+- Look: the design system in `src/styles.css`: same fonts, colors and badges as the real app. No validated design system yet: run the `design-system` skill first.
+- Styles as named classes, not inline values: one CSS custom property per token of `src/styles.css`, same name (`--accent`, `--muted-foreground`, `--status-won`…), and classes named after what they style (`.panel`, `.next-action`, `.stage-stamp`). Sizes and spacing in those classes too. A color with no token is a new token, added to the design system, never a raw value. This keeps the port to code mechanical.
 - Every view and every navigation entry reachable; every action works on in-memory fake data, with a short confirmation message.
 - Realistic French content covering the states: empty, long text, every status, overdue, refused, archived.
 - A preview bar outside the app: Desktop / Tablet / Phone (the app adapts through container queries), and one toggle per configuration option of the product (e.g. authentication on or off).
