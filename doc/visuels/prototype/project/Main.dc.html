@@ -60,7 +60,7 @@ sc-if{display:contents}
 .side nav ul{flex-direction:row!important}
 .side nav a{gap:8px;white-space:nowrap}
 .logout{margin:0!important;padding:0 14px!important}
-.new-btn{margin:0!important;padding:0!important;width:44px;font-size:22px}
+.new-btn{position:fixed;right:24px;bottom:24px;width:56px;height:56px;border-radius:50%;margin:0!important;padding:0!important;font-size:26px;z-index:13}
 .new-btn .new-label{display:none}
 .main{padding:24px!important;flex:1 1 auto!important}
 .panel{position:fixed!important;top:0;right:0;bottom:0;width:min(480px,100%);z-index:15;overflow:auto;box-shadow:-12px 0 40px rgba(0,0,0,.18)}
@@ -130,6 +130,45 @@ sc-if{display:contents}
 .dash-card{padding:16px!important}
 .toast{bottom:140px!important}
 }
+.menu-btn{display:none}
+.app h1,.app h2,.app thead tr{font-style:italic}
+.app span[style*="uppercase"]:not([style*="border"]):not([style*="padding: 3px"]){font-style:italic}
+.app header>span:first-child,.app header>div>span:first-child{font-style:normal!important}
+.phone-head{display:none}
+.theme-menu{position:fixed;top:64px;right:16px;z-index:40;width:260px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px;background:#FFFFFF;border:1px solid #1A1A1A;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.app[data-themevar="B"] .theme-ui{display:none!important}
+.app[data-theme="dark"]{filter:invert(.92) hue-rotate(180deg)}
+@container app (max-width: 1023px){
+.desk-theme{display:none!important}
+.menu-btn{display:inline-flex}
+}
+@container app (max-width: 639px){
+.side .menu-btn{display:none!important}
+.phone-head{display:flex;position:sticky;top:0;z-index:11;align-items:center;justify-content:space-between;padding:10px 16px;background:#F8F8F6;border-bottom:1px solid rgba(26,26,26,.14)}
+}
+.today-sec{container-type:inline-size;container-name:today}
+.today-head{margin-bottom:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-style:italic}
+.col-label,.dash{display:none}
+.col-label{color:#6B6B66}
+@container today (min-width: 576px){
+.today-head{display:grid;grid-template-columns:minmax(0,1fr) 88px 152px;column-gap:16px;align-items:end;padding:0 8px}
+.today-head .col-label{display:block}
+.today-head .col-label.rel{display:none}
+.today-row{display:grid!important;grid-template-columns:minmax(0,1fr) 88px 152px;column-gap:16px;row-gap:12px!important}
+.today-badges{display:contents!important}
+.dash{display:inline}
+.today-due{width:auto!important}
+.today-actions{grid-column:span 2;justify-content:flex-end}
+}
+@container today (min-width: 672px){
+.today-head,.today-row{grid-template-columns:minmax(0,1fr) 88px 152px 120px!important}
+.today-head .col-label.rel{display:block}
+.today-actions{grid-column:1/-1;justify-content:flex-start}
+}
+@container today (min-width: 896px){
+.today-head,.today-row{grid-template-columns:minmax(0,1fr) 88px 152px 120px 248px!important}
+.today-actions{grid-column:auto;justify-content:flex-end}
+}
 </style>
 </helmet>
 <div class="stage">
@@ -141,6 +180,7 @@ sc-if{display:contents}
 </sc-for>
 </div>
 <button type="button" onClick="{{toggleAuth}}" aria-pressed="{{authOn}}" style="background: transparent; color: #FCFCFA">{{authLabel}}</button>
+
 </div>
 <div class="frame" data-device="{{device}}">
 <div class="scroller">
@@ -162,8 +202,12 @@ sc-if{display:contents}
 </div>
 </sc-if>
 <sc-if value="{{showApp}}" hint-placeholder-val="{{ true }}">
-<div class="app" style="display: flex; flex-wrap: wrap; background: #FCFCFA; color: #1A1A1A; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px">
+<div class="app" data-themevar="{{themeVariant}}" data-theme="{{themeShown}}" style="display: flex; flex-wrap: wrap; background: #FCFCFA; color: #1A1A1A; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px">
 
+<div class="phone-head theme-ui">
+<span style="font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 26px; line-height: 1">Pipeline</span>
+<button type="button" onClick="{{toggleThemeIcon}}" aria-label="Basculer le thème clair / sombre" style="width: 44px; height: 44px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF; font-size: 18px; line-height: 1">{{themeIcon}}</button>
+</div>
 <aside class="side" style="flex: 1 1 240px; max-width: 280px; box-sizing: border-box; padding: 32px 16px; background: #F8F8F6; border-right: 1px solid rgba(26,26,26,.14); display: flex; flex-direction: column; gap: 32px">
 <div class="brand" style="padding: 0 12px; display: flex; flex-direction: column; gap: 6px">
 <span class="brand-name" style="font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 36px; line-height: 1">Pipeline</span>
@@ -177,6 +221,15 @@ sc-if{display:contents}
 </ul>
 </nav>
 <button type="button" class="new-btn" onClick="{{openModal}}" aria-label="Nouvelle personne" style="margin: 0 12px; min-height: 44px; border: 1px solid #1A1A1A; background: #1A1A1A; color: #FCFCFA; font-weight: 500"><span aria-hidden="true">+</span><span class="new-label"> Nouvelle personne</span></button>
+<button type="button" class="menu-btn theme-ui" onClick="{{toggleThemeIcon}}" aria-label="Basculer le thème clair / sombre" style="width: 44px; height: 44px; align-items: center; justify-content: center; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF; font-size: 18px; line-height: 1">{{themeIcon}}</button>
+<div class="desk-theme theme-ui" style="margin: auto 12px 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">Thème</span>
+<div role="group" aria-label="Thème" style="display: flex">
+<sc-for list="{{themeChoices}}" as="th" hint-placeholder-count="3">
+<button type="button" onClick="{{th.pick}}" aria-pressed="{{th.on}}" style="flex: 1; min-height: 36px; padding: 0 8px; border: 1px solid rgba(26,26,26,.3); margin-left: -1px; background: {{th.bg}}; color: {{th.fg}}; font-size: 13px">{{th.label}}</button>
+</sc-for>
+</div>
+</div>
 <sc-if value="{{authOn}}" hint-placeholder-val="{{ false }}">
 <button type="button" class="logout" onClick="{{logout}}" style="margin: 0 12px; min-height: 40px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">Se déconnecter</button>
 </sc-if>
@@ -185,7 +238,7 @@ sc-if{display:contents}
 <main class="main" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px 48px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
 
 <sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}">
-<section style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px" aria-labelledby="day">
+<section class="today-sec" style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px" aria-labelledby="day">
 <header style="display: flex; flex-direction: column; gap: 10px">
 <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">Jeudi 4 décembre</span>
 <h1 id="day" style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 48px; line-height: 1.05">Qui appeler aujourd'hui</h1>
@@ -201,10 +254,10 @@ sc-if{display:contents}
 
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
 <div style="display: flex; flex-direction: column">
-<h2 style="margin: 0 0 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: {{g.color}}">{{g.label}} · {{g.count}}</h2>
+<div class="today-head"><h2 style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: {{g.color}}">{{g.label}} · {{g.count}}</h2><span class="col-label">Type</span><span class="col-label">Étape</span><span class="col-label rel">Relance</span></div>
 <ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(26,26,26,.14)">
 <sc-for list="{{g.items}}" as="p" hint-placeholder-count="3">
-<li class="row" onClick="{{p.select}}" style="cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 8px; border-bottom: 1px solid rgba(26,26,26,.14); background: {{p.bg}}; opacity: {{p.opacity}}">
+<li class="row today-row" onClick="{{p.select}}" style="cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 8px; border-bottom: 1px solid rgba(26,26,26,.14); background: {{p.bg}}; opacity: {{p.opacity}}">
 <button type="button" onClick="{{p.select}}" aria-label="Ouvrir {{p.name}}" style="flex: 1 1 300px; min-width: 0; display: flex; align-items: center; gap: 14px; border: 0; background: none; padding: 0; text-align: left; color: inherit">
 <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #1A1A1A; display: grid; place-items: center; font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 16px">{{p.initials}}</span>
 <span style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
@@ -212,12 +265,12 @@ sc-if{display:contents}
 <span style="font-size: 13px">{{p.reason}}</span>
 </span>
 </button>
-<span style="display: flex; gap: 6px; align-items: center">
-<span style="font-size: 11px; padding: 3px 8px; border-radius: 999px; background: {{p.tagBg}}; color: #FFFFFF">{{p.tag}}</span>
-<sc-if value="{{p.hasStage}}" hint-placeholder-val="{{ true }}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border: 1px solid {{p.ink}}; color: {{p.ink}}">{{p.stamp}}</span></sc-if>
+<span class="today-badges" style="display: flex; gap: 6px; align-items: center">
+<span><span style="font-size: 11px; padding: 3px 8px; border-radius: 999px; background: {{p.tagBg}}; color: #FFFFFF">{{p.tag}}</span></span>
+<span><sc-if value="{{p.noStage}}" hint-placeholder-val="{{ false }}"><span class="dash" style="color: #6B6B66">—</span></sc-if><sc-if value="{{p.hasStage}}" hint-placeholder-val="{{ true }}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border: 1px solid {{p.ink}}; color: {{p.ink}}">{{p.stamp}}</span></sc-if></span>
 </span>
-<span style="width: 110px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{p.dueColor}}">{{p.dueLabel}}</span>
-<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<span class="today-due" style="width: 110px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{p.dueColor}}">{{p.dueLabel}}</span>
+<span class="today-actions" style="display: flex; flex-wrap: wrap; gap: 6px">
 <a href="tel:{{p.phoneHref}}" onClick="{{noop}}" aria-label="Appeler {{p.name}}" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF; text-decoration: none">Appeler</a>
 <button type="button" onClick="{{p.toggle}}" style="min-height: 36px; padding: 0 14px; border: 1px solid #1A1A1A; background: {{p.doneBg}}; color: {{p.doneFg}}">{{p.doneLabel}}</button>
 <sc-if value="{{p.canPostpone}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{p.postpone}}" style="min-height: 36px; padding: 0 12px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">Demain</button></sc-if>
@@ -624,6 +677,7 @@ class Component extends DCLogic {
       device: 'desktop', authOn: false, loggedIn: false, loginEmail: '', loginPassword: '', loginError: '', panelOpen: false,
       pipeStage: 'En discussion',
       editId: '',
+      themeVariant: 'A', theme: 'system', menuOpen: false,
       view: 'today', selected: 'mb', note: '', query: '', filter: 'all', pipeFilter: 'all', newest: true, modal: false, formType: 'prospect', formError: '', toast: '', seq: 1,
       pending: '', planning: false, planReason: '', planDue: '', planDate: '', planTime: '', over: '', amountDraft: null, aboutDraft: null, dropping: false, dropReason: '',
       form: this.emptyForm,
@@ -684,7 +738,7 @@ class Component extends DCLogic {
       phoneHref: (p.phone || '').replace(/\s/g, ''),
       reason: p.reason || 'Aucune relance prévue',
       stamp: stampOf(p), ink: INK[stampOf(p)],
-      tag: p.type === 'client' ? 'Client' : 'Prospect', tagBg: p.type === 'client' ? '#2F7A45' : '#3F4FA8', hasStage: !!p.stage,
+      tag: p.type === 'client' ? 'Client' : 'Prospect', tagBg: p.type === 'client' ? '#2F7A45' : '#3F4FA8', hasStage: !!p.stage, noStage: !p.stage,
       dueColor: dueColor(p),
       bg: st.selected === p.id ? '#FBEDE6' : 'transparent',
       opacity: p.doneToday ? 0.45 : 1,
@@ -937,6 +991,11 @@ class Component extends DCLogic {
       cancelStep: () => this.setState({ pending: '' }),
       device: st.device,
       devices: [['desktop', 'Ordinateur'], ['tablet', 'Tablette'], ['phone', 'Téléphone']].map(([id, label]) => ({ label, on: st.device === id, bg: st.device === id ? '#FCFCFA' : 'transparent', fg: st.device === id ? '#1A1A1A' : '#FCFCFA', pick: () => this.setState({ device: id }) })),
+      themeVariant: st.themeVariant, themeShown: st.themeVariant === 'A' && st.theme === 'dark' ? 'dark' : 'light', menuOpen: st.menuOpen,
+      toggleThemeIcon: () => this.setState({ theme: st.theme === 'dark' ? 'light' : 'dark' }),
+      themeIcon: st.theme === 'dark' ? '☾' : '☀',
+      themeVariants: [['A', 'A · Menu ⋯'], ['B', 'B · Automatique']].map(([id, label]) => ({ label, on: st.themeVariant === id, bg: st.themeVariant === id ? '#FCFCFA' : 'transparent', fg: st.themeVariant === id ? '#1A1A1A' : '#FCFCFA', pick: () => this.setState({ themeVariant: id, menuOpen: false, toast: this.flash(id === 'A' ? 'A : thème dans la barre latérale (ordinateur) et dans le menu ⋯ (tablette, téléphone)' : 'B : aucun bouton, le thème suit le réglage de l’appareil') }) })),
+      themeChoices: [['light', 'Clair'], ['dark', 'Sombre'], ['system', 'Système']].map(([id, label]) => choice(st.theme === id, label, () => this.setState({ theme: id }))),
       authOn: st.authOn, authLabel: st.authOn ? 'Authentification : activée' : 'Authentification : désactivée',
       toggleAuth: () => this.setState({ authOn: !st.authOn, loggedIn: false, loginError: '' }),
       showLogin: st.authOn && !st.loggedIn, showApp: !st.authOn || st.loggedIn,
