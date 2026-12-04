@@ -4,41 +4,47 @@ import { useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { PipelineBoard } from "@/routes/pipeline/-components/pipeline-board"
-import { now, repositories } from "@/services/__tests__/person-fixtures"
+import { testRuntime } from "@/services/__tests__/person-fixtures"
 import {
-  type PersonService,
   type Pipeline,
   type Stage,
-  createPersonService
+  createPerson,
+  getPipeline,
+  moveStage,
+  savePerson
 } from "@/services/person.service"
 
-let service: PersonService
+let run: ReturnType<typeof testRuntime>
 
 beforeEach(() => {
-  service = createPersonService(repositories(), now)
+  run = testRuntime()
 })
 
 async function addProspect(firstName: string, stage?: Stage, amount?: number) {
-  const { id } = await service.create({
-    type: "prospect",
-    firstName,
-    lastName: "Test",
-    phone: "06 12 34 56 78",
-    followUp: "none"
-  })
-  if (stage) await service.save({ id, stage, amount })
+  const { id } = await run(
+    createPerson({
+      type: "prospect",
+      firstName,
+      lastName: "Test",
+      phone: "06 12 34 56 78",
+      followUp: "none"
+    })
+  )
+  if (stage) await run(savePerson({ id, stage, amount }))
   return id
 }
 
 async function addClient(firstName: string, stage: Stage, amount?: number) {
-  const { id } = await service.create({
-    type: "client",
-    firstName,
-    lastName: "Client",
-    email: `${firstName.toLowerCase()}@exemple.fr`,
-    followUp: "none"
-  })
-  await service.save({ id, stage, amount })
+  const { id } = await run(
+    createPerson({
+      type: "client",
+      firstName,
+      lastName: "Client",
+      email: `${firstName.toLowerCase()}@exemple.fr`,
+      followUp: "none"
+    })
+  )
+  await run(savePerson({ id, stage, amount }))
   return id
 }
 
@@ -63,8 +69,8 @@ function renderBoard({
         onStage={vi.fn()}
         onMove={async (id, stage) => {
           onMove(id, stage)
-          await service.moveStage(id, stage)
-          setCurrent(await service.getPipeline())
+          await run(moveStage({ id: id, stage: stage }))
+          setCurrent(await run(getPipeline()))
         }}
         onOpen={onOpen}
       />
@@ -84,7 +90,7 @@ describe("Pipeline", () => {
     await addClient("Élise", "negotiation", 7200)
     await addProspect("Julien")
 
-    renderBoard({ pipeline: await service.getPipeline() })
+    renderBoard({ pipeline: await run(getPipeline()) })
 
     expect(screen.getByText("3 projets en cours")).toBeTruthy()
     const negotiation = column("Négociation")
@@ -104,7 +110,7 @@ describe("Pipeline", () => {
   it("passe une carte à l'étape suivante avec la flèche", async () => {
     const id = await addProspect("Julien")
     const { onMove, user } = renderBoard({
-      pipeline: await service.getPipeline()
+      pipeline: await run(getPipeline())
     })
 
     await user.click(
@@ -119,7 +125,7 @@ describe("Pipeline", () => {
 
   it("ne propose pas de revenir en À contacter pour un client", async () => {
     await addClient("Élise", "in-discussion")
-    renderBoard({ pipeline: await service.getPipeline() })
+    renderBoard({ pipeline: await run(getPipeline()) })
 
     const back = screen.getByRole("button", {
       name: "Étape précédente pour Élise Client"
@@ -131,7 +137,7 @@ describe("Pipeline", () => {
     const id = await addProspect("Margaux", "negotiation")
     const onOpen = vi.fn()
     const { onMove, user } = renderBoard({
-      pipeline: await service.getPipeline(),
+      pipeline: await run(getPipeline()),
       onOpen
     })
 
@@ -147,7 +153,7 @@ describe("Pipeline", () => {
 
   it("résume l'étape choisie sous les onglets du téléphone", async () => {
     await addProspect("Thomas", "in-discussion", 3200)
-    renderBoard({ pipeline: await service.getPipeline() })
+    renderBoard({ pipeline: await run(getPipeline()) })
 
     const tabs = within(screen.getByRole("tablist", { name: "Étapes" }))
     expect(tabs.getByRole("tab", { name: "En discussion" })).toBeTruthy()

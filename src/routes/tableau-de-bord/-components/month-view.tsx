@@ -3,11 +3,11 @@ import { Link } from "@tanstack/react-router"
 import {
   followUpWhen,
   formatAmount,
-  stageBarClass,
+  stageChartColor,
   stageLabels
 } from "@/routes/-components/labels"
 import {
-  BarRow,
+  BarList,
   Empty,
   Panel,
   StatTile,
@@ -46,7 +46,6 @@ export function MonthView({
   month: Dashboard["month"]
   year: string
 }) {
-  const maxStage = Math.max(0, ...month.byStage.map((row) => row.amount))
   const rate = month.signingRate
   return (
     <>
@@ -78,17 +77,16 @@ export function MonthView({
           title="En jeu par étape"
           note="Montant estimé des projets en cours, hors projets signés. Survole une barre pour le détail."
         >
-          {month.byStage.map((row) => (
-            <BarRow
-              key={row.stage}
-              label={stageLabels[row.stage]}
-              value={`${formatAmount(row.amount)} · ${row.count}`}
-              tip={`${stageLabels[row.stage]} : ${plural(row.count, "projet", "projets")}, ${formatAmount(row.amount)}`}
-              amount={row.amount}
-              max={maxStage}
-              barClass={stageBarClass[row.stage]}
-            />
-          ))}
+          <BarList
+            rows={month.byStage.map((row) => ({
+              key: row.stage,
+              label: stageLabels[row.stage],
+              value: `${formatAmount(row.amount)} · ${row.count}`,
+              tip: `${stageLabels[row.stage]} : ${plural(row.count, "projet", "projets")}, ${formatAmount(row.amount)}`,
+              amount: row.amount,
+              color: stageChartColor[row.stage]
+            }))}
+          />
         </Panel>
         <Panel
           title="Les plus gros projets en cours"

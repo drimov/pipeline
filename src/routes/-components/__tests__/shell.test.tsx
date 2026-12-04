@@ -12,10 +12,14 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { AppShell } from "@/routes/-components/app-shell"
 import { PersonPanel } from "@/routes/-components/person-panel"
-import { now, repositories } from "@/services/__tests__/person-fixtures"
+import { testRuntime } from "@/services/__tests__/person-fixtures"
 import {
-  type PersonService,
-  createPersonService
+  createPerson,
+  dropProject,
+  findDuplicate,
+  getPerson,
+  listPeople,
+  savePerson
 } from "@/services/person.service"
 import type {
   DuplicateQueryInput,
@@ -37,24 +41,24 @@ const fns = vi.hoisted(() => ({
 
 vi.mock("@/services/person.functions", () => fns)
 
-let service: PersonService
+let run: ReturnType<typeof testRuntime>
 
 beforeEach(() => {
-  service = createPersonService(repositories(), now)
+  run = testRuntime()
   for (const fn of Object.values(fns)) fn.mockReset()
   fns.createPerson.mockImplementation(
     async ({ data }: { data: NewPersonInput }) =>
-      (await service.create(data)).id
+      (await run(createPerson(data))).id
   )
   fns.findDuplicate.mockImplementation(
-    ({ data }: { data: DuplicateQueryInput }) => service.findDuplicate(data)
+    ({ data }: { data: DuplicateQueryInput }) => run(findDuplicate(data))
   )
   fns.savePerson.mockImplementation(({ data }: { data: SavePersonInput }) =>
-    service.save(data)
+    run(savePerson(data))
   )
   fns.dropProject.mockImplementation(
     ({ data }: { data: { id: string; reason: "price" } }) =>
-      service.dropProject(data.id, data.reason)
+      run(dropProject({ id: data.id, reason: data.reason }))
   )
 })
 
@@ -116,21 +120,23 @@ describe("Coque de l'application", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/prospects")
     )
-    const [created] = await service
-      .listPeople({ type: "prospect" })
-      .then((list) => list.rows)
+    const [created] = await run(listPeople({ type: "prospect" })).then(
+      (list) => list.rows
+    )
     expect(created).toMatchObject({ name: "Léa Roy", stage: "to-contact" })
     expect(router.state.location.search).toEqual({ personne: created?.id })
   })
 
   it("prévient d'un doublon sans bloquer", async () => {
-    await service.create({
-      type: "prospect",
-      firstName: "Margaux",
-      lastName: "Besson",
-      phone: "06 12 48 90 33",
-      followUp: "none"
-    })
+    await run(
+      createPerson({
+        type: "prospect",
+        firstName: "Margaux",
+        lastName: "Besson",
+        phone: "06 12 48 90 33",
+        followUp: "none"
+      })
+    )
     const { user } = renderInRouter(() => (
       <AppShell counts={counts}>Contenu</AppShell>
     ))
@@ -149,14 +155,16 @@ describe("Coque de l'application", () => {
 
 describe("Fiche d'une personne", () => {
   async function renderPanel() {
-    const created = await service.create({
-      type: "prospect",
-      firstName: "Margaux",
-      lastName: "Besson",
-      phone: "06 12 48 90 33",
-      followUp: "none"
-    })
-    const detail = await service.getPerson(created.id)
+    const created = await run(
+      createPerson({
+        type: "prospect",
+        firstName: "Margaux",
+        lastName: "Besson",
+        phone: "06 12 48 90 33",
+        followUp: "none"
+      })
+    )
+    const detail = await run(getPerson(created.id))
     const view = renderInRouter(() =>
       detail ? <PersonPanel person={detail} /> : null
     )
