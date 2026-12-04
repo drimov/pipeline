@@ -126,6 +126,7 @@ Three tabs, over the current calendar year:
 
 - Single user, personal use.
 - Responsive: phone, tablet and desktop. On a phone, tapping a number starts a call.
+- Light and dark themes: the user picks light, dark or the device setting (default); the choice is kept on the device.
 
 ## Out of Scope
 
