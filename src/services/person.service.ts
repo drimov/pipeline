@@ -732,28 +732,24 @@ export function createPersonService(repositories: Repositories, now: Date) {
       )
         throw new Error("Ce projet ne peut pas être abandonné.")
       if (person.type === "prospect") {
-        await people.update(id, {
-          refusalReason: reason,
-          refusedOn: today,
-          followUpReason: null,
-          followUpDate: null,
-          followUpTime: null,
-          followUpDoneOn: null
-        })
-        await log(
+        await people.update(
           id,
-          "refused",
-          `Pas intéressé · ${reasonLabels[reason]}`,
-          reason
+          {
+            refusalReason: reason,
+            refusedOn: today,
+            followUpReason: null,
+            followUpDate: null,
+            followUpTime: null,
+            followUpDoneOn: null
+          },
+          entry("refused", `Pas intéressé · ${reasonLabels[reason]}`, reason)
         )
         return
       }
-      await people.update(id, { stage: null, amount: null })
-      await log(
+      await people.update(
         id,
-        "abandoned",
-        `Projet abandonné · ${reasonLabels[reason]}`,
-        reason
+        { stage: null, amount: null },
+        entry("abandoned", `Projet abandonné · ${reasonLabels[reason]}`, reason)
       )
     },
 

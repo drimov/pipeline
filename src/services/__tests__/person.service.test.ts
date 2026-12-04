@@ -867,6 +867,46 @@ describe("PersonService · Refus et abandon", () => {
     )
   })
 
+  it("Pas intéressé sort le prospect et note le motif en une seule écriture", async () => {
+    const lead = person({ stage: "negotiation" })
+    const { service, repos } = setup({ people: [lead] })
+    const update = vi.spyOn(repos.people, "update")
+
+    await service.dropProject(lead.id, "price")
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      expect.objectContaining({ refusalReason: "price", refusedOn: today }),
+      {
+        date: today,
+        kind: "refused",
+        text: "Pas intéressé · Prix",
+        reason: "price"
+      }
+    )
+  })
+
+  it("Projet abandonné retire le projet et note le motif en une seule écriture", async () => {
+    const client = person({ type: "client", stage: "in-discussion" })
+    const { service, repos } = setup({ people: [client] })
+    const update = vi.spyOn(repos.people, "update")
+
+    await service.dropProject(client.id, "timing")
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      client.id,
+      { stage: null, amount: null },
+      {
+        date: today,
+        kind: "abandoned",
+        text: "Projet abandonné · Timing",
+        reason: "timing"
+      }
+    )
+  })
+
   it.each([
     ["signé", { type: "client" as const, stage: "signed" as const }],
     ["sans projet", { type: "client" as const, stage: null }],

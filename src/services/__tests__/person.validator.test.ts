@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test"
 
 import {
   decodeNewPersonInput,
+  dropProjectInputValidator,
   decodePersonDetailsInput,
   decodeSavePersonInput,
   newPersonInputValidator,
@@ -173,6 +174,20 @@ describe("SignInInput", () => {
     ).toEqual([["email"], ["password"]])
     expect(
       issues(signInInputValidator, { email: "moi@site.fr", password: "x" })
+    ).toBeUndefined()
+  })
+})
+
+describe("DropProjectInput", () => {
+  it("Pas intéressé ou Projet abandonné exige un motif connu", () => {
+    expect(issues(dropProjectInputValidator, { id: "p-1" })).toEqual([
+      { path: ["reason"], message: expect.any(String) }
+    ])
+    expect(
+      issues(dropProjectInputValidator, { id: "p-1", reason: "fatigue" })
+    ).toEqual([{ path: ["reason"], message: expect.any(String) }])
+    expect(
+      issues(dropProjectInputValidator, { id: "p-1", reason: "price" })
     ).toBeUndefined()
   })
 })
