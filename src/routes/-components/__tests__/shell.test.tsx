@@ -14,6 +14,7 @@ import { AppShell } from "@/routes/-components/app-shell"
 import { PersonPanel } from "@/routes/-components/person-panel"
 import { testRuntime } from "@/services/__tests__/person-fixtures"
 import {
+  archivePerson,
   createPerson,
   dropProject,
   editPersonDetails,
@@ -21,6 +22,7 @@ import {
   getPerson,
   getPipeline,
   listPeople,
+  restorePerson,
   savePerson
 } from "@/services/person.service"
 import type {
@@ -61,6 +63,12 @@ beforeEach(() => {
   )
   fns.savePerson.mockImplementation(({ data }: { data: SavePersonInput }) =>
     run(savePerson(data))
+  )
+  fns.archivePerson.mockImplementation(({ data }: { data: { id: string } }) =>
+    run(archivePerson(data.id))
+  )
+  fns.restorePerson.mockImplementation(({ data }: { data: { id: string } }) =>
+    run(restorePerson(data.id))
   )
   fns.dropProject.mockImplementation(
     ({ data }: { data: { id: string; reason: "price" } }) =>
@@ -369,6 +377,36 @@ describe("Fiche d'une personne", () => {
     expect(
       screen.queryByRole("button", { name: "Projet abandonné" })
     ).toBeNull()
+  })
+
+  it("archive la fiche avec « Archiver cette fiche »", async () => {
+    const { user, id } = await renderPanel()
+
+    await user.click(
+      screen.getByRole("button", { name: "Archiver cette fiche" })
+    )
+
+    await waitFor(() =>
+      expect(fns.archivePerson).toHaveBeenCalledWith({ data: { id } })
+    )
+    expect((await run(getPerson(id)))?.archived).toBe(true)
+  })
+
+  it("une fiche archivée l'annonce et se restaure avec « Restaurer »", async () => {
+    const { user, id } = await renderPanel(async (id) => {
+      await run(archivePerson(id))
+    })
+
+    expect(screen.getByText(/^Archivé · /)).toBeTruthy()
+    expect(
+      screen.queryByRole("button", { name: "Archiver cette fiche" })
+    ).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Restaurer" }))
+
+    await waitFor(() =>
+      expect(fns.restorePerson).toHaveBeenCalledWith({ data: { id } })
+    )
+    expect((await run(getPerson(id)))?.archived).toBe(false)
   })
 
   async function openEditForm(user: ReturnType<typeof userEvent.setup>) {

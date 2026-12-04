@@ -9,6 +9,7 @@ import {
 } from "@/services/__tests__/person-fixtures"
 import { getDashboard } from "@/services/dashboard.service"
 import {
+  archivePerson,
   finishProject,
   moveStage,
   savePerson,
@@ -43,6 +44,46 @@ const refusal = (
 })
 
 describe("DashboardService", () => {
+  it("compte toujours les signatures et refus d'une personne archivée", async () => {
+    const signed = person({
+      type: "client",
+      stage: "signed",
+      amount: 3000,
+      source: "website"
+    })
+    const refused = person({ refusalReason: "competitor", source: "website" })
+    const run = testRuntime({
+      people: [signed, refused],
+      signatures: [signature(signed.id, today, 3000, "website")],
+      history: [refusal(refused.id, today, "refused", "competitor")]
+    })
+    const before = await run(getDashboard)
+
+    await run(archivePerson(signed.id))
+    await run(archivePerson(refused.id))
+    const dashboard = await run(getDashboard)
+
+    expect(dashboard).toEqual(before)
+    expect(dashboard.month).toMatchObject({
+      signed: { amount: 3000, count: 1 },
+      signingRate: { percent: 50, signed: 1, refused: 1 }
+    })
+    expect(dashboard.sources.rows).toEqual([
+      {
+        source: "website",
+        amount: 3000,
+        signed: 1,
+        refused: 1,
+        rate: 50,
+        open: 0
+      }
+    ])
+    expect(dashboard.sources.reasons).toEqual([
+      { reason: "competitor", count: 1 }
+    ])
+    expect(dashboard.year).toMatchObject({ total: 3000, count: 1 })
+  })
+
   it("calcule les chiffres du mois, des sources et de l'année", async () => {
     const referral = person({
       type: "client",

@@ -1272,6 +1272,92 @@ describe("PersonService · Archivage et doublons", () => {
     ).toEqual(["restored", "archived"])
   })
 
+  it("archiver écrit la fiche et son entrée « Archivé » en une seule écriture", async () => {
+    const lead = person()
+    const { run, people, storedHistory } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(archivePerson(lead.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      { archivedAt: today },
+      { date: today, kind: "archived", text: "Archivé", reason: null }
+    )
+    expect(await storedHistory(lead.id)).toHaveLength(1)
+  })
+
+  it("restaurer écrit la fiche et son entrée « Restauré » en une seule écriture", async () => {
+    const lead = person({ archivedAt: "2026-11-01" })
+    const { run, people, storedHistory } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(restorePerson(lead.id))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      { archivedAt: null },
+      { date: today, kind: "restored", text: "Restauré", reason: null }
+    )
+    expect(await storedHistory(lead.id)).toHaveLength(1)
+  })
+
+  it("une fiche archivée n'est plus comptée nulle part, puis revient à sa place une fois restaurée", async () => {
+    const client = person({
+      type: "client",
+      stage: "negotiation",
+      amount: 4800,
+      followUpReason: "Relancer",
+      followUpDate: today
+    })
+    const { run } = setup({ people: [client] })
+    const before = {
+      counts: await run(getNavigationCounts),
+      pipeline: await run(getPipeline()),
+      clients: await run(listPeople({ type: "client" }))
+    }
+
+    await run(archivePerson(client.id))
+
+    expect(await run(getNavigationCounts)).toEqual({
+      todayRemaining: 0,
+      openDeals: 0,
+      prospects: 0,
+      clients: 0
+    })
+    expect((await run(getToday)).total).toBe(0)
+    const pipeline = await run(getPipeline())
+    expect(pipeline.openCount).toBe(0)
+    expect(pipeline.columns[2]).toMatchObject({ count: 0, total: 0 })
+    expect(await run(listPeople({ type: "client" }))).toEqual({
+      total: 0,
+      rows: []
+    })
+    expect(
+      (await run(listPeople({ type: "client", filter: "archived" }))).rows
+    ).toMatchObject([{ id: client.id, stage: "negotiation", amount: 4800 }])
+
+    await run(restorePerson(client.id))
+
+    expect(await run(getNavigationCounts)).toEqual(before.counts)
+    expect(await run(getPipeline())).toEqual(before.pipeline)
+    expect(await run(listPeople({ type: "client" }))).toEqual(before.clients)
+  })
+
+  it("archiver ou restaurer une fiche inconnue échoue sans rien écrire", async () => {
+    const { run, storedHistory } = setup()
+
+    await expect(run(archivePerson("inconnu"))).rejects.toMatchObject(
+      failure("PersonNotFound", "Personne introuvable")
+    )
+    await expect(run(restorePerson("inconnu"))).rejects.toMatchObject(
+      failure("PersonNotFound", "Personne introuvable")
+    )
+    expect(await storedHistory("inconnu")).toEqual([])
+  })
+
   it("repère un doublon par téléphone, email ou nom, archivés compris", async () => {
     const phone = person({ phone: "06 12 34 56 78" })
     const email = person({ email: "Lea@Roy.fr" })

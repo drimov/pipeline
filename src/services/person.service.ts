@@ -869,14 +869,18 @@ export const postpone = Effect.fn("postpone")(function* (id: string) {
 
 export const archivePerson = Effect.fn("archivePerson")(function* (id: string) {
   yield* find(id)
-  yield* (yield* PersonRepository).update(id, {
-    archivedAt: yield* currentDay
-  })
-  yield* log(id, "archived", "Archivé")
+  yield* (yield* PersonRepository).update(
+    id,
+    { archivedAt: yield* currentDay },
+    yield* entry("archived", "Archivé")
+  )
 })
 
 export const restorePerson = Effect.fn("restorePerson")(function* (id: string) {
   yield* find(id)
-  yield* (yield* PersonRepository).update(id, { archivedAt: null })
-  yield* log(id, "restored", "Restauré")
+  yield* (yield* PersonRepository).update(
+    id,
+    { archivedAt: null },
+    yield* entry("restored", "Restauré")
+  )
 })
