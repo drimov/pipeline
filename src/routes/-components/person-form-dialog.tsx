@@ -1,4 +1,8 @@
-import { useForm, useStore, type StandardSchemaV1 } from "@tanstack/react-form"
+import {
+  useForm,
+  useSelector,
+  type StandardSchemaV1
+} from "@tanstack/react-form"
 import { useState, type ComponentProps, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -190,9 +194,9 @@ function PersonForm({
     }
   })
 
-  const type = useStore(form.store, (state) => state.values.type)
-  const source = useStore(form.store, (state) => state.values.source)
-  const followUp = useStore(form.store, (state) => state.values.followUp)
+  const type = useSelector(form.store, (state) => state.values.type)
+  const source = useSelector(form.store, (state) => state.values.source)
+  const followUp = useSelector(form.store, (state) => state.values.followUp)
 
   const textField = (
     name:
