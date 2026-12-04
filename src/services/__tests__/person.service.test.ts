@@ -1,17 +1,53 @@
+import { DateTime, Effect } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
+import { PersonRepository } from "@/data/person.repository"
+import { SignatureRepository } from "@/data/signature.repository"
 import {
+  at,
   now,
   person,
-  repositories,
+  testRuntime,
   today
 } from "@/services/__tests__/person-fixtures"
-import { createPersonService } from "@/services/person.service"
+import {
+  archivePerson,
+  createPerson,
+  dropProject,
+  editPersonDetails,
+  findDuplicate,
+  finishProject,
+  getNavigationCounts,
+  getPerson,
+  getPipeline,
+  getToday,
+  listPeople,
+  markDone,
+  moveStage,
+  postpone,
+  restorePerson,
+  savePerson,
+  setSignatureDate,
+  undoDone
+} from "@/services/person.service"
 
-function setup(seed: Parameters<typeof repositories>[0] = {}) {
-  const repos = repositories(seed)
-  return { repos, service: createPersonService(repos, now) }
+function setup(...args: Parameters<typeof testRuntime>) {
+  const run = testRuntime(...args)
+  return {
+    run,
+    stored: (id: string) =>
+      run(Effect.flatMap(PersonRepository, (people) => people.get(id))),
+    storedSignatures: () =>
+      run(
+        Effect.flatMap(SignatureRepository, (signatures) => signatures.list())
+      )
+  }
 }
+
+const failure = (tag: string, message: string) => ({
+  _tag: tag,
+  message: expect.stringContaining(message)
+})
 
 const newProspect = {
   type: "prospect" as const,
@@ -61,11 +97,11 @@ describe("PersonService · Aujourd'hui", () => {
       followUpDate: "2026-12-01",
       followUpDoneOn: "2026-12-01"
     })
-    const { service } = setup({
+    const { run } = setup({
       people: [later, due, late, refused, archived, closed, dueEarly, lateToo]
     })
 
-    const result = await service.getToday()
+    const result = await run(getToday)
 
     expect(result.today).toBe(today)
     expect(result.overdue.map((row) => row.id)).toEqual([lateToo.id, late.id])
@@ -80,6 +116,24 @@ describe("PersonService · Aujourd'hui", () => {
     expect(result).toMatchObject({ total: 4, done: 0, overdueRemaining: 2 })
   })
 
+  it("suit le jour local de l'utilisateur, pas le jour UTC", async () => {
+    const lateEvening = at({
+      year: 2026,
+      month: 12,
+      day: 4,
+      hour: 23,
+      minute: 30
+    })
+    const afterMidnight = at({ year: 2026, month: 12, day: 5, minute: 30 })
+
+    expect((await setup({}, lateEvening).run(getToday)).today).toBe(
+      "2026-12-04"
+    )
+    expect((await setup({}, afterMidnight).run(getToday)).today).toBe(
+      "2026-12-05"
+    )
+  })
+
   it("garde une relance faite grisée jusqu'au soir, sans « Demain »", async () => {
     const done = person({
       followUpReason: "Appeler",
@@ -91,9 +145,9 @@ describe("PersonService · Aujourd'hui", () => {
       followUpDate: "2026-12-01",
       followUpDoneOn: today
     })
-    const { service } = setup({ people: [done, lateDone] })
+    const { run } = setup({ people: [done, lateDone] })
 
-    const result = await service.getToday()
+    const result = await run(getToday)
 
     expect(result.dueToday[0]).toMatchObject({
       canPostpone: false,
@@ -104,20 +158,24 @@ describe("PersonService · Aujourd'hui", () => {
 
   it("Fait clôture la relance et l'ajoute à l'historique ; annuler la rouvre", async () => {
     const due = person({ followUpReason: "Appeler", followUpDate: today })
-    const { service, repos } = setup({ people: [due] })
+    const { run, stored } = setup({ people: [due] })
 
-    await service.markDone(due.id)
-    expect((await repos.people.get(due.id))?.followUpDoneOn).toBe(today)
-    expect((await service.getPerson(due.id))?.history[0]).toMatchObject({
+    await run(markDone(due.id))
+    expect((await stored(due.id))?.followUpDoneOn).toBe(today)
+    expect((await run(getPerson(due.id)))?.history[0]).toMatchObject({
       kind: "call-done",
       text: "Appel passé · relance clôturée"
     })
-    await expect(service.postpone(due.id)).rejects.toThrow()
+    await expect(run(postpone(due.id))).rejects.toMatchObject({
+      _tag: "NoFollowUpDue"
+    })
 
-    await service.undoDone(due.id)
-    expect((await repos.people.get(due.id))?.followUpDoneOn).toBeNull()
-    expect((await service.getPerson(due.id))?.history).toEqual([])
-    await expect(service.undoDone(due.id)).rejects.toThrow("Aucun appel")
+    await run(undoDone(due.id))
+    expect((await stored(due.id))?.followUpDoneOn).toBeNull()
+    expect((await run(getPerson(due.id)))?.history).toEqual([])
+    await expect(run(undoDone(due.id))).rejects.toMatchObject(
+      failure("NoCallToUndo", "Aucun appel")
+    )
   })
 
   it("Demain reporte la relance au lendemain", async () => {
@@ -126,25 +184,27 @@ describe("PersonService · Aujourd'hui", () => {
       followUpDate: "2026-12-02",
       followUpTime: "10:00"
     })
-    const { service, repos } = setup({ people: [due] })
+    const { run, stored } = setup({ people: [due] })
 
-    await service.postpone(due.id)
+    await run(postpone(due.id))
 
-    expect(await repos.people.get(due.id)).toMatchObject({
+    expect(await stored(due.id)).toMatchObject({
       followUpDate: "2026-12-05",
       followUpTime: null
     })
-    expect((await service.getToday()).total).toBe(0)
+    expect((await run(getToday)).total).toBe(0)
   })
 
   it("refuse Fait ou Demain sans relance du jour", async () => {
     const free = person()
-    const { service } = setup({ people: [free] })
+    const { run } = setup({ people: [free] })
 
-    await expect(service.markDone(free.id)).rejects.toThrow(
-      "Aucune relance à traiter"
+    await expect(run(markDone(free.id))).rejects.toMatchObject(
+      failure("NoFollowUpDue", "Aucune relance à traiter")
     )
-    await expect(service.markDone("inconnu")).rejects.toThrow("introuvable")
+    await expect(run(markDone("inconnu"))).rejects.toMatchObject(
+      failure("PersonNotFound", "introuvable")
+    )
   })
 
   it("annule Fait même sans entrée d'historique à retirer", async () => {
@@ -153,17 +213,17 @@ describe("PersonService · Aujourd'hui", () => {
       followUpDate: today,
       followUpDoneOn: today
     })
-    const { service, repos } = setup({ people: [done] })
+    const { run, stored } = setup({ people: [done] })
 
-    await service.undoDone(done.id)
+    await run(undoDone(done.id))
 
-    expect((await repos.people.get(done.id))?.followUpDoneOn).toBeNull()
+    expect((await stored(done.id))?.followUpDoneOn).toBeNull()
   })
 })
 
 describe("PersonService · Navigation", () => {
   it("compte les relances restantes, les projets ouverts, les prospects et les clients", async () => {
-    const { service } = setup({
+    const { run } = setup({
       people: [
         person({ followUpReason: "A", followUpDate: today }),
         person({ followUpReason: "B", followUpDate: "2026-12-01" }),
@@ -184,7 +244,7 @@ describe("PersonService · Navigation", () => {
       ]
     })
 
-    expect(await service.getNavigationCounts()).toEqual({
+    expect(await run(getNavigationCounts)).toEqual({
       todayRemaining: 2,
       openDeals: 4,
       prospects: 4,
@@ -206,11 +266,11 @@ describe("PersonService · Pipeline", () => {
     const refused = person({ stage: "in-discussion", refusalReason: "price" })
     const archived = person({ stage: "in-discussion", archivedAt: today })
     const noProject = person({ type: "client", stage: null })
-    const { service } = setup({
+    const { run } = setup({
       people: [a, b, c, signed, refused, archived, noProject]
     })
 
-    const pipeline = await service.getPipeline()
+    const pipeline = await run(getPipeline())
 
     expect(pipeline.openCount).toBe(3)
     expect(
@@ -243,10 +303,10 @@ describe("PersonService · Pipeline", () => {
     const prospect = person({ stage: "in-discussion" })
     const client = person({ type: "client", stage: "in-discussion" })
     const older = person({ stage: "in-discussion" })
-    const { service } = setup({ people: [prospect, client, older] })
+    const { run } = setup({ people: [prospect, client, older] })
 
-    const clients = await service.getPipeline({ filter: "client" })
-    const oldest = await service.getPipeline({ sort: "oldest" })
+    const clients = await run(getPipeline({ filter: "client" }))
+    const oldest = await run(getPipeline({ sort: "oldest" }))
 
     expect(clients.columns[1]?.cards.map((card) => card.id)).toEqual([
       client.id
@@ -304,9 +364,9 @@ describe("PersonService · Listes", () => {
   ]
 
   it("trie les prospects par relance la plus proche, puis par nom", async () => {
-    const { service } = setup({ people: all })
+    const { run } = setup({ people: all })
 
-    const list = await service.listPeople({ type: "prospect" })
+    const list = await run(listPeople({ type: "prospect" }))
 
     expect(list.total).toBe(6)
     expect(list.rows.map((row) => row.id)).toEqual([
@@ -335,11 +395,11 @@ describe("PersonService · Listes", () => {
       followUpDate: "2026-12-03",
       followUpTime: "09:00"
     })
-    const { service } = setup({
+    const { run } = setup({
       people: [clientWithout, later, clientWith, sooner]
     })
 
-    const list = await service.listPeople({ type: "client" })
+    const list = await run(listPeople({ type: "client" }))
 
     expect(list.rows.map((row) => row.id)).toEqual([
       sooner.id,
@@ -354,9 +414,9 @@ describe("PersonService · Listes", () => {
     ["not-interested", 1],
     ["archived", 1]
   ] as const)("filtre les prospects : %s", async (filter, count) => {
-    const { service } = setup({ people: all })
+    const { run } = setup({ people: all })
 
-    const list = await service.listPeople({ type: "prospect", filter })
+    const list = await run(listPeople({ type: "prospect", filter }))
 
     expect(list.rows).toHaveLength(count)
   })
@@ -367,21 +427,23 @@ describe("PersonService · Listes", () => {
     ["without-project", 1],
     ["archived", 0]
   ] as const)("filtre les clients : %s", async (filter, count) => {
-    const { service } = setup({ people: all })
+    const { run } = setup({ people: all })
 
-    const list = await service.listPeople({ type: "client", filter })
+    const list = await run(listPeople({ type: "client", filter }))
 
     expect(list.rows).toHaveLength(count)
   })
 
   it("cherche par nom ou entreprise, sans tenir compte des accents", async () => {
-    const { service } = setup({ people: all })
+    const { run } = setup({ people: all })
 
-    const byCompany = await service.listPeople({
-      type: "prospect",
-      query: "helene"
-    })
-    const byName = await service.listPeople({ type: "prospect", query: "ETE" })
+    const byCompany = await run(
+      listPeople({
+        type: "prospect",
+        query: "helene"
+      })
+    )
+    const byName = await run(listPeople({ type: "prospect", query: "ETE" }))
 
     expect(byCompany.rows.map((row) => row.id)).toEqual([noFollowUpA.id])
     expect(byName.rows.map((row) => row.id)).toEqual([noFollowUpB.id])
@@ -390,14 +452,14 @@ describe("PersonService · Listes", () => {
 
 describe("PersonService · Fiche", () => {
   it("renvoie null pour une personne inconnue", async () => {
-    expect(await setup().service.getPerson("inconnu")).toBeNull()
+    expect(await setup().run(getPerson("inconnu"))).toBeNull()
   })
 
   it("propose les étapes d'un prospect et l'abandon", async () => {
     const lead = person({ stage: "in-discussion", source: "referral" })
-    const { service } = setup({ people: [lead] })
+    const { run } = setup({ people: [lead] })
 
-    expect(await service.getPerson(lead.id)).toMatchObject({
+    expect(await run(getPerson(lead.id))).toMatchObject({
       currentStage: "in-discussion",
       stageOptions: ["to-contact", "in-discussion", "negotiation", "signed"],
       canDrop: true,
@@ -409,9 +471,9 @@ describe("PersonService · Fiche", () => {
 
   it("propose des échéances rapides pour planifier une relance", async () => {
     const lead = person({})
-    const { service } = setup({ people: [lead] })
+    const { run } = setup({ people: [lead] })
 
-    expect((await service.getPerson(lead.id))?.dueShortcuts).toEqual([
+    expect((await run(getPerson(lead.id)))?.dueShortcuts).toEqual([
       { kind: "tomorrow", date: "2026-12-05" },
       { kind: "monday", date: "2026-12-07" },
       { kind: "thursday", date: "2026-12-10" },
@@ -419,10 +481,23 @@ describe("PersonService · Fiche", () => {
     ])
   })
 
+  it("calcule les échéances rapides par-delà la fin d'année, lundi exclu", async () => {
+    const lead = person({})
+    const monday = at({ year: 2026, month: 12, day: 28, hour: 10 })
+    const { run } = setup({ people: [lead] }, monday)
+
+    expect((await run(getPerson(lead.id)))?.dueShortcuts).toEqual([
+      { kind: "tomorrow", date: "2026-12-29" },
+      { kind: "monday", date: "2027-01-04" },
+      { kind: "thursday", date: "2026-12-31" },
+      { kind: "in-two-weeks", date: "2027-01-11" }
+    ])
+  })
+
   it("propose « Pas de projet » à un client, et Projet terminé une fois signé", async () => {
     const client = person({ type: "client", stage: null })
     const signed = person({ type: "client", stage: "signed", amount: 5600 })
-    const { service } = setup({
+    const { run } = setup({
       people: [client, signed],
       signatures: [
         {
@@ -435,12 +510,12 @@ describe("PersonService · Fiche", () => {
       ]
     })
 
-    expect(await service.getPerson(client.id)).toMatchObject({
+    expect(await run(getPerson(client.id))).toMatchObject({
       currentStage: "none",
       stageOptions: ["none", "in-discussion", "negotiation", "signed"],
       canDrop: false
     })
-    expect(await service.getPerson(signed.id)).toMatchObject({
+    expect(await run(getPerson(signed.id))).toMatchObject({
       canFinish: true,
       canDrop: false,
       signedOn: "2026-12-02"
@@ -451,23 +526,23 @@ describe("PersonService · Fiche", () => {
 describe("PersonService · Étapes", () => {
   it("n'applique un changement d'étape qu'à l'enregistrement, avec historique", async () => {
     const lead = person({ stage: "to-contact" })
-    const { service, repos } = setup({ people: [lead] })
+    const { run, stored } = setup({ people: [lead] })
 
-    await service.save({ id: lead.id, stage: "in-discussion" })
+    await run(savePerson({ id: lead.id, stage: "in-discussion" }))
 
-    expect((await repos.people.get(lead.id))?.stage).toBe("in-discussion")
-    expect((await service.getPerson(lead.id))?.history[0]?.text).toBe(
+    expect((await stored(lead.id))?.stage).toBe("in-discussion")
+    expect((await run(getPerson(lead.id)))?.history[0]?.text).toBe(
       "Passé en En discussion"
     )
   })
 
   it("ne fait rien quand l'étape ne change pas", async () => {
     const lead = person({ stage: "negotiation" })
-    const { service } = setup({ people: [lead] })
+    const { run } = setup({ people: [lead] })
 
-    await service.moveStage(lead.id, "negotiation")
+    await run(moveStage({ id: lead.id, stage: "negotiation" }))
 
-    expect((await service.getPerson(lead.id))?.history).toEqual([])
+    expect((await run(getPerson(lead.id)))?.history).toEqual([])
   })
 
   it("signer un prospect en fait un client et enregistre une signature datée", async () => {
@@ -478,17 +553,17 @@ describe("PersonService · Étapes", () => {
       followUpReason: "Lancement",
       followUpDate: "2026-12-08"
     })
-    const { service, repos } = setup({ people: [lead] })
+    const { run, stored, storedSignatures } = setup({ people: [lead] })
 
-    await service.moveStage(lead.id, "signed")
+    await run(moveStage({ id: lead.id, stage: "signed" }))
 
-    expect(await repos.people.get(lead.id)).toMatchObject({
+    expect(await stored(lead.id)).toMatchObject({
       type: "client",
       stage: "signed",
       clientSince: "2026-12",
       followUpReason: "Lancement"
     })
-    expect(await repos.signatures.list()).toEqual([
+    expect(await storedSignatures()).toEqual([
       expect.objectContaining({
         personId: lead.id,
         signedOn: today,
@@ -496,7 +571,7 @@ describe("PersonService · Étapes", () => {
         source: "referral"
       })
     ])
-    expect((await service.getPerson(lead.id))?.history[0]?.text).toBe(
+    expect((await run(getPerson(lead.id)))?.history[0]?.text).toBe(
       "Signé, devient client"
     )
   })
@@ -507,65 +582,69 @@ describe("PersonService · Étapes", () => {
       stage: "negotiation",
       clientSince: "2024-05"
     })
-    const { service, repos } = setup({ people: [client] })
+    const { run, stored } = setup({ people: [client] })
 
-    await service.moveStage(client.id, "signed")
+    await run(moveStage({ id: client.id, stage: "signed" }))
 
-    expect((await repos.people.get(client.id))?.clientSince).toBe("2024-05")
-    expect((await service.getPerson(client.id))?.history[0]?.text).toBe(
+    expect((await stored(client.id))?.clientSince).toBe("2024-05")
+    expect((await run(getPerson(client.id)))?.history[0]?.text).toBe(
       "Projet signé"
     )
   })
 
   it("enregistre le montant avant de signer, pour la signature", async () => {
     const lead = person({ stage: "negotiation" })
-    const { service, repos } = setup({ people: [lead] })
+    const { run, storedSignatures } = setup({ people: [lead] })
 
-    await service.save({ id: lead.id, amount: 3000, stage: "signed" })
+    await run(savePerson({ id: lead.id, amount: 3000, stage: "signed" }))
 
-    expect((await repos.signatures.list())[0]?.amount).toBe(3000)
+    expect((await storedSignatures())[0]?.amount).toBe(3000)
   })
 
   it("démarre un nouveau projet client en « En discussion »", async () => {
     const client = person({ type: "client", stage: null })
-    const { service, repos } = setup({ people: [client] })
+    const { run, stored } = setup({ people: [client] })
 
-    await service.save({ id: client.id, stage: "in-discussion" })
+    await run(savePerson({ id: client.id, stage: "in-discussion" }))
 
-    expect((await repos.people.get(client.id))?.stage).toBe("in-discussion")
+    expect((await stored(client.id))?.stage).toBe("in-discussion")
   })
 
   it("refuse de placer un client en « À contacter »", async () => {
     const client = person({ type: "client", stage: "in-discussion" })
-    const { service } = setup({ people: [client] })
+    const { run } = setup({ people: [client] })
 
-    await expect(service.moveStage(client.id, "to-contact")).rejects.toThrow(
-      "Un client ne repasse pas"
+    await expect(
+      run(moveStage({ id: client.id, stage: "to-contact" }))
+    ).rejects.toMatchObject(
+      failure("ClientCannotGoBackToContact", "Un client ne repasse pas")
     )
   })
 
   it("refuse de sortir un projet signé autrement que par Projet terminé", async () => {
     const signed = person({ type: "client", stage: "signed" })
-    const { service } = setup({ people: [signed] })
+    const { run } = setup({ people: [signed] })
 
-    await expect(service.moveStage(signed.id, "negotiation")).rejects.toThrow(
-      "Projet terminé"
-    )
+    await expect(
+      run(moveStage({ id: signed.id, stage: "negotiation" }))
+    ).rejects.toMatchObject(failure("SignedProjectLocked", "Projet terminé"))
   })
 
   it("passe un client en « Pas de projet », mais jamais un prospect", async () => {
     const client = person({ type: "client", stage: "negotiation", amount: 900 })
     const lead = person({ stage: "negotiation" })
-    const { service, repos } = setup({ people: [client, lead] })
+    const { run, stored } = setup({ people: [client, lead] })
 
-    await service.save({ id: client.id, stage: "none" })
+    await run(savePerson({ id: client.id, stage: "none" }))
 
-    expect(await repos.people.get(client.id)).toMatchObject({
+    expect(await stored(client.id)).toMatchObject({
       stage: null,
       amount: null
     })
-    await expect(service.save({ id: lead.id, stage: "none" })).rejects.toThrow(
-      "Un prospect a toujours une étape"
+    await expect(
+      run(savePerson({ id: lead.id, stage: "none" }))
+    ).rejects.toMatchObject(
+      failure("ProspectNeedsStage", "Un prospect a toujours une étape")
     )
   })
 
@@ -575,15 +654,15 @@ describe("PersonService · Étapes", () => {
       refusalReason: "timing",
       refusedOn: "2026-11-25"
     })
-    const { service, repos } = setup({ people: [lead] })
+    const { run, stored } = setup({ people: [lead] })
 
-    await service.save({ id: lead.id, stage: "in-discussion" })
+    await run(savePerson({ id: lead.id, stage: "in-discussion" }))
 
-    expect(await repos.people.get(lead.id)).toMatchObject({
+    expect(await stored(lead.id)).toMatchObject({
       refusalReason: null,
       refusedOn: null
     })
-    expect((await service.getPerson(lead.id))?.history[0]?.text).toBe(
+    expect((await run(getPerson(lead.id)))?.history[0]?.text).toBe(
       "Relancé, passé en En discussion"
     )
   })
@@ -591,29 +670,29 @@ describe("PersonService · Étapes", () => {
   it("Projet terminé retire le projet et garde le montant dans l'historique", async () => {
     const signed = person({ type: "client", stage: "signed", amount: 5600 })
     const unpriced = person({ type: "client", stage: "signed" })
-    const { service, repos } = setup({ people: [signed, unpriced] })
+    const { run, stored } = setup({ people: [signed, unpriced] })
 
-    await service.finishProject(signed.id)
-    await service.finishProject(unpriced.id)
+    await run(finishProject(signed.id))
+    await run(finishProject(unpriced.id))
 
-    expect(await repos.people.get(signed.id)).toMatchObject({
+    expect(await stored(signed.id)).toMatchObject({
       stage: null,
       amount: null
     })
-    expect((await service.getPerson(signed.id))?.history[0]?.text).toMatch(
+    expect((await run(getPerson(signed.id)))?.history[0]?.text).toMatch(
       /^Projet terminé · 5\s600 €$/
     )
-    expect((await service.getPerson(unpriced.id))?.history[0]?.text).toBe(
+    expect((await run(getPerson(unpriced.id)))?.history[0]?.text).toBe(
       "Projet terminé"
     )
-    await expect(service.finishProject(signed.id)).rejects.toThrow(
-      "Seul un projet signé"
+    await expect(run(finishProject(signed.id))).rejects.toMatchObject(
+      failure("ProjectNotSigned", "Seul un projet signé")
     )
   })
 
   it("modifie la date de signature et le montant d'un projet signé", async () => {
     const signed = person({ type: "client", stage: "signed", amount: 5600 })
-    const { service, repos } = setup({
+    const { run, storedSignatures } = setup({
       people: [signed],
       signatures: [
         {
@@ -626,10 +705,10 @@ describe("PersonService · Étapes", () => {
       ]
     })
 
-    await service.setSignatureDate(signed.id, "2026-11-28")
-    await service.save({ id: signed.id, amount: 6000 })
+    await run(setSignatureDate({ id: signed.id, signedOn: "2026-11-28" }))
+    await run(savePerson({ id: signed.id, amount: 6000 }))
 
-    expect(await repos.signatures.list()).toEqual([
+    expect(await storedSignatures()).toEqual([
       expect.objectContaining({ signedOn: "2026-11-28", amount: 6000 })
     ])
   })
@@ -637,15 +716,15 @@ describe("PersonService · Étapes", () => {
   it("refuse de dater une signature absente", async () => {
     const lead = person({ stage: "negotiation" })
     const orphan = person({ type: "client", stage: "signed" })
-    const { service } = setup({ people: [lead, orphan] })
+    const { run } = setup({ people: [lead, orphan] })
 
-    await expect(service.setSignatureDate(lead.id, today)).rejects.toThrow(
-      "Aucune signature"
-    )
-    await expect(service.setSignatureDate(orphan.id, today)).rejects.toThrow(
-      "Aucune signature"
-    )
-    await service.save({ id: orphan.id, amount: 100 })
+    await expect(
+      run(setSignatureDate({ id: lead.id, signedOn: today }))
+    ).rejects.toMatchObject(failure("NoCurrentSignature", "Aucune signature"))
+    await expect(
+      run(setSignatureDate({ id: orphan.id, signedOn: today }))
+    ).rejects.toMatchObject(failure("NoCurrentSignature", "Aucune signature"))
+    await run(savePerson({ id: orphan.id, amount: 100 }))
   })
 })
 
@@ -656,36 +735,36 @@ describe("PersonService · Refus et abandon", () => {
       followUpReason: "Appeler",
       followUpDate: today
     })
-    const { service, repos } = setup({ people: [lead] })
+    const { run, stored } = setup({ people: [lead] })
 
-    await service.dropProject(lead.id, "timing")
+    await run(dropProject({ id: lead.id, reason: "timing" }))
 
-    expect(await repos.people.get(lead.id)).toMatchObject({
+    expect(await stored(lead.id)).toMatchObject({
       refusalReason: "timing",
       refusedOn: today,
       followUpDate: null
     })
-    expect((await service.getPerson(lead.id))?.history[0]).toMatchObject({
+    expect((await run(getPerson(lead.id)))?.history[0]).toMatchObject({
       kind: "refused",
       text: "Pas intéressé · Timing",
       reason: "timing"
     })
-    expect((await service.getToday()).total).toBe(0)
-    expect((await service.getPipeline()).openCount).toBe(0)
+    expect((await run(getToday)).total).toBe(0)
+    expect((await run(getPipeline())).openCount).toBe(0)
   })
 
   it("Projet abandonné retire le projet d'un client, qui reste client", async () => {
     const client = person({ type: "client", stage: "negotiation", amount: 900 })
-    const { service, repos } = setup({ people: [client] })
+    const { run, stored } = setup({ people: [client] })
 
-    await service.dropProject(client.id, "price")
+    await run(dropProject({ id: client.id, reason: "price" }))
 
-    expect(await repos.people.get(client.id)).toMatchObject({
+    expect(await stored(client.id)).toMatchObject({
       type: "client",
       stage: null,
       amount: null
     })
-    expect((await service.getPerson(client.id))?.history[0]?.text).toBe(
+    expect((await run(getPerson(client.id)))?.history[0]?.text).toBe(
       "Projet abandonné · Prix"
     )
   })
@@ -696,25 +775,29 @@ describe("PersonService · Refus et abandon", () => {
     ["déjà refusé", { refusalReason: "price" as const }]
   ])("refuse l'abandon d'un projet %s", async (_, overrides) => {
     const target = person(overrides)
-    const { service } = setup({ people: [target] })
+    const { run } = setup({ people: [target] })
 
-    await expect(service.dropProject(target.id, "other")).rejects.toThrow(
-      "ne peut pas être abandonné"
+    await expect(
+      run(dropProject({ id: target.id, reason: "other" }))
+    ).rejects.toMatchObject(
+      failure("ProjectCannotBeDropped", "ne peut pas être abandonné")
     )
   })
 })
 
 describe("PersonService · Création et modification", () => {
   it("ajoute un prospect en « À contacter », sans relance par défaut", async () => {
-    const { service } = setup()
+    const { run } = setup()
 
-    const created = await service.create({
-      ...newProspect,
-      company: "",
-      email: "",
-      source: "referral",
-      referredBy: "Hugo Faure"
-    })
+    const created = await run(
+      createPerson({
+        ...newProspect,
+        company: "",
+        email: "",
+        source: "referral",
+        referredBy: "Hugo Faure"
+      })
+    )
 
     expect(created).toMatchObject({
       type: "prospect",
@@ -724,24 +807,24 @@ describe("PersonService · Création et modification", () => {
       referredBy: "Hugo Faure",
       followUpDate: null,
       followUpReason: null,
-      createdAt: now
+      createdAt: DateTime.toDate(now)
     })
-    expect((await service.getToday()).total).toBe(0)
-    expect((await service.getPerson(created.id))?.history[0]?.text).toBe(
-      "Ajouté"
-    )
+    expect((await run(getToday)).total).toBe(0)
+    expect((await run(getPerson(created.id)))?.history[0]?.text).toBe("Ajouté")
   })
 
   it("ajoute un client existant sans projet, avec « Client depuis »", async () => {
-    const { service } = setup()
+    const { run } = setup()
 
-    const created = await service.create({
-      ...newProspect,
-      type: "client",
-      clientSince: "2024-05",
-      source: "website",
-      referredBy: "ignoré"
-    })
+    const created = await run(
+      createPerson({
+        ...newProspect,
+        type: "client",
+        clientSince: "2024-05",
+        source: "website",
+        referredBy: "ignoré"
+      })
+    )
 
     expect(created).toMatchObject({
       stage: null,
@@ -758,14 +841,16 @@ describe("PersonService · Création et modification", () => {
   ] as const)(
     "planifie la première relance : %s",
     async (followUp, date, reason, type) => {
-      const { service } = setup()
+      const { run } = setup()
 
-      const created = await service.create({
-        ...newProspect,
-        type,
-        followUp,
-        followUpDate: followUp === "date" ? date : undefined
-      })
+      const created = await run(
+        createPerson({
+          ...newProspect,
+          type,
+          followUp,
+          followUpDate: followUp === "date" ? date : undefined
+        })
+      )
 
       expect(created).toMatchObject({
         followUpDate: date,
@@ -775,22 +860,26 @@ describe("PersonService · Création et modification", () => {
   )
 
   it("garde le motif de relance saisi", async () => {
-    const { service } = setup()
+    const { run } = setup()
 
-    const created = await service.create({
-      ...newProspect,
-      followUp: "today",
-      followUpReason: "Rappeler après le salon"
-    })
+    const created = await run(
+      createPerson({
+        ...newProspect,
+        followUp: "today",
+        followUpReason: "Rappeler après le salon"
+      })
+    )
 
     expect(created.followUpReason).toBe("Rappeler après le salon")
-    expect((await service.getToday()).total).toBe(1)
+    expect((await run(getToday)).total).toBe(1)
   })
 
   it("ignore une date choisie absente", async () => {
-    const { service } = setup()
+    const { run } = setup()
 
-    const created = await service.create({ ...newProspect, followUp: "date" })
+    const created = await run(
+      createPerson({ ...newProspect, followUp: "date" })
+    )
 
     expect(created.followUpDate).toBeNull()
   })
@@ -802,54 +891,60 @@ describe("PersonService · Création et modification", () => {
       clientSince: "2024-05"
     })
     const lead = person({ clientSince: null })
-    const { service, repos } = setup({ people: [client, lead] })
+    const { run, stored } = setup({ people: [client, lead] })
 
-    await service.editDetails({
-      id: client.id,
-      firstName: "Élise",
-      lastName: "Carpentier",
-      email: "e@cabinet.fr",
-      source: "referral",
-      referredBy: "Claire",
-      clientSince: ""
-    })
-    await service.editDetails({
-      id: lead.id,
-      firstName: "Léa",
-      lastName: "Roy",
-      phone: "0612345678",
-      clientSince: "2020-01"
-    })
+    await run(
+      editPersonDetails({
+        id: client.id,
+        firstName: "Élise",
+        lastName: "Carpentier",
+        email: "e@cabinet.fr",
+        source: "referral",
+        referredBy: "Claire",
+        clientSince: ""
+      })
+    )
+    await run(
+      editPersonDetails({
+        id: lead.id,
+        firstName: "Léa",
+        lastName: "Roy",
+        phone: "0612345678",
+        clientSince: "2020-01"
+      })
+    )
 
-    expect(await repos.people.get(client.id)).toMatchObject({
+    expect(await stored(client.id)).toMatchObject({
       firstName: "Élise",
       email: "e@cabinet.fr",
       phone: null,
       referredBy: "Claire",
       clientSince: "2024-05"
     })
-    expect((await repos.people.get(lead.id))?.clientSince).toBeNull()
-    expect((await service.getPerson(client.id))?.history[0]?.text).toBe(
+    expect((await stored(lead.id))?.clientSince).toBeNull()
+    expect((await run(getPerson(client.id)))?.history[0]?.text).toBe(
       "Coordonnées modifiées"
     )
     await expect(
-      service.editDetails({ id: "inconnu", firstName: "A", lastName: "B" })
-    ).rejects.toThrow("introuvable")
+      run(editPersonDetails({ id: "inconnu", firstName: "A", lastName: "B" }))
+    ).rejects.toMatchObject(failure("PersonNotFound", "introuvable"))
   })
 
   it("met à jour « Client depuis » d'un client quand il est saisi", async () => {
     const client = person({ type: "client", stage: null })
-    const { service, repos } = setup({ people: [client] })
+    const { run, stored } = setup({ people: [client] })
 
-    await service.editDetails({
-      id: client.id,
-      firstName: "A",
-      lastName: "B",
-      phone: "0612345678",
-      clientSince: "2023-02"
-    })
+    await run(
+      editPersonDetails({
+        id: client.id,
+        firstName: "A",
+        lastName: "B",
+        phone: "0612345678",
+        clientSince: "2023-02"
+      })
+    )
 
-    expect((await repos.people.get(client.id))?.clientSince).toBe("2023-02")
+    expect((await stored(client.id))?.clientSince).toBe("2023-02")
   })
 
   it("enregistre note, à savoir, montant et relance planifiée", async () => {
@@ -859,20 +954,22 @@ describe("PersonService · Création et modification", () => {
       followUpDate: "2026-12-01",
       followUpDoneOn: "2026-12-01"
     })
-    const { service, repos } = setup({ people: [lead] })
+    const { run, stored } = setup({ people: [lead] })
 
-    await service.save({
-      id: lead.id,
-      about: "Décide seule.",
-      amount: 2400,
-      note: "Appel, intéressée",
-      followUpReason: "Envoyer le devis",
-      followUpDate: "2026-12-09",
-      followUpTime: "14:30"
-    })
-    await service.save({ id: lead.id, about: "" })
+    await run(
+      savePerson({
+        id: lead.id,
+        about: "Décide seule.",
+        amount: 2400,
+        note: "Appel, intéressée",
+        followUpReason: "Envoyer le devis",
+        followUpDate: "2026-12-09",
+        followUpTime: "14:30"
+      })
+    )
+    await run(savePerson({ id: lead.id, about: "" }))
 
-    expect(await repos.people.get(lead.id)).toMatchObject({
+    expect(await stored(lead.id)).toMatchObject({
       about: null,
       amount: 2400,
       followUpReason: "Envoyer le devis",
@@ -880,7 +977,7 @@ describe("PersonService · Création et modification", () => {
       followUpTime: "14:30",
       followUpDoneOn: null
     })
-    expect((await service.getPerson(lead.id))?.history[0]).toMatchObject({
+    expect((await run(getPerson(lead.id)))?.history[0]).toMatchObject({
       kind: "note",
       text: "Appel, intéressée"
     })
@@ -890,19 +987,19 @@ describe("PersonService · Création et modification", () => {
 describe("PersonService · Archivage et doublons", () => {
   it("archive puis restaure une fiche", async () => {
     const lead = person({ followUpReason: "A", followUpDate: today })
-    const { service } = setup({ people: [lead] })
+    const { run } = setup({ people: [lead] })
 
-    await service.archive(lead.id)
-    expect((await service.getToday()).total).toBe(0)
+    await run(archivePerson(lead.id))
+    expect((await run(getToday)).total).toBe(0)
     expect(
-      (await service.listPeople({ type: "prospect", filter: "archived" })).rows
+      (await run(listPeople({ type: "prospect", filter: "archived" }))).rows
     ).toHaveLength(1)
-    expect((await service.getPerson(lead.id))?.archived).toBe(true)
+    expect((await run(getPerson(lead.id)))?.archived).toBe(true)
 
-    await service.restore(lead.id)
-    expect((await service.getToday()).total).toBe(1)
+    await run(restorePerson(lead.id))
+    expect((await run(getToday)).total).toBe(1)
     expect(
-      (await service.getPerson(lead.id))?.history.map((entry) => entry.kind)
+      (await run(getPerson(lead.id)))?.history.map((entry) => entry.kind)
     ).toEqual(["restored", "archived"])
   })
 
@@ -914,27 +1011,29 @@ describe("PersonService · Archivage et doublons", () => {
       lastName: "Carpentier",
       archivedAt: today
     })
-    const { service } = setup({ people: [phone, email, named] })
+    const { run } = setup({ people: [phone, email, named] })
 
-    expect(await service.findDuplicate({ phone: "0612345678" })).toMatchObject({
+    expect(await run(findDuplicate({ phone: "0612345678" }))).toMatchObject({
       id: phone.id,
       match: "phone",
       archived: false
     })
-    expect(await service.findDuplicate({ email: "lea@roy.fr" })).toMatchObject({
+    expect(await run(findDuplicate({ email: "lea@roy.fr" }))).toMatchObject({
       id: email.id,
       match: "email"
     })
     expect(
-      await service.findDuplicate({
-        firstName: "elise",
-        lastName: "carpentier"
-      })
+      await run(
+        findDuplicate({
+          firstName: "elise",
+          lastName: "carpentier"
+        })
+      )
     ).toMatchObject({ id: named.id, match: "name", archived: true })
     expect(
-      await service.findDuplicate({ phone: "0612345678", excludeId: phone.id })
+      await run(findDuplicate({ phone: "0612345678", excludeId: phone.id }))
     ).toBeNull()
-    expect(await service.findDuplicate({ firstName: "Elise" })).toBeNull()
-    expect(await service.findDuplicate({ phone: "06" })).toBeNull()
+    expect(await run(findDuplicate({ firstName: "Elise" }))).toBeNull()
+    expect(await run(findDuplicate({ phone: "06" }))).toBeNull()
   })
 })
