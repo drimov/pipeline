@@ -13,33 +13,32 @@ import { ClientsScreen } from "@/routes/clients/-components/clients-screen"
 import {
   now,
   personSeed,
-  seedIds,
-  testRuntime
+  repositories,
+  seedIds
 } from "@/services/__tests__/person-fixtures"
 import {
-  listPeople,
+  createPersonService,
   type ClientFilter,
+  type PersonService,
   type PeopleList
 } from "@/services/person.service"
 
 vi.mock("@/services/person.functions", () => ({}))
 
-let run: ReturnType<typeof testRuntime>
+let service: PersonService
 
 beforeEach(() => {
-  run = testRuntime({ people: personSeed(now) })
+  service = createPersonService(repositories({ people: personSeed(now) }), now)
 })
 
 async function renderClients(
   search: { filtre?: ClientFilter; q?: string } = {}
 ) {
-  const list: PeopleList = await run(
-    listPeople({
-      type: "client",
-      filter: search.filtre,
-      query: search.q
-    })
-  )
+  const list: PeopleList = await service.listPeople({
+    type: "client",
+    filter: search.filtre,
+    query: search.q
+  })
   const rootRoute = createRootRoute()
   const clients = createRoute({
     getParentRoute: () => rootRoute,

@@ -1,5 +1,3 @@
-import { Context, DateTime, Effect, Layer } from "effect"
-
 import { signatureSeed } from "@/data/fakes/signature.seed"
 import { createInMemoryTable } from "@/data/in-memory-table"
 import type { Source } from "@/data/person.repository"
@@ -14,37 +12,31 @@ export type Signature = {
 
 export type NewSignature = Omit<Signature, "id">
 
-export class SignatureRepository extends Context.Service<
-  SignatureRepository,
-  {
-    list(): Effect.Effect<Signature[]>
-    listByPerson(personId: string): Effect.Effect<Signature[]>
-    create(input: NewSignature): Effect.Effect<Signature>
-    update(id: string, patch: Partial<NewSignature>): Effect.Effect<Signature>
-  }
->()("SignatureRepository") {}
+export interface SignatureRepository {
+  list(): Promise<Signature[]>
+  listByPerson(personId: string): Promise<Signature[]>
+  create(input: NewSignature): Promise<Signature>
+  update(id: string, patch: Partial<NewSignature>): Promise<Signature>
+}
 
-export function makeSignatureRepository(
+export function createSignatureRepository(
   rows: readonly Signature[]
-): SignatureRepository["Service"] {
+): SignatureRepository {
   const table = createInMemoryTable(rows)
   return {
-    list: () => Effect.sync(() => table.all()),
-    listByPerson: (personId) =>
-      Effect.sync(() =>
-        table
-          .all()
-          .filter((signature) => signature.personId === personId)
-          .sort((a, b) => a.signedOn.localeCompare(b.signedOn))
-      ),
-    create: (input) => Effect.sync(() => table.insert(input)),
-    update: (id, patch) => Effect.sync(() => table.update(id, patch))
+    list: async () => table.all(),
+    listByPerson: async (personId) =>
+      table
+        .all()
+        .filter((signature) => signature.personId === personId)
+        .sort((a, b) => a.signedOn.localeCompare(b.signedOn)),
+    create: async (input) => table.insert(input),
+    update: async (id, patch) => table.update(id, patch)
   }
 }
 
-export const signatureRepositoryLayer = Layer.effect(
-  SignatureRepository,
-  Effect.map(DateTime.nowInCurrentZone, (now) =>
-    makeSignatureRepository(signatureSeed(now))
-  )
-)
+const repository = createSignatureRepository(signatureSeed(new Date()))
+
+export function getSignatureRepository(): SignatureRepository {
+  return repository
+}

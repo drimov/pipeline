@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start"
-import { Effect } from "effect"
 
-import * as PersonService from "@/services/person.service"
+import { getHistoryEntryRepository } from "@/data/history-entry.repository"
+import { getPersonRepository } from "@/data/person.repository"
+import { getSignatureRepository } from "@/data/signature.repository"
+import { createPersonService } from "@/services/person.service"
 import {
   dropProjectInputValidator,
   duplicateQueryInputValidator,
@@ -14,78 +16,86 @@ import {
   savePersonInputValidator,
   signatureDateInputValidator
 } from "@/services/person.validator"
-import { run } from "@/services/runtime"
+
+function service() {
+  return createPersonService(
+    {
+      people: getPersonRepository(),
+      history: getHistoryEntryRepository(),
+      signatures: getSignatureRepository()
+    },
+    new Date()
+  )
+}
 
 export const getNavigationCounts = createServerFn({ method: "GET" }).handler(
-  () => run(PersonService.getNavigationCounts)
+  () => service().getNavigationCounts()
 )
 
 export const getToday = createServerFn({ method: "GET" }).handler(() =>
-  run(PersonService.getToday)
+  service().getToday()
 )
 
 export const getPipeline = createServerFn({ method: "GET" })
   .validator(pipelineQueryValidator)
-  .handler(({ data }) => run(PersonService.getPipeline(data)))
+  .handler(({ data }) => service().getPipeline(data))
 
 export const listPeople = createServerFn({ method: "GET" })
   .validator(peopleQueryValidator)
-  .handler(({ data }) => run(PersonService.listPeople(data)))
+  .handler(({ data }) => service().listPeople(data))
 
 export const getPerson = createServerFn({ method: "GET" })
   .validator(personIdInputValidator)
-  .handler(({ data }) => run(PersonService.getPerson(data.id)))
+  .handler(({ data }) => service().getPerson(data.id))
 
 export const findDuplicate = createServerFn({ method: "POST" })
   .validator(duplicateQueryInputValidator)
-  .handler(({ data }) => run(PersonService.findDuplicate(data)))
+  .handler(({ data }) => service().findDuplicate(data))
 
 export const createPerson = createServerFn({ method: "POST" })
   .validator(newPersonInputValidator)
-  .handler(({ data }) =>
-    run(Effect.map(PersonService.createPerson(data), (created) => created.id))
-  )
+  .handler(async ({ data }) => (await service().create(data)).id)
 
 export const editPersonDetails = createServerFn({ method: "POST" })
   .validator(personDetailsInputValidator)
-  .handler(({ data }) => run(PersonService.editPersonDetails(data)))
+  .handler(({ data }) => service().editDetails(data))
 
 export const savePerson = createServerFn({ method: "POST" })
   .validator(savePersonInputValidator)
-  .handler(({ data }) => run(PersonService.savePerson(data)))
+  .handler(({ data }) => service().save(data))
 
 export const moveStage = createServerFn({ method: "POST" })
   .validator(moveStageInputValidator)
-  .handler(({ data }) => run(PersonService.moveStage(data)))
+  .handler(({ data }) => service().moveStage(data.id, data.stage))
 
 export const finishProject = createServerFn({ method: "POST" })
   .validator(personIdInputValidator)
-  .handler(({ data }) => run(PersonService.finishProject(data.id)))
+  .handler(({ data }) => service().finishProject(data.id))
 
 export const setSignatureDate = createServerFn({ method: "POST" })
   .validator(signatureDateInputValidator)
-  .handler(({ data }) => run(PersonService.setSignatureDate(data)))
+  .handler(({ data }) => service().setSignatureDate(data.id, data.signedOn))
 
 export const dropProject = createServerFn({ method: "POST" })
   .validator(dropProjectInputValidator)
-  .handler(({ data }) => run(PersonService.dropProject(data)))
+  .handler(({ data }) => service().dropProject(data.id, data.reason))
 
 export const markDone = createServerFn({ method: "POST" })
   .validator(personIdInputValidator)
-  .handler(({ data }) => run(PersonService.markDone(data.id)))
+  .handler(({ data }) => service().markDone(data.id))
 
 export const undoDone = createServerFn({ method: "POST" })
   .validator(personIdInputValidator)
-  .handler(({ data }) => run(PersonService.undoDone(data.id)))
+  .handler(({ data }) => service().undoDone(data.id))
 
 export const postpone = createServerFn({ method: "POST" })
   .validator(personIdInputValidator)
-  .handler(({ data }) => run(PersonService.postpone(data.id)))
+  .handler(({ data }) => service().postpone(data.id))
 
 export const archivePerson = createServerFn({ method: "POST" })
   .validator(personIdInputValidator)
-  .handler(({ data }) => run(PersonService.archivePerson(data.id)))
+  .handler(({ data }) => service().archive(data.id))
 
 export const restorePerson = createServerFn({ method: "POST" })
   .validator(personIdInputValidator)
-  .handler(({ data }) => run(PersonService.restorePerson(data.id)))
+  .handler(({ data }) => service().restore(data.id))
