@@ -74,7 +74,7 @@ export function SourcesView({
                 key: row.source,
                 label: sourceLabels[row.source],
                 value: `${formatAmount(row.amount)} · ${row.signed}/${row.signed + row.refused} · ${row.rate === null ? "—" : `${row.rate} %`}`,
-                tip: `${sourceLabels[row.source]} : ${plural(row.signed, "signé", "signés")}, ${row.refused} refus, ${row.open} prospects en cours`,
+                tip: `${sourceLabels[row.source]} : ${formatAmount(row.amount)} signés, ${plural(row.signed, "signature", "signatures")} sur ${plural(row.signed + row.refused, "réponse", "réponses")}${row.rate === null ? "" : ` (${row.rate} %)`}, ${plural(row.open, "prospect en cours", "prospects en cours")}`,
                 amount: row.amount,
                 color: "var(--status-won)"
               }))}
