@@ -289,7 +289,7 @@ const config = defineConfig({
               ],
               patterns: [
                 {
-                  group: ["node:sqlite", "@/data/db", "@/data/*-repository"],
+                  group: ["node:sqlite", "@/data/db", "@/data/*.repository"],
                   message:
                     "Import forbidden by the layered architecture (see .claude/rules/)."
                 }

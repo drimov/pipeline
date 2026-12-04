@@ -1,4 +1,4 @@
-import type { CrmRecord, RecordRepository } from "@/data/record-repository"
+import type { CrmRecord, RecordRepository } from "@/data/record.repository"
 
 export function createInMemoryRecordRepository(): RecordRepository {
   const rows: CrmRecord[] = []

@@ -2,7 +2,7 @@ import type {
   CrmRecord,
   RecordRepository,
   RecordStatus
-} from "@/data/record-repository"
+} from "@/data/record.repository"
 import type { RecordInput } from "@/services/record.validator"
 
 export type { CrmRecord, RecordStatus }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test"
 
-import { createInMemoryRecordRepository } from "@/data/record-repository-fake"
+import { createInMemoryRecordRepository } from "@/data/record.repository.fake"
 import { createRecordService } from "@/services/record.service"
 import { decodeRecordInput } from "@/services/record.validator"
 

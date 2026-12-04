@@ -8,7 +8,7 @@ import {
 import { render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vite-plus/test"
 
-import { createInMemoryRecordRepository } from "@/data/record-repository-fake"
+import { createInMemoryRecordRepository } from "@/data/record.repository.fake"
 import { Route } from "@/routes/(kanban)/index"
 import { createRecordService } from "@/services/record.service"
 

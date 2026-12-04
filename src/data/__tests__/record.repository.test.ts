@@ -8,8 +8,8 @@ import { openDatabase } from "@/data/db"
 import {
   createRecordRepository,
   type NewCrmRecord
-} from "@/data/record-repository"
-import { createInMemoryRecordRepository } from "@/data/record-repository-fake"
+} from "@/data/record.repository"
+import { createInMemoryRecordRepository } from "@/data/record.repository.fake"
 
 const ana: NewCrmRecord = {
   firstName: "Ana",

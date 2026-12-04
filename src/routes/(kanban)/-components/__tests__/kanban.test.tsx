@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { describe, expect, it } from "vite-plus/test"
 
-import { createInMemoryRecordRepository } from "@/data/record-repository-fake"
+import { createInMemoryRecordRepository } from "@/data/record.repository.fake"
 import { AddRecordDialog } from "@/routes/(kanban)/-components/add-record-dialog"
 import { KanbanBoard } from "@/routes/(kanban)/-components/kanban-board"
 import { RecordForm } from "@/routes/(kanban)/-components/record-form"

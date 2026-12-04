@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 
-import { getRecordRepository } from "@/data/record-repository"
+import { getRecordRepository } from "@/data/record.repository"
 import { createRecordService } from "@/services/record.service"
 import { recordInputValidator } from "@/services/record.validator"
 
