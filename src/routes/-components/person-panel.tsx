@@ -1,4 +1,3 @@
-import { useForm, useStore } from "@tanstack/react-form"
 import { useNavigate, useRouter } from "@tanstack/react-router"
 import { cn } from "cn"
 import { ArrowLeftIcon } from "lucide-react"
@@ -17,6 +16,8 @@ import {
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { fieldErrorsFrom, type FieldErrors } from "@/lib/field-errors"
+import { validate } from "@/lib/validate"
 import {
   clientSinceLabel,
   followUpWhen,
@@ -45,14 +46,10 @@ import {
 import type {
   DueShortcut,
   PersonDetail,
-  RefusalReason
+  RefusalReason,
+  StageChoice
 } from "@/services/person.service"
-import {
-  decodeSavePersonInput,
-  savePersonInputValidator,
-  signatureDateInputValidator,
-  type SavePersonInput
-} from "@/services/person.validator"
+import { savePersonInputValidator } from "@/services/person.validator"
 
 export function usePersonNavigation() {
   const navigate = useNavigate()
@@ -146,48 +143,34 @@ function Mono({
 export function PersonPanel({ person }: { person: PersonDetail }) {
   const router = useRouter()
   const { open } = usePersonNavigation()
+  const [pending, setPending] = useState<StageChoice | null>(null)
+  const [amount, setAmount] = useState<string | null>(null)
+  const [about, setAbout] = useState<string | null>(null)
+  const [note, setNote] = useState("")
+  const [planning, setPlanning] = useState(false)
+  const [plan, setPlan] = useState({ reason: "", date: "", time: "" })
   const [dropping, setDropping] = useState(false)
   const [dropReason, setDropReason] = useState<RefusalReason | null>(null)
+  const [signedOn, setSignedOn] = useState(person.signedOn ?? "")
   const [editing, setEditing] = useState(false)
-
-  const saveDefaults: (typeof SavePersonInput)["Encoded"] = { id: person.id }
-  const form = useForm({
-    defaultValues: saveDefaults,
-    validators: { onSubmit: savePersonInputValidator },
-    onSubmit: async ({ value, formApi }) => {
-      const saved = await run(
-        () => savePerson({ data: decodeSavePersonInput(value) }),
-        `${person.name} : enregistré`
-      )
-      if (saved) formApi.reset()
-    }
-  })
-  const values = useStore(form.store, (state) => state.values)
-  const pending = values.stage ?? null
-  const planning = values.followUpReason !== undefined
-
-  const signature = useForm({
-    defaultValues: { id: person.id, signedOn: person.signedOn ?? "" },
-    validators: { onSubmit: signatureDateInputValidator },
-    onSubmit: ({ value }) =>
-      run(() => setSignatureDate({ data: value }), "Date de signature modifiée")
-  })
-  const signedOn = useStore(signature.store, (state) => state.values.signedOn)
+  const [errors, setErrors] = useState<FieldErrors>({})
 
   const isClient = person.type === "client"
   const shownStage = pending ?? person.currentStage
   const dirty =
-    values.stage !== undefined ||
-    values.amount !== undefined ||
-    values.about !== undefined ||
-    (values.note ?? "").trim() !== "" ||
+    pending !== null ||
+    amount !== null ||
+    about !== null ||
+    note.trim() !== "" ||
     planning
 
   async function run(action: () => Promise<unknown>, message: string) {
     try {
       await action()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      const fieldErrors = fieldErrorsFrom(error)
+      if (fieldErrors) setErrors(fieldErrors)
+      else toast.error(error instanceof Error ? error.message : String(error))
       return false
     }
     toast.success(message)
@@ -195,17 +178,45 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
     return true
   }
 
-  function startPlanning() {
-    setDropping(false)
-    form.setFieldValue("followUpReason", person.followUp?.reason ?? "")
-    form.setFieldValue("followUpDate", person.followUp?.date || undefined)
-    form.setFieldValue("followUpTime", person.followUp?.time ?? "")
+  async function save() {
+    const result = await validate(savePersonInputValidator, {
+      id: person.id,
+      stage: pending ?? undefined,
+      amount:
+        amount === null
+          ? undefined
+          : amount.trim() === ""
+            ? null
+            : Number(amount),
+      about: about ?? undefined,
+      note: note || undefined,
+      followUpReason: planning ? plan.reason : undefined,
+      followUpDate: planning ? plan.date || undefined : undefined,
+      followUpTime: planning ? plan.time : undefined
+    })
+    if (!result.ok) return setErrors(result.errors)
+    const saved = await run(
+      () => savePerson({ data: result.value }),
+      `${person.name} : enregistré`
+    )
+    if (saved) {
+      setPending(null)
+      setAmount(null)
+      setAbout(null)
+      setNote("")
+      setPlanning(false)
+      setErrors({})
+    }
   }
 
-  function stopPlanning() {
-    form.setFieldValue("followUpReason", undefined)
-    form.setFieldValue("followUpDate", undefined)
-    form.setFieldValue("followUpTime", undefined)
+  function startPlanning() {
+    setDropping(false)
+    setPlanning(true)
+    setPlan({
+      reason: person.followUp?.reason ?? "",
+      date: person.followUp?.date ?? "",
+      time: person.followUp?.time ?? ""
+    })
   }
 
   const shortcutLabel = (shortcut: DueShortcut) =>
@@ -278,10 +289,9 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
                   variant="ghost"
                   aria-pressed={selected}
                   onClick={() =>
-                    form.setFieldValue(
-                      "stage",
+                    setPending(
                       option === person.currentStage && !person.refused
-                        ? undefined
+                        ? null
                         : option
                     )
                   }
@@ -319,7 +329,7 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
               variant="outline"
               size="sm"
               className="h-8 px-2.5"
-              onClick={() => form.setFieldValue("stage", undefined)}
+              onClick={() => setPending(null)}
             >
               Annuler
             </Button>
@@ -328,65 +338,49 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
       </div>
 
       {!person.refused && shownStage !== "none" && (
-        <form.Field name="amount">
-          {(field) => {
-            const error = field.state.meta.errors[0]?.message
-            const amount =
-              field.state.value === undefined
-                ? person.amount
-                : field.state.value
-            return (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="amount">Montant estimé du projet</Label>
-                <span className="flex items-center gap-2">
-                  <Input
-                    id="amount"
-                    type="number"
-                    min={0}
-                    step={100}
-                    className="w-40"
-                    value={amount ?? ""}
-                    onChange={(event) =>
-                      field.handleChange(
-                        event.target.value.trim() === ""
-                          ? null
-                          : Number(event.target.value)
-                      )
-                    }
-                    onBlur={field.handleBlur}
-                    aria-invalid={error ? true : undefined}
-                  />
-                  €
-                </span>
-                {error && <p className="text-xs text-destructive">{error}</p>}
-              </div>
-            )
-          }}
-        </form.Field>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="amount">Montant estimé du projet</Label>
+          <span className="flex items-center gap-2">
+            <Input
+              id="amount"
+              type="number"
+              min={0}
+              step={100}
+              className="w-40"
+              value={amount ?? person.amount?.toString() ?? ""}
+              onChange={(event) => setAmount(event.target.value)}
+              aria-invalid={errors.amount ? true : undefined}
+            />
+            €
+          </span>
+          {errors.amount && (
+            <p className="text-xs text-destructive">{errors.amount}</p>
+          )}
+        </div>
       )}
 
       {person.canFinish && (
         <div className="flex flex-wrap items-end gap-2">
-          <signature.Field name="signedOn">
-            {(field) => (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="signedOn">Date de signature</Label>
-                <Input
-                  id="signedOn"
-                  type="date"
-                  className="w-44"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  onBlur={field.handleBlur}
-                />
-              </div>
-            )}
-          </signature.Field>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="signedOn">Date de signature</Label>
+            <Input
+              id="signedOn"
+              type="date"
+              className="w-44"
+              value={signedOn}
+              onChange={(event) => setSignedOn(event.target.value)}
+            />
+          </div>
           <Button
             variant="outline"
             className="h-10"
             disabled={!signedOn || signedOn === person.signedOn}
-            onClick={() => void signature.handleSubmit()}
+            onClick={() =>
+              void run(
+                () => setSignatureDate({ data: { id: person.id, signedOn } }),
+                "Date de signature modifiée"
+              )
+            }
           >
             Changer la date
           </Button>
@@ -485,18 +479,13 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
         >
           À savoir
         </Label>
-        <form.Field name="about">
-          {(field) => (
-            <Textarea
-              id="about"
-              rows={2}
-              placeholder="Ce qui reste vrai d’un appel à l’autre : horaires, décideur, préférences…"
-              value={field.state.value ?? person.about ?? ""}
-              onChange={(event) => field.handleChange(event.target.value)}
-              onBlur={field.handleBlur}
-            />
-          )}
-        </form.Field>
+        <Textarea
+          id="about"
+          rows={2}
+          placeholder="Ce qui reste vrai d’un appel à l’autre : horaires, décideur, préférences…"
+          value={about ?? person.about ?? ""}
+          onChange={(event) => setAbout(event.target.value)}
+        />
       </div>
 
       <section aria-labelledby="history" className="flex flex-col gap-3">
@@ -521,107 +510,85 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="note">Compte rendu de l’appel</Label>
-        <form.Field name="note">
-          {(field) => (
-            <Textarea
-              id="note"
-              rows={3}
-              placeholder="Ce qui s’est dit…"
-              value={field.state.value ?? ""}
-              onChange={(event) =>
-                field.handleChange(event.target.value || undefined)
-              }
-              onBlur={field.handleBlur}
-            />
-          )}
-        </form.Field>
+        <Textarea
+          id="note"
+          rows={3}
+          placeholder="Ce qui s’est dit…"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
       </div>
 
       {planning && (
         <fieldset className="flex flex-col gap-3 border border-foreground p-4">
           <legend className="sr-only">Prochaine relance</legend>
           <Mono>Prochaine relance</Mono>
-          <form.Field name="followUpReason">
-            {(field) => {
-              const error = field.state.meta.errors[0]?.message
-              return (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="planReason">Motif</Label>
-                  <Input
-                    id="planReason"
-                    placeholder="Ex. appel pour valider le devis"
-                    value={field.state.value ?? ""}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    onBlur={field.handleBlur}
-                    aria-invalid={error ? true : undefined}
-                  />
-                  {error && <p className="text-xs text-destructive">{error}</p>}
-                </div>
-              )
-            }}
-          </form.Field>
-          <form.Field name="followUpDate">
-            {(field) => {
-              const error = field.state.meta.errors[0]?.message
-              return (
-                <>
-                  <ToggleGroup
-                    aria-label="Échéance rapide"
-                    variant="outline"
-                    value={field.state.value ? [field.state.value] : []}
-                    onValueChange={(value: string[]) =>
-                      field.handleChange(value[0] || undefined)
-                    }
-                    className="flex-wrap gap-1.5"
-                  >
-                    {person.dueShortcuts.map((shortcut) => (
-                      <ToggleGroupItem
-                        key={shortcut.kind}
-                        value={shortcut.date}
-                        className="h-9 px-3"
-                      >
-                        {shortcutLabel(shortcut)}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="planDate">Ou une date</Label>
-                      <Input
-                        id="planDate"
-                        type="date"
-                        value={field.state.value ?? ""}
-                        onChange={(event) =>
-                          field.handleChange(event.target.value || undefined)
-                        }
-                        onBlur={field.handleBlur}
-                        aria-invalid={error ? true : undefined}
-                      />
-                      {error && (
-                        <p className="text-xs text-destructive">{error}</p>
-                      )}
-                    </div>
-                    <form.Field name="followUpTime">
-                      {(time) => (
-                        <div className="flex flex-col gap-1.5">
-                          <Label htmlFor="planTime">Heure (facultatif)</Label>
-                          <Input
-                            id="planTime"
-                            type="time"
-                            value={time.state.value ?? ""}
-                            onChange={(event) =>
-                              time.handleChange(event.target.value)
-                            }
-                            onBlur={time.handleBlur}
-                          />
-                        </div>
-                      )}
-                    </form.Field>
-                  </div>
-                </>
-              )
-            }}
-          </form.Field>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="planReason">Motif</Label>
+            <Input
+              id="planReason"
+              placeholder="Ex. appel pour valider le devis"
+              value={plan.reason}
+              onChange={(event) =>
+                setPlan({ ...plan, reason: event.target.value })
+              }
+              aria-invalid={errors.followUpReason ? true : undefined}
+            />
+            {errors.followUpReason && (
+              <p className="text-xs text-destructive">
+                {errors.followUpReason}
+              </p>
+            )}
+          </div>
+          <ToggleGroup
+            aria-label="Échéance rapide"
+            variant="outline"
+            value={plan.date ? [plan.date] : []}
+            onValueChange={(value: string[]) =>
+              setPlan({ ...plan, date: value[0] ?? "" })
+            }
+            className="flex-wrap gap-1.5"
+          >
+            {person.dueShortcuts.map((shortcut) => (
+              <ToggleGroupItem
+                key={shortcut.kind}
+                value={shortcut.date}
+                className="h-9 px-3"
+              >
+                {shortcutLabel(shortcut)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="planDate">Ou une date</Label>
+              <Input
+                id="planDate"
+                type="date"
+                value={plan.date}
+                onChange={(event) =>
+                  setPlan({ ...plan, date: event.target.value })
+                }
+                aria-invalid={errors.followUpDate ? true : undefined}
+              />
+              {errors.followUpDate && (
+                <p className="text-xs text-destructive">
+                  {errors.followUpDate}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="planTime">Heure (facultatif)</Label>
+              <Input
+                id="planTime"
+                type="time"
+                value={plan.time}
+                onChange={(event) =>
+                  setPlan({ ...plan, time: event.target.value })
+                }
+              />
+            </div>
+          </div>
         </fieldset>
       )}
 
@@ -675,12 +642,16 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button disabled={!dirty} onClick={() => void form.handleSubmit()}>
+        <Button disabled={!dirty} onClick={() => void save()}>
           Enregistrer
         </Button>
         {(planning || shownStage !== "signed") &&
           (planning ? (
-            <Button variant="outline" aria-expanded onClick={stopPlanning}>
+            <Button
+              variant="outline"
+              aria-expanded
+              onClick={() => setPlanning(false)}
+            >
               {person.followUp ? "Garder la relance actuelle" : "Sans relance"}
             </Button>
           ) : (
@@ -701,7 +672,7 @@ export function PersonPanel({ person }: { person: PersonDetail }) {
             onClick={() => {
               setDropReason(null)
               setDropping(true)
-              stopPlanning()
+              setPlanning(false)
             }}
           >
             {isClient ? "Projet abandonné" : "Pas intéressé"}
