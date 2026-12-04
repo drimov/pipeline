@@ -369,16 +369,6 @@ const entry = Effect.fn("entry")(function* (
   return { date: yield* currentDay, kind, text, reason } satisfies PersonEntry
 })
 
-const log = Effect.fn("log")(function* (
-  personId: string,
-  kind: HistoryKind,
-  text: string,
-  reason: RefusalReason | null = null
-) {
-  const history = yield* HistoryEntryRepository
-  yield* history.create({ personId, ...(yield* entry(kind, text, reason)) })
-})
-
 const currentSignature = Effect.fn("currentSignature")(function* (
   personId: string
 ) {
