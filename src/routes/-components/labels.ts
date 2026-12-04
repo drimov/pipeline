@@ -29,6 +29,13 @@ export const stageBarClass: Record<StageChoice, string> = {
   none: "bg-muted-foreground"
 }
 
+export const stageChartColor: Record<Stage, string> = {
+  "to-contact": "var(--muted-foreground)",
+  "in-discussion": "var(--status-contact)",
+  negotiation: "var(--status-negotiation)",
+  signed: "var(--status-won)"
+}
+
 export const stageBarHoverClass: Record<StageChoice, string> = {
   "to-contact": "group-hover/stage:bg-muted-foreground",
   "in-discussion": "group-hover/stage:bg-status-contact",

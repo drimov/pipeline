@@ -1,65 +1,22 @@
 import { cn } from "cn"
 import type { ReactNode } from "react"
+import {
+  Bar,
+  BarChart,
+  LabelList,
+  Rectangle,
+  XAxis,
+  YAxis,
+  useChartWidth
+} from "recharts"
 
-const widthSteps = [
-  "w-0",
-  "w-[5%]",
-  "w-[10%]",
-  "w-[15%]",
-  "w-[20%]",
-  "w-[25%]",
-  "w-[30%]",
-  "w-[35%]",
-  "w-[40%]",
-  "w-[45%]",
-  "w-[50%]",
-  "w-[55%]",
-  "w-[60%]",
-  "w-[65%]",
-  "w-[70%]",
-  "w-[75%]",
-  "w-[80%]",
-  "w-[85%]",
-  "w-[90%]",
-  "w-[95%]",
-  "w-full"
-]
-
-const heightSteps = [
-  "h-0",
-  "h-[4%]",
-  "h-[8%]",
-  "h-[12%]",
-  "h-[16%]",
-  "h-[20%]",
-  "h-[24%]",
-  "h-[28%]",
-  "h-[32%]",
-  "h-[36%]",
-  "h-[40%]",
-  "h-[44%]",
-  "h-[48%]",
-  "h-[52%]",
-  "h-[56%]",
-  "h-[60%]",
-  "h-[64%]",
-  "h-[68%]",
-  "h-[72%]",
-  "h-[76%]",
-  "h-[80%]"
-]
-
-function step(value: number, max: number): number {
-  return max > 0 && value > 0 ? Math.max(1, Math.round((value / max) * 20)) : 0
-}
-
-export function widthClass(value: number, max: number): string {
-  return widthSteps[step(value, max)] ?? "w-0"
-}
-
-export function heightClass(value: number, max: number): string {
-  return heightSteps[step(value, max)] ?? "h-0"
-}
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent
+} from "@/components/ui/chart"
+import { useIsPhone } from "@/routes/tableau-de-bord/-components/use-is-phone"
 
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count > 1 ? many : one}`
@@ -116,38 +73,157 @@ export function Panel({
   )
 }
 
-export function BarRow({
-  label,
-  value,
-  tip,
-  amount,
-  max,
-  barClass
-}: {
+export type BarListRow = {
+  key: string
   label: string
   value: string
   tip: string
   amount: number
-  max: number
-  barClass: string
+  color: string
+}
+
+function ValueTick({
+  y,
+  payload,
+  className
+}: {
+  y?: number | string
+  payload?: { value?: string }
+  className?: string
+}) {
+  const chartWidth = useChartWidth() ?? 0
+  return (
+    <text
+      x={chartWidth}
+      y={y}
+      dy="0.35em"
+      textAnchor="end"
+      className={cn(
+        "fill-foreground font-mono text-xs sm:text-[0.8125rem]",
+        className
+      )}
+    >
+      {payload?.value}
+    </text>
+  )
+}
+
+function LabelTick({
+  y,
+  payload
+}: {
+  y?: number | string
+  payload?: { value?: string }
 }) {
   return (
-    <div
-      title={tip}
-      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1 sm:min-h-8 sm:grid-cols-[8.5rem_minmax(4rem,1fr)_auto] sm:py-0"
-    >
-      <span className="col-span-2 text-[0.8125rem] [overflow-wrap:anywhere] sm:col-span-1">
-        {label}
-      </span>
-      <span aria-hidden="true" className="block h-3 bg-muted">
-        <span
-          className={cn("block h-full", barClass, widthClass(amount, max))}
-        />
-      </span>
-      <span className="text-right font-mono text-xs whitespace-nowrap sm:text-[0.8125rem]">
-        {value}
-      </span>
-    </div>
+    <text x={0} y={y} dy="0.35em" className="fill-foreground text-[0.8125rem]">
+      {payload?.value}
+    </text>
+  )
+}
+
+function LabelAboveBar({
+  x,
+  y,
+  value
+}: {
+  x?: number | string
+  y?: number | string
+  value?: unknown
+}) {
+  if (typeof value !== "string") return null
+  return (
+    <text x={x} y={Number(y) - 6} className="fill-foreground text-[0.8125rem]">
+      {value}
+    </text>
+  )
+}
+
+export function BarList({ rows }: { rows: BarListRow[] }) {
+  const isPhone = useIsPhone()
+  const config: ChartConfig = Object.fromEntries(
+    rows.map((row) => [row.key, { label: row.label, color: row.color }])
+  )
+  const top = isPhone ? 6 : 0
+  const height = top + rows.length * (isPhone ? 44 : 32)
+  return (
+    <>
+      <ul className="sr-only">
+        {rows.map((row) => (
+          <li key={row.key}>{row.tip}</li>
+        ))}
+      </ul>
+      <ChartContainer
+        aria-hidden="true"
+        config={config}
+        initialDimension={{ width: 320, height }}
+        className="aspect-auto w-full"
+        // Recharts needs an explicit height: it follows the number of rows.
+        style={{ height }}
+      >
+        <BarChart
+          accessibilityLayer={false}
+          data={rows.map((row) => ({
+            ...row,
+            fill: `var(--color-${row.key})`
+          }))}
+          layout="vertical"
+          margin={{ top, right: 0, bottom: 0, left: 0 }}
+          barSize={12}
+        >
+          <XAxis
+            type="number"
+            hide
+            domain={[0, (dataMax: number) => Math.max(dataMax, 1)]}
+          />
+          <YAxis
+            yAxisId="label"
+            type="category"
+            dataKey="label"
+            hide={isPhone}
+            width={148}
+            axisLine={false}
+            tickLine={false}
+            tick={<LabelTick />}
+          />
+          <YAxis
+            yAxisId="value"
+            orientation="right"
+            type="category"
+            dataKey="value"
+            width="auto"
+            axisLine={false}
+            tickLine={false}
+            tickSize={0}
+            tickMargin={12}
+            tick={<ValueTick />}
+          />
+          <ChartTooltip
+            cursor={false}
+            content={
+              <ChartTooltipContent
+                hideLabel
+                hideIndicator
+                formatter={(_value, _name, item) => item.payload.tip}
+              />
+            }
+          />
+          <Bar
+            yAxisId="label"
+            dataKey="amount"
+            isAnimationActive={false}
+            background={{ fill: "var(--color-muted)" }}
+            minPointSize={(value) => (value ? 2 : 0)}
+            // A custom shape keeps zero bars, so their track and label still show.
+            shape={<Rectangle />}
+          >
+            {isPhone && (
+              <LabelList dataKey="label" content={<LabelAboveBar />} />
+            )}
+          </Bar>
+        </BarChart>
+      </ChartContainer>
+    </>
   )
 }
 
