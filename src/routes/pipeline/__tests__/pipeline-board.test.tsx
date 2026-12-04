@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
@@ -9,6 +15,7 @@ import {
   type Pipeline,
   type Stage,
   createPerson,
+  getPerson,
   getPipeline,
   moveStage,
   savePerson
@@ -50,10 +57,14 @@ async function addClient(firstName: string, stage: Stage, amount?: number) {
 
 function renderBoard({
   pipeline,
-  onOpen = vi.fn()
+  onOpen = vi.fn(),
+  onFilter = vi.fn(),
+  onSort = vi.fn()
 }: {
   pipeline: Pipeline
   onOpen?: (id: string, type: "prospect" | "client") => void
+  onFilter?: (filter: "all" | "prospect" | "client") => void
+  onSort?: (sort: "newest" | "oldest") => void
 }) {
   const onMove = vi.fn()
   function Harness() {
@@ -64,8 +75,8 @@ function renderBoard({
         filter="all"
         sort="newest"
         stage="in-discussion"
-        onFilter={vi.fn()}
-        onSort={vi.fn()}
+        onFilter={onFilter}
+        onSort={onSort}
         onStage={vi.fn()}
         onMove={async (id, stage) => {
           onMove(id, stage)
@@ -158,5 +169,46 @@ describe("Pipeline", () => {
     const tabs = within(screen.getByRole("tablist", { name: "Étapes" }))
     expect(tabs.getByRole("tab", { name: "En discussion" })).toBeTruthy()
     expect(screen.getByText("En discussion · 1 · 3 200 €")).toBeTruthy()
+  })
+
+  it("glisse une carte d'En discussion dans Négociation", async () => {
+    const id = await addProspect("Thomas", "in-discussion")
+    const { onMove } = renderBoard({ pipeline: await run(getPipeline()) })
+
+    const card = column("En discussion")
+      .getByText("Thomas Test")
+      .closest("[draggable]")
+    const target = screen
+      .getByRole("region", { name: "Négociation" })
+      .querySelector("div")
+    if (!card || !target) throw new Error("Carte ou colonne introuvable")
+    fireEvent.dragStart(card, { dataTransfer: { setData: vi.fn() } })
+    fireEvent.dragOver(target)
+    fireEvent.drop(target)
+
+    expect(onMove).toHaveBeenCalledWith(id, "negotiation")
+    await waitFor(() =>
+      expect(column("Négociation").getByText("Thomas Test")).toBeTruthy()
+    )
+    expect(column("En discussion").queryByText("Thomas Test")).toBeNull()
+    expect((await run(getPerson(id)))?.history[0]?.text).toBe(
+      "Passé en Négociation"
+    )
+  })
+
+  it("inverse le tri et filtre Tout / Prospects / Clients", async () => {
+    const onSort = vi.fn()
+    const onFilter = vi.fn()
+    const { user } = renderBoard({
+      pipeline: await run(getPipeline()),
+      onSort,
+      onFilter
+    })
+
+    await user.click(screen.getByRole("button", { name: /Tri : plus récents/ }))
+    expect(onSort).toHaveBeenCalledWith("oldest")
+
+    await user.click(screen.getByRole("button", { name: "Clients" }))
+    expect(onFilter).toHaveBeenCalledWith("client")
   })
 })

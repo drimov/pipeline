@@ -544,6 +544,59 @@ describe("PersonService · Étapes", () => {
     )
   })
 
+  it("déplace une carte en Négociation et le note dans l'historique en une seule écriture", async () => {
+    const lead = person({ stage: "in-discussion", refusalReason: null })
+    const { run, people, stored, storedHistory } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(moveStage({ id: lead.id, stage: "negotiation" }))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      { stage: "negotiation", refusalReason: null, refusedOn: null },
+      { date: today, kind: "stage", text: "Passé en Négociation", reason: null }
+    )
+    expect((await stored(lead.id))?.stage).toBe("negotiation")
+    expect(await storedHistory(lead.id)).toHaveLength(1)
+  })
+
+  it("enregistre le montant et l'étape en une seule écriture", async () => {
+    const lead = person({ stage: "in-discussion" })
+    const { run, people } = setup({ people: [lead] })
+    const update = vi.spyOn(await people(), "update")
+
+    await run(savePerson({ id: lead.id, amount: 4800, stage: "negotiation" }))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      lead.id,
+      expect.objectContaining({ amount: 4800, stage: "negotiation" }),
+      expect.objectContaining({ kind: "stage", text: "Passé en Négociation" })
+    )
+  })
+
+  it("n'enregistre rien quand l'étape choisie est impossible", async () => {
+    const client = person({
+      type: "client",
+      stage: "in-discussion",
+      amount: 900
+    })
+    const { run, stored, storedHistory } = setup({ people: [client] })
+
+    await expect(
+      run(savePerson({ id: client.id, amount: 2000, stage: "to-contact" }))
+    ).rejects.toMatchObject(
+      failure("ClientCannotGoBackToContact", "Un client ne repasse pas")
+    )
+
+    expect(await stored(client.id)).toMatchObject({
+      stage: "in-discussion",
+      amount: 900
+    })
+    expect(await storedHistory(client.id)).toEqual([])
+  })
+
   it("ne fait rien quand l'étape ne change pas", async () => {
     const lead = person({ stage: "negotiation" })
     const { run } = setup({ people: [lead] })

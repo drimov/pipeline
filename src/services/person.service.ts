@@ -382,57 +382,74 @@ const currentSignature = Effect.fn("currentSignature")(function* (
   return (yield* (yield* SignatureRepository).listByPerson(personId)).at(-1)
 })
 
-const applyStage = Effect.fn("applyStage")(function* (
+type StageChange = {
+  patch: Partial<NewPerson>
+  entry: PersonEntry
+  signed: boolean
+}
+
+const stageChange = Effect.fn("stageChange")(function* (
   person: Person,
   target: StageChoice
 ) {
-  const people = yield* PersonRepository
   const revived = person.refusalReason !== null
-  if (target === (person.stage ?? "none") && !revived) return
+  if (target === (person.stage ?? "none") && !revived) return null
   if (person.stage === "signed") return yield* new SignedProjectLocked()
 
   if (target === "none") {
     if (person.type !== "client") return yield* new ProspectNeedsStage()
-    yield* people.update(person.id, { stage: null, amount: null })
-    yield* log(person.id, "stage", "Projet clos")
-    return
+    return {
+      patch: { stage: null, amount: null },
+      entry: yield* entry("stage", "Projet clos"),
+      signed: false
+    } satisfies StageChange
   }
   if (target === "to-contact" && person.type === "client")
     return yield* new ClientCannotGoBackToContact()
 
-  if (target === "signed") {
-    const today = yield* currentDay
-    yield* people.update(person.id, {
-      stage: "signed",
-      type: "client",
-      refusalReason: null,
-      refusedOn: null,
-      clientSince: person.clientSince ?? today.slice(0, 7)
-    })
+  if (target === "signed")
+    return {
+      patch: {
+        stage: "signed",
+        type: "client",
+        refusalReason: null,
+        refusedOn: null,
+        clientSince: person.clientSince ?? (yield* currentDay).slice(0, 7)
+      },
+      entry: yield* entry(
+        "signed",
+        person.type === "prospect" ? "Signé, devient client" : "Projet signé"
+      ),
+      signed: true
+    } satisfies StageChange
+
+  return {
+    patch: { stage: target, refusalReason: null, refusedOn: null },
+    entry: yield* entry(
+      "stage",
+      `${revived ? "Relancé, passé en" : "Passé en"} ${stageLabels[target]}`
+    ),
+    signed: false
+  } satisfies StageChange
+})
+
+const applyStage = Effect.fn("applyStage")(function* (
+  person: Person,
+  change: StageChange | null,
+  fields: Partial<NewPerson> = {}
+) {
+  const updated = yield* (yield* PersonRepository).update(
+    person.id,
+    { ...fields, ...change?.patch },
+    change?.entry
+  )
+  if (change?.signed)
     yield* (yield* SignatureRepository).create({
       personId: person.id,
-      signedOn: today,
-      amount: person.amount,
-      source: person.source
+      signedOn: yield* currentDay,
+      amount: updated.amount,
+      source: updated.source
     })
-    yield* log(
-      person.id,
-      "signed",
-      person.type === "prospect" ? "Signé, devient client" : "Projet signé"
-    )
-    return
-  }
-
-  yield* people.update(person.id, {
-    stage: target,
-    refusalReason: null,
-    refusedOn: null
-  })
-  yield* log(
-    person.id,
-    "stage",
-    `${revived ? "Relancé, passé en" : "Passé en"} ${stageLabels[target]}`
-  )
 })
 
 const ensureDueFollowUp = Effect.fn("ensureDueFollowUp")(function* (
@@ -715,7 +732,12 @@ export const savePerson = Effect.fn("savePerson")(function* (
     patch.followUpTime = orNull(input.followUpTime)
     patch.followUpDoneOn = null
   }
-  const updated = yield* (yield* PersonRepository).update(person.id, patch)
+  const change =
+    input.stage === undefined
+      ? null
+      : yield* stageChange({ ...person, ...patch }, input.stage)
+  if (input.note) yield* log(person.id, "note", input.note)
+  yield* applyStage(person, change, patch)
   if (input.amount !== undefined && person.stage === "signed") {
     const signature = yield* currentSignature(person.id)
     if (signature)
@@ -723,15 +745,15 @@ export const savePerson = Effect.fn("savePerson")(function* (
         amount: input.amount
       })
   }
-  if (input.note) yield* log(person.id, "note", input.note)
-  if (input.stage !== undefined) yield* applyStage(updated, input.stage)
 })
 
 export const moveStage = Effect.fn("moveStage")(function* ({
   id,
   stage
 }: MoveStageInput) {
-  yield* applyStage(yield* find(id), stage)
+  const person = yield* find(id)
+  const change = yield* stageChange(person, stage)
+  if (change) yield* applyStage(person, change)
 })
 
 export const finishProject = Effect.fn("finishProject")(function* (id: string) {

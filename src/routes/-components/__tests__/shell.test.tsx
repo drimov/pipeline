@@ -19,6 +19,7 @@ import {
   editPersonDetails,
   findDuplicate,
   getPerson,
+  getPipeline,
   listPeople,
   savePerson
 } from "@/services/person.service"
@@ -192,6 +193,46 @@ describe("Fiche d'une personne", () => {
         data: { id, stage: "in-discussion" }
       })
     )
+  })
+
+  it("enregistre le montant saisi avec Enregistrer", async () => {
+    const { user, id } = await renderPanel(async (id) => {
+      await run(savePerson({ id, stage: "in-discussion" }))
+    })
+
+    await user.type(screen.getByLabelText("Montant estimé du projet"), "4800")
+    expect(fns.savePerson).not.toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(fns.savePerson).toHaveBeenCalledWith({
+        data: { id, amount: 4800 }
+      })
+    )
+    const pipeline = await run(getPipeline())
+    expect(pipeline.columns[1]).toMatchObject({ count: 1, total: 4800 })
+    expect(pipeline.columns[1]?.cards[0]?.amount).toBe(4800)
+  })
+
+  it("ne propose pas « À contacter » à un client", async () => {
+    const client = await run(
+      createPerson({
+        type: "client",
+        firstName: "Élise",
+        lastName: "Carpentier",
+        email: "elise@exemple.fr",
+        followUp: "none"
+      })
+    )
+    await run(savePerson({ id: client.id, stage: "in-discussion" }))
+    const detail = await run(getPerson(client.id))
+    renderInRouter(() => (detail ? <PersonPanel person={detail} /> : null))
+
+    const stages = within(await screen.findByRole("list", { name: "Étape" }))
+    expect(
+      stages.getAllByRole("button").map((button) => button.textContent)
+    ).toEqual(["Pas de projet", "En discussion", "Négociation", "Signé"])
+    expect(stages.queryByRole("button", { name: "À contacter" })).toBeNull()
   })
 
   it("affiche l'historique daté, du plus récent au plus ancien", async () => {
