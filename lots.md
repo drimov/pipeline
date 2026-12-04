@@ -1,8 +1,9 @@
 # Lots · Pipeline
 
-Ordre : 1 → 2 → 3 → 4 → 5 (fiches), puis 6 → 7 → 8 (tâches), 9 après 6 (cascade des tâches), 10 en dernier.
+Ordre : 2 → 3 → 4, puis 5 → 6 → 7, puis 8 → 9. 10 après 3. 11 après 6 et 7. 12 en dernier.
+Chaque lot vérifie ses écrans sur téléphone, tablette et ordinateur, et la conservation des données après rechargement.
 
-## Lot 1 · Ajouter une fiche
+## Lot 1 · Ajouter une fiche (fait, ancien modèle « fiche », remplacé par le lot 2)
 
 L'utilisateur ouvre le kanban, remplit le formulaire (prénom, nom, email, téléphone, entreprise facultative) et valide. La fiche apparaît dans la colonne « Prospect ».
 
@@ -19,81 +20,136 @@ Règles de saisie (espaces en début et fin ignorés) :
 - [ ] Étant donné le formulaire sans entreprise, quand je valide, alors la fiche est créée.
 - [ ] Étant donné une fiche ajoutée, quand je recharge la page, alors elle est toujours dans « Prospect ».
 
-## Lot 2 · Déplacer une fiche entre les statuts
+## Lot 2 · Ajouter une personne
 
-Sur le kanban (quatre colonnes), l'utilisateur change le statut d'une carte en la glissant-déposant dans une autre colonne, à la souris ou au clavier. Il peut inverser l'ordre des cartes, triées par défaut de la plus récente à la plus ancienne.
+L'utilisateur clique sur « Nouvelle personne », choisit Prospect ou Client existant, remplit prénom, nom, entreprise, téléphone ou email, la première relance, la source et, pour un client existant, « Client depuis ». La personne est enregistrée en base.
 
-- [ ] Étant donné une fiche en « Prospect », quand je la glisse dans « Négociation », alors elle apparaît dans « Négociation » et plus dans « Prospect ».
-- [ ] Étant donné une fiche en « Gagné », quand je la glisse dans « Prospect », alors elle apparaît dans « Prospect » (déplacement libre).
-- [ ] Étant donné une fiche sélectionnée au clavier, quand je la déplace vers une autre colonne et confirme, alors elle apparaît dans cette colonne.
-- [ ] Étant donné deux fiches dans une colonne, quand j'ouvre le kanban, alors la plus récente est en premier ; quand j'active le filtre, alors l'ordre s'inverse.
-- [ ] Étant donné un statut changé, quand je recharge la page, alors la fiche est toujours dans la nouvelle colonne.
+Règles de saisie (espaces en début et fin ignorés) :
 
-## Lot 3 · Consulter les fiches
+- Prénom, nom : obligatoires.
+- Téléphone, email : au moins un des deux ; chacun validé s'il est rempli.
+- « Recommandé par » : seulement si la source est « Recommandation ».
+- Première relance : aucune (par défaut), aujourd'hui, demain ou une date ; motif facultatif, « Premier appel » ou « Prendre des nouvelles » par défaut.
 
-L'utilisateur ouvre la vue Fiches, séparée du kanban, qui liste toutes les fiches avec leur statut et un badge « Active ». Il ouvre une fiche pour en voir le détail.
+Écrans : formulaire d'ajout (coque), Prospects, Clients, Aujourd'hui. Entités branchées : Person, HistoryEntry. Commande `db:seed` créée.
 
-- [ ] Étant donné des fiches dans plusieurs statuts, quand j'ouvre la vue Fiches, alors toutes sont listées avec le badge « Active ».
-- [ ] Étant donné une fiche avec entreprise, quand je l'ouvre, alors tous ses champs sont affichés.
-- [ ] Étant donné aucune fiche, quand j'ouvre la vue Fiches, alors un état vide invite à en ajouter une.
+- [ ] Étant donné le formulaire rempli pour un prospect, quand j'ajoute, alors il apparaît dans Prospects et dans la colonne « À contacter » du pipeline.
+- [ ] Étant donné un client existant ajouté, quand j'ouvre Clients, alors il y est, sans projet, avec « Client depuis » ou « Client existant ».
+- [ ] Étant donné ni téléphone ni email, quand j'ajoute, alors l'ajout est refusé avec un message.
+- [ ] Étant donné « Pas de relance », quand j'ajoute, alors la personne n'est pas dans Aujourd'hui ; avec « Aujourd'hui », elle y est.
+- [ ] Étant donné un téléphone, un email ou un nom déjà connus, quand je les saisis, alors un avertissement de doublon s'affiche sans bloquer l'ajout.
+- [ ] Étant donné une personne ajoutée, quand je recharge la page, alors elle est toujours là, avec « Ajouté » dans son historique.
 
-## Lot 4 · Modifier une fiche
+## Lot 3 · Consulter les prospects et les clients
 
-Depuis la vue Fiches, l'utilisateur ouvre une fiche (prospect, contact ou autre statut), corrige ses coordonnées et enregistre. Les nouvelles valeurs apparaissent partout.
+L'utilisateur ouvre Prospects ou Clients, cherche par nom ou entreprise, filtre, et ouvre une fiche pour voir ses coordonnées, son étape, sa prochaine action, « À savoir » et son historique. Il peut modifier « À savoir ».
 
-- [ ] Étant donné une fiche, quand je modifie son téléphone et enregistre, alors la vue Fiches et le kanban affichent la nouvelle valeur.
-- [ ] Étant donné une fiche sans entreprise, quand j'ajoute une entreprise, alors elle est enregistrée ; quand je la vide ensuite, alors la fiche reste valide.
-- [ ] Étant donné une modification qui vide un champ obligatoire, quand j'enregistre, alors elle est refusée et le champ est signalé.
-- [ ] Étant donné une modification annulée, quand je ferme le formulaire, alors la fiche est inchangée.
-- [ ] Étant donné une fiche modifiée, quand je recharge la page, alors la modification est conservée.
+Écrans : Prospects, Clients, fiche.
 
-## Lot 5 · Marquer une fiche refusée puis la relancer
+- [ ] Étant donné des prospects avec et sans relance, quand j'ouvre Prospects, alors ils sont triés par relance la plus proche, puis par ordre alphabétique.
+- [ ] Étant donné une recherche « besson », quand je tape, alors seules les personnes correspondantes restent.
+- [ ] Étant donné les filtres Tous / En cours / Pas intéressés (Prospects) et Tous / Avec projet / Sans projet (Clients), quand j'en choisis un, alors la liste suit.
+- [ ] Étant donné une ligne, quand je clique n'importe où dessus, alors la fiche s'ouvre avec son historique daté.
+- [ ] Étant donné « À savoir » modifié puis enregistré, quand je recharge, alors la note est conservée.
 
-L'utilisateur marque une fiche comme refusée : elle quitte le kanban et porte le badge « Refusée » dans la vue Fiches. Quand il la recontacte, il lui choisit un statut et elle revient dans la colonne correspondante.
+## Lot 4 · Modifier une personne
 
-- [ ] Étant donné une fiche en « Contact », quand je la marque refusée, alors elle disparaît du kanban et affiche le badge « Refusée » dans la vue Fiches.
-- [ ] Étant donné une fiche refusée, quand je lui attribue « Négociation », alors elle réapparaît dans cette colonne avec le badge « Active ».
-- [ ] Étant donné une fiche refusée, quand je recharge la page, alors elle est toujours absente du kanban et toujours « Refusée ».
+Depuis la fiche, l'utilisateur clique sur « Modifier », corrige les coordonnées, la source ou « Client depuis », et enregistre.
 
-## Lot 6 · Planifier une relance
+Écrans : fiche, formulaire de modification.
 
-Depuis une fiche, l'utilisateur crée une tâche avec une échéance (date seule) et la voit dans la liste des tâches de la fiche.
+- [ ] Étant donné une fiche, quand je change son téléphone et enregistre, alors la nouvelle valeur apparaît partout et « Coordonnées modifiées » est ajouté à l'historique.
+- [ ] Étant donné une modification qui vide téléphone et email, quand j'enregistre, alors elle est refusée.
+- [ ] Étant donné ses propres coordonnées, quand je modifie une personne, alors aucun avertissement de doublon ne la vise elle-même.
+- [ ] Étant donné une modification enregistrée, quand je recharge, alors elle est conservée.
 
-- [ ] Étant donné une fiche, quand je crée une tâche avec une échéance, alors elle apparaît, ouverte, dans les tâches de la fiche.
-- [ ] Étant donné le formulaire sans échéance, quand je valide, alors la tâche n'est pas créée.
-- [ ] Étant donné une tâche créée, quand je recharge la page, alors elle est toujours liée à la fiche avec la même échéance.
+## Lot 5 · Faire avancer un projet
 
-## Lot 7 · Terminer et rouvrir une relance
+Dans le pipeline, l'utilisateur déplace une carte par glisser-déposer ou avec les flèches, filtre Tout / Prospects / Clients et inverse le tri. Dans la fiche, il choisit une étape et un montant, appliqués avec « Enregistrer ».
 
-L'utilisateur marque une tâche comme faite ; elle disparaît de la liste par défaut. Un filtre affiche les tâches faites, qu'il peut rouvrir.
+Écrans : Pipeline, fiche.
 
-- [ ] Étant donné une tâche ouverte, quand je la marque faite, alors elle disparaît de la liste par défaut.
-- [ ] Étant donné une tâche faite, quand j'active le filtre « Faites », alors elle s'affiche.
-- [ ] Étant donné une tâche faite affichée, quand je la rouvre, alors elle revient dans la liste par défaut.
-- [ ] Étant donné une tâche faite, quand je recharge la page, alors elle est toujours faite.
+- [ ] Étant donné une carte en « En discussion », quand je la glisse dans « Négociation », alors elle y apparaît et l'historique note « Passé en Négociation ».
+- [ ] Étant donné une étape choisie dans la fiche, quand je n'enregistre pas, alors rien ne change ; quand j'enregistre, alors l'étape change.
+- [ ] Étant donné un client, quand je tente « À contacter », alors c'est impossible.
+- [ ] Étant donné un montant saisi, quand j'enregistre, alors il apparaît sur la carte et dans le total de la colonne.
+- [ ] Étant donné les colonnes, quand j'ouvre le pipeline, alors chacune affiche son nombre de projets et le total de ses montants ; le tri par défaut est le plus récent d'abord et s'inverse.
 
-## Lot 8 · Voir qui contacter aujourd'hui
+## Lot 6 · Signer puis terminer un projet
 
-L'utilisateur ouvre « À contacter aujourd'hui » : les tâches ouvertes dues aujourd'hui ou en retard, les retards en premier, avec la fiche associée. « Aujourd'hui » est le jour local de l'utilisateur.
+L'utilisateur passe un projet en « Signé » : un prospect devient client et une signature datée est enregistrée. Il peut corriger la date de signature, puis marquer « Projet terminé ».
 
-- [ ] Étant donné une tâche en retard et une due aujourd'hui, quand j'ouvre la vue, alors la tâche en retard est en premier.
-- [ ] Étant donné une tâche due demain, quand j'ouvre la vue, alors elle n'apparaît pas.
-- [ ] Étant donné une tâche faite due hier, quand j'ouvre la vue, alors elle n'apparaît pas.
-- [ ] Étant donné une tâche due aujourd'hui en heure locale (UTC décalé), quand j'ouvre la vue, alors elle apparaît.
+Écrans : Pipeline, fiche, Clients. Entité branchée : Signature.
 
-## Lot 9 · Supprimer une fiche
+- [ ] Étant donné un prospect, quand je le passe en « Signé », alors il devient client, garde son historique et sa relance, et une signature datée du jour est enregistrée.
+- [ ] Étant donné une signature, quand je change sa date, alors elle compte dans le nouveau mois.
+- [ ] Étant donné un projet signé, quand je clique « Projet terminé », alors la personne n'a plus de projet et l'historique note le montant.
+- [ ] Étant donné un projet terminé, quand un nouveau projet démarre, alors l'ancienne signature reste comptée.
 
-Depuis la vue Fiches, l'utilisateur demande la suppression ; une boîte de dialogue demande confirmation. S'il confirme, la fiche et ses tâches sont supprimées définitivement.
+## Lot 7 · Marquer pas intéressé ou projet abandonné, puis relancer
 
-- [ ] Étant donné une fiche, quand je demande sa suppression, alors une boîte de confirmation s'ouvre.
-- [ ] Étant donné la confirmation ouverte, quand j'annule, alors la fiche est intacte.
-- [ ] Étant donné une fiche avec deux tâches, quand je confirme, alors la fiche disparaît de toutes les vues et ses tâches aussi (y compris de « À contacter aujourd'hui »).
-- [ ] Étant donné une fiche supprimée, quand je recharge la page, alors elle n'existe plus.
+Depuis la fiche, l'utilisateur marque un prospect « Pas intéressé » ou un projet client « Projet abandonné », avec un motif. Pour relancer, il choisit une étape et enregistre.
 
-## Lot 10 · Consulter le tableau de bord
+Écrans : fiche, Prospects, Pipeline, Aujourd'hui.
 
-L'utilisateur ouvre le tableau de bord et voit le nombre de fiches par statut et le nombre de tâches ouvertes dues aujourd'hui ou en retard.
+- [ ] Étant donné « Pas intéressé » sans motif, quand je confirme, alors c'est impossible.
+- [ ] Étant donné un prospect marqué « Pas intéressé · Prix », quand j'ouvre Prospects, alors il porte ce badge et n'est plus dans le pipeline ni dans Aujourd'hui.
+- [ ] Étant donné un client avec un projet, quand je marque « Projet abandonné », alors il perd le projet et reste client.
+- [ ] Étant donné un prospect pas intéressé, quand je choisis une étape et enregistre, alors il revient dans le pipeline.
+- [ ] Étant donné un projet signé, quand j'ouvre la fiche, alors ni « Pas intéressé » ni « Projet abandonné » ne sont proposés.
 
-- [ ] Étant donné deux fiches « Prospect » et une « Gagné », quand j'ouvre le tableau de bord, alors il affiche 2 et 1 pour ces statuts.
-- [ ] Étant donné une fiche refusée, quand j'ouvre le tableau de bord, alors elle n'est comptée dans aucun statut.
-- [ ] Étant donné une tâche en retard, une due aujourd'hui, une faite et une future, quand j'ouvre le tableau de bord, alors il affiche 2 tâches à traiter.
+## Lot 8 · Planifier et modifier une relance
+
+Depuis la fiche, l'utilisateur planifie une relance (motif, date, heure facultative), la modifie sans retaper le motif, ou n'en garde aucune, et ajoute un compte rendu d'appel.
+
+Écrans : fiche, Aujourd'hui, listes.
+
+- [ ] Étant donné une relance planifiée pour demain, quand j'enregistre, alors elle apparaît dans la fiche et dans les listes.
+- [ ] Étant donné « Modifier » sur la prochaine action, quand j'ouvre la planification, alors motif, date et heure sont préremplis.
+- [ ] Étant donné un compte rendu saisi, quand j'enregistre, alors il apparaît en tête de l'historique.
+- [ ] Étant donné une relance planifiée, quand je recharge, alors elle est conservée.
+
+## Lot 9 · Voir qui appeler aujourd'hui
+
+L'utilisateur ouvre Aujourd'hui : les relances en retard puis celles du jour. Il marque un appel « Fait » ou le reporte à « Demain ».
+
+Écrans : Aujourd'hui, fiche.
+
+- [ ] Étant donné des relances en retard et du jour, quand j'ouvre Aujourd'hui, alors les retards viennent en premier.
+- [ ] Étant donné « Fait », quand je clique, alors la ligne est grisée, l'appel est dans l'historique et « Demain » n'est plus proposé ; annuler « Fait » le rend de nouveau possible.
+- [ ] Étant donné « Fait » hier, quand j'ouvre Aujourd'hui, alors la personne n'y est plus sauf nouvelle relance.
+- [ ] Étant donné « Demain », quand je clique, alors la ligne quitte Aujourd'hui.
+- [ ] Étant donné « Aujourd'hui », quand le jour change, alors c'est le jour local qui compte.
+
+## Lot 10 · Archiver et restaurer
+
+Depuis la fiche, l'utilisateur archive une personne ; il la retrouve avec le filtre « Archivés » et la restaure.
+
+Écrans : fiche, Prospects, Clients.
+
+- [ ] Étant donné une personne archivée, quand j'ouvre Aujourd'hui, le pipeline ou les listes, alors elle n'y est plus et n'est plus comptée.
+- [ ] Étant donné le filtre « Archivés », quand je le choisis, alors elle y est ; quand je la restaure, alors elle revient à sa place.
+- [ ] Étant donné une personne archivée, quand j'ouvre le tableau de bord, alors ses signatures et refus comptent toujours.
+
+## Lot 11 · Consulter le tableau de bord
+
+L'utilisateur ouvre le tableau de bord et passe entre Le mois, Ce qui marche et L'année.
+
+Écran : Tableau de bord.
+
+- [ ] Étant donné des signatures ce mois-ci, quand j'ouvre « Le mois », alors le montant signé, le montant en jeu, les relances en retard et le taux de signature de l'année s'affichent.
+- [ ] Étant donné des sources et des refus, quand j'ouvre « Ce qui marche », alors le montant signé et le taux par source, puis les refus par motif s'affichent.
+- [ ] Étant donné des signatures sur l'année, quand j'ouvre « L'année », alors le total, le montant par mois, la moyenne, le meilleur mois et les mois sans signature s'affichent.
+- [ ] Étant donné un projet signé ou refusé, quand je reviens au tableau de bord, alors les chiffres ont changé.
+
+## Lot 12 · Activer l'authentification
+
+Une variable d'environnement active l'authentification. Activée, toutes les pages et server functions exigent une connexion par email et mot de passe, avec un seul compte défini dans la configuration.
+
+Écrans : Connexion, coque (Se déconnecter).
+
+- [ ] Étant donné l'authentification désactivée, quand j'ouvre l'appli, alors aucun écran de connexion n'apparaît.
+- [ ] Étant donné l'authentification activée, quand j'ouvre une page sans être connecté, alors je suis renvoyé à la connexion.
+- [ ] Étant donné de mauvais identifiants, quand je me connecte, alors une erreur s'affiche.
+- [ ] Étant donné une session, quand je me déconnecte, alors je reviens à la connexion.
+- [ ] Étant donné l'authentification activée, quand j'appelle une server function sans session, alors elle est refusée.
