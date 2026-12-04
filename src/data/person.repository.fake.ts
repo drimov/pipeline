@@ -1,24 +1,31 @@
-import type { HistoryEntryRepository } from "@/data/history-entry.repository"
-import { createInMemoryTable } from "@/data/in-memory-table"
-import type { Person, PersonRepository } from "@/data/person.repository"
+import { Effect, Layer } from "effect"
 
-export function createInMemoryPersonRepository(
-  history: HistoryEntryRepository,
-  rows: readonly Person[] = []
-): PersonRepository {
-  const table = createInMemoryTable(rows)
-  return {
-    list: async () => table.all(),
-    get: async (id) => table.get(id),
-    create: async (input, entry) => {
-      const created = table.insert(input)
-      if (entry) await history.create({ ...entry, personId: created.id })
-      return created
-    },
-    update: async (id, patch, entry) => {
-      const updated = table.update(id, patch)
-      if (entry) await history.create({ ...entry, personId: id })
-      return updated
-    }
-  }
+import { HistoryEntryRepository } from "@/data/history-entry.repository"
+import { createInMemoryTable } from "@/data/in-memory-table"
+import { PersonRepository, type Person } from "@/data/person.repository"
+
+export function personRepositoryFake(rows: readonly Person[] = []) {
+  return Layer.effect(
+    PersonRepository,
+    Effect.gen(function* () {
+      const history = yield* HistoryEntryRepository
+      const table = createInMemoryTable(rows)
+      return {
+        list: () => Effect.sync(() => table.all()),
+        get: (id) => Effect.sync(() => table.get(id)),
+        create: (input, entry) =>
+          Effect.gen(function* () {
+            const created = table.insert(input)
+            if (entry) yield* history.create({ ...entry, personId: created.id })
+            return created
+          }),
+        update: (id, patch, entry) =>
+          Effect.gen(function* () {
+            const updated = table.update(id, patch)
+            if (entry) yield* history.create({ ...entry, personId: id })
+            return updated
+          })
+      }
+    })
+  )
 }

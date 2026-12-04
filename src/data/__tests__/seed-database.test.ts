@@ -1,16 +1,22 @@
+import { DateTime, Effect } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
 import { openDatabase } from "@/data/db"
 import { historyEntrySeed } from "@/data/fakes/history-entry.seed"
 import { personSeed, seedIds } from "@/data/fakes/person.seed"
 import {
-  createHistoryEntryRepository,
+  makeHistoryEntryRepository,
   newestFirst
 } from "@/data/history-entry.repository"
-import { createPersonRepository } from "@/data/person.repository"
+import { makePersonRepository } from "@/data/person.repository"
 import { seedDatabase } from "@/data/seed-database"
 
-const now = new Date(2026, 11, 4, 10, 0)
+const now = DateTime.makeZonedUnsafe(
+  { year: 2026, month: 12, day: 4, hour: 10 },
+  { timeZone: "Europe/Paris", adjustForTimeZone: true }
+)
+
+const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
 
 describe("Chargement des données de démonstration", () => {
   it("charge les personnes et leur historique dans une base vide", async () => {
@@ -18,33 +24,35 @@ describe("Chargement des données de démonstration", () => {
 
     seedDatabase(db, now)
 
-    expect(await createPersonRepository(db).list()).toEqual(personSeed(now))
+    expect(await run(makePersonRepository(db).list())).toEqual(personSeed(now))
     expect(
-      await createHistoryEntryRepository(db).listByPerson(seedIds.hugo)
+      await run(makeHistoryEntryRepository(db).listByPerson(seedIds.hugo))
     ).toEqual(
       newestFirst(
         historyEntrySeed(now).filter((entry) => entry.personId === seedIds.hugo)
       )
     )
-    expect(await createHistoryEntryRepository(db).list()).toHaveLength(
+    expect(await run(makeHistoryEntryRepository(db).list())).toHaveLength(
       historyEntrySeed(now).length
     )
   })
 
   it("remplace les données au lieu de les dupliquer", async () => {
     const db = openDatabase(":memory:")
-    await createPersonRepository(db).create({
-      ...personSeed(now)[0]!,
-      firstName: "Ancienne"
-    })
+    await run(
+      makePersonRepository(db).create({
+        ...personSeed(now)[0]!,
+        firstName: "Ancienne"
+      })
+    )
 
     seedDatabase(db, now)
     seedDatabase(db, now)
 
-    expect(await createPersonRepository(db).list()).toHaveLength(
+    expect(await run(makePersonRepository(db).list())).toHaveLength(
       personSeed(now).length
     )
-    expect(await createHistoryEntryRepository(db).list()).toHaveLength(
+    expect(await run(makeHistoryEntryRepository(db).list())).toHaveLength(
       historyEntrySeed(now).length
     )
   })
