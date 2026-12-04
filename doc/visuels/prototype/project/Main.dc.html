@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pipeline · CRM de prospection et de clients</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#FCFCFA}
+a{color:#1A1A1A}a:hover{color:#C2410C}
+button{font:inherit;cursor:pointer}
+.row:hover{background:#F6F5F1}
+.card:hover{border-color:#1A1A1A}
+.stage{min-height:100vh;display:flex;flex-direction:column;background:#E9E8E3}
+.preview-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 16px;background:#1A1A1A;color:#FCFCFA;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:13px}
+.preview-bar button{min-height:32px;padding:0 12px;border:1px solid rgba(252,252,250,.4);margin-left:-1px}
+.frame{position:relative;flex:1;display:flex;flex-direction:column;width:100%;margin:0 auto;background:#FCFCFA;container-type:inline-size;container-name:app}
+.frame[data-device="tablet"],.frame[data-device="phone"]{flex:none;margin:24px auto;transform:translateZ(0);overflow:hidden;border:1px solid #1A1A1A;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.frame[data-device="tablet"]{width:820px;height:900px}
+.frame[data-device="phone"]{width:390px;height:780px}
+.scroller{flex:1;min-height:0;display:flex;flex-direction:column}
+.frame[data-device="tablet"] .scroller,.frame[data-device="phone"] .scroller{overflow:auto}
+.app,.login{flex:1}
+.only-small{display:none!important}
+.only-phone{display:none!important}
+.app [role="group"]{scrollbar-width:none}
+.app [role="group"]::-webkit-scrollbar{display:none}
+.app [role="group"]>button,.sort-btn{height:40px;min-height:40px!important;box-sizing:border-box;white-space:nowrap;line-height:1}
+.tile{min-width:0}
+.tile-val{overflow-wrap:anywhere;hyphens:auto}
+.m-short{display:none}
+.extra-cell{display:none}
+.stage-cell{flex-direction:column;align-items:flex-start!important}
+.colhead{display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:4px;align-items:start}
+.col-meta{display:contents}
+.col-title{grid-column:1;grid-row:1;line-height:1.3}
+.col-count{grid-column:2;grid-row:1;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;line-height:1.3;letter-spacing:0;color:#1A1A1A;text-align:right}
+.col-total{grid-column:1/-1;grid-row:2;text-align:right;letter-spacing:0;color:#1A1A1A;white-space:nowrap;min-height:1.3em}
+sc-if{display:contents}
+.dash>*{width:100%;box-sizing:border-box}
+@container app (min-width: 1024px){
+.dash[data-variant="C"]{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);align-items:start}
+.dash[data-variant="C"]>header{grid-column:1/-1}
+.dash[data-variant="C"] .hero-card,.dash[data-variant="C"] .months-card{grid-column:1}
+.dash[data-variant="C"] .tiles{grid-column:2;grid-row:2/span 2;grid-template-columns:1fr!important}
+}
+.dash[data-variant="C"] .hero-val{font-size:48px}
+.dash[data-variant="C"] .months-grid[role="img"]{height:160px!important}
+@container app (max-width: 1023px){
+.app{flex-direction:column;flex-wrap:nowrap!important}
+.side{flex:none!important;max-width:none!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:12px!important;padding:12px 16px!important;border-right:0!important;border-bottom:1px solid rgba(26,26,26,.14);position:sticky;top:0;z-index:12}
+.side .brand-sub{display:none}
+.side .brand-name{font-size:26px!important}
+.side nav{flex:1;min-width:0;overflow-x:auto}
+.side nav ul{flex-direction:row!important}
+.side nav a{gap:8px;white-space:nowrap}
+.logout{margin:0!important;padding:0 14px!important}
+.new-btn{margin:0!important;padding:0!important;width:44px;font-size:22px}
+.new-btn .new-label{display:none}
+.main{padding:24px!important;flex:1 1 auto!important}
+.panel{position:fixed!important;top:0;right:0;bottom:0;width:min(480px,100%);z-index:15;overflow:auto;box-shadow:-12px 0 40px rgba(0,0,0,.18)}
+.panel[data-open="closed"]{display:none!important}
+.only-small{display:inline-flex!important}
+.cols{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;align-items:start}
+.cols>*{max-height:620px;overflow-y:auto;overscroll-behavior:contain}
+.cols>*>h2{flex-direction:column;justify-content:flex-start!important;gap:6px;font-size:11px!important;position:sticky;top:0;z-index:1;background:#FCFCFA}
+.tbl{min-width:0!important}
+.tbl thead{display:none}
+.tbl,.tbl tbody{display:block}
+.tbl tr{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:12px 4px}
+.tbl td{display:block;padding:0!important}
+.tbl .stage-cell>:not(:first-child){display:none}
+.tbl .extra-cell:not(:empty){display:block;flex:1 0 100%;order:3;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6B6B66}
+.tbl td:nth-child(1){flex:1 0 100%;order:1}
+.tbl td:nth-child(4){order:2}
+.tbl td:nth-child(2){order:3}
+.tbl td:nth-child(3){flex:1 0 100%;order:4;color:#6B6B66}
+.cols .col-title{min-height:2.6em}
+.cols .card{padding:10px!important;gap:8px!important}
+.cols .card-ini,.cols .card-reason{display:none!important}
+.cols .card-name{font-size:16px!important}
+.cols .card-head{flex-wrap:wrap;gap:6px!important}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@container app (max-width: 639px){
+.side{position:fixed!important;top:auto;bottom:0;left:0;right:0;padding:0!important;border-bottom:0;border-top:1px solid rgba(26,26,26,.14)}
+.side .brand,.logout{display:none!important}
+.side nav{overflow:visible}
+.side nav ul{justify-content:space-between;gap:0!important}
+.side nav li{flex:1;min-width:0}
+.side nav a{flex-direction:column;justify-content:center!important;gap:2px;min-height:58px!important;padding:4px 2px!important;border-radius:0!important;font-size:11px;white-space:normal;text-align:center;line-height:1.15}
+.new-btn{position:fixed;right:16px;bottom:74px;width:56px;height:56px;border-radius:50%;padding:0!important;font-size:26px;z-index:13}
+.new-btn .new-label{display:none}
+.main{padding:16px 16px 140px!important;gap:24px!important}
+.app h1{font-size:34px!important}
+.panel{width:100%}
+.only-phone{display:grid!important}
+.hide-phone{display:none!important}
+.app [role="group"]{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+.tools{width:100%}
+.tools>*{flex:1 1 auto}
+.tools button{flex:1}
+.cols{display:block!important;margin:0;padding:0;overflow:visible}
+.cols>[data-active="false"]{display:none!important}
+.cols>[data-active="true"]>h2{display:none!important}
+.cols>*{max-height:none!important;overflow:visible!important}
+.cols .card{padding:14px!important}
+.cols .card-ini{display:grid!important}
+.cols .card-reason{display:inline!important}
+.cols .card-name{font-size:18px!important}
+.cols .card-head{flex-wrap:nowrap}
+.dash-tabs{width:100%}
+.dash-tabs button{flex:1;padding:0 8px!important}
+.tile{padding:14px!important}
+.tile-val{font-size:22px!important}
+.hero-val{font-size:44px!important}
+.barrow{grid-template-columns:minmax(0,1fr) auto!important;gap:4px 12px!important;padding:4px 0}
+.barrow>:first-child{grid-column:1/-1;overflow-wrap:anywhere}
+.bartrack{grid-column:1;grid-row:2}
+.barrow>:last-child{grid-column:2;grid-row:2;font-size:12px!important}
+.bigitem{flex-direction:column;align-items:flex-start!important;gap:4px!important}
+.months-grid{gap:4px!important}
+.m-full{display:none}
+.m-short{display:inline}
+.dash-card{padding:16px!important}
+.toast{bottom:140px!important}
+}
+</style>
+</helmet>
+<div class="stage">
+<div class="preview-bar" role="toolbar" aria-label="Aperçu de la maquette">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase">Aperçu</span>
+<div role="group" aria-label="Appareil" style="display: flex">
+<sc-for list="{{devices}}" as="d" hint-placeholder-count="3">
+<button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="background: {{d.bg}}; color: {{d.fg}}">{{d.label}}</button>
+</sc-for>
+</div>
+<button type="button" onClick="{{toggleAuth}}" aria-pressed="{{authOn}}" style="background: transparent; color: #FCFCFA">{{authLabel}}</button>
+</div>
+<div class="frame" data-device="{{device}}">
+<div class="scroller">
+<sc-if value="{{showLogin}}" hint-placeholder-val="{{ false }}">
+<div class="login" style="display: grid; place-items: center; padding: 24px; box-sizing: border-box; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; color: #1A1A1A">
+<form onSubmit="{{login}}" aria-labelledby="login" style="width: 100%; max-width: 380px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 32px; border: 1px solid #1A1A1A; background: #FFFFFF">
+<span style="font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 36px; line-height: 1">Pipeline</span>
+<h1 id="login" style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 28px">Connexion</h1>
+<label for="lemail" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Email
+<input id="lemail" type="email" autocomplete="username" value="{{loginEmail}}" onChange="{{onLoginEmail}}" style="font: inherit; font-weight: 400; min-height: 44px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+<label for="lpass" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Mot de passe
+<input id="lpass" type="password" autocomplete="current-password" value="{{loginPassword}}" onChange="{{onLoginPassword}}" style="font: inherit; font-weight: 400; min-height: 44px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+<sc-if value="{{loginError}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: #B42318">{{loginError}}</p></sc-if>
+<button type="submit" style="min-height: 44px; border: 1px solid #1A1A1A; background: #1A1A1A; color: #FCFCFA; font-weight: 500">Se connecter</button>
+<p style="margin: 0; font-size: 12px; color: #6B6B66">Un seul compte, défini dans la configuration du serveur. Pas d’inscription.</p>
+</form>
+</div>
+</sc-if>
+<sc-if value="{{showApp}}" hint-placeholder-val="{{ true }}">
+<div class="app" style="display: flex; flex-wrap: wrap; background: #FCFCFA; color: #1A1A1A; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px">
+
+<aside class="side" style="flex: 1 1 240px; max-width: 280px; box-sizing: border-box; padding: 32px 16px; background: #F8F8F6; border-right: 1px solid rgba(26,26,26,.14); display: flex; flex-direction: column; gap: 32px">
+<div class="brand" style="padding: 0 12px; display: flex; flex-direction: column; gap: 6px">
+<span class="brand-name" style="font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 36px; line-height: 1">Pipeline</span>
+<span class="brand-sub" style="font-size: 13px; color: #6B6B66">Prospection et clients</span>
+</div>
+<nav aria-label="Navigation principale">
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
+<li><a href="#" onClick="{{n.go}}" aria-current="{{n.current}}" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 999px; background: {{n.bg}}; text-decoration: none; font-weight: {{n.weight}}"><span>{{n.label}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{n.badgeColor}}">{{n.badge}}</span></a></li>
+</sc-for>
+</ul>
+</nav>
+<button type="button" class="new-btn" onClick="{{openModal}}" aria-label="Nouvelle personne" style="margin: 0 12px; min-height: 44px; border: 1px solid #1A1A1A; background: #1A1A1A; color: #FCFCFA; font-weight: 500"><span aria-hidden="true">+</span><span class="new-label"> Nouvelle personne</span></button>
+<sc-if value="{{authOn}}" hint-placeholder-val="{{ false }}">
+<button type="button" class="logout" onClick="{{logout}}" style="margin: 0 12px; min-height: 40px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">Se déconnecter</button>
+</sc-if>
+</aside>
+
+<main class="main" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px 48px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
+
+<sc-if value="{{isToday}}" hint-placeholder-val="{{ true }}">
+<section style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px" aria-labelledby="day">
+<header style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">Jeudi 4 décembre</span>
+<h1 id="day" style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 48px; line-height: 1.05">Qui appeler aujourd'hui</h1>
+<p style="margin: 0; color: #6B6B66">{{remaining}} personnes restantes, dont {{lateCount}} en retard. Fais ta liste de haut en bas.</p>
+<div role="img" aria-label="Progression de la journée : {{doneCount}} sur {{total}}" style="display: flex; gap: 4px; margin-top: 8px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="7"><span style="flex: 1; height: 6px; background: {{b.color}}"></span></sc-for>
+</div>
+</header>
+
+<sc-if value="{{noneToday}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 32px 0; border-top: 1px solid rgba(26,26,26,.14); font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 24px">Personne à appeler. Belle journée.</p>
+</sc-if>
+
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column">
+<h2 style="margin: 0 0 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: {{g.color}}">{{g.label}} · {{g.count}}</h2>
+<ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(26,26,26,.14)">
+<sc-for list="{{g.items}}" as="p" hint-placeholder-count="3">
+<li class="row" onClick="{{p.select}}" style="cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 8px; border-bottom: 1px solid rgba(26,26,26,.14); background: {{p.bg}}; opacity: {{p.opacity}}">
+<button type="button" onClick="{{p.select}}" aria-label="Ouvrir {{p.name}}" style="flex: 1 1 300px; min-width: 0; display: flex; align-items: center; gap: 14px; border: 0; background: none; padding: 0; text-align: left; color: inherit">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #1A1A1A; display: grid; place-items: center; font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 16px">{{p.initials}}</span>
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-family: 'Newsreader', Georgia, serif; font-size: 20px; line-height: 1.15">{{p.name}} <span style="font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; color: #6B6B66">{{p.company}}</span></span>
+<span style="font-size: 13px">{{p.reason}}</span>
+</span>
+</button>
+<span style="display: flex; gap: 6px; align-items: center">
+<span style="font-size: 11px; padding: 3px 8px; border-radius: 999px; background: {{p.tagBg}}; color: #FFFFFF">{{p.tag}}</span>
+<sc-if value="{{p.hasStage}}" hint-placeholder-val="{{ true }}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border: 1px solid {{p.ink}}; color: {{p.ink}}">{{p.stamp}}</span></sc-if>
+</span>
+<span style="width: 110px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: {{p.dueColor}}">{{p.dueLabel}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<a href="tel:{{p.phoneHref}}" onClick="{{noop}}" aria-label="Appeler {{p.name}}" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF; text-decoration: none">Appeler</a>
+<button type="button" onClick="{{p.toggle}}" style="min-height: 36px; padding: 0 14px; border: 1px solid #1A1A1A; background: {{p.doneBg}}; color: {{p.doneFg}}">{{p.doneLabel}}</button>
+<sc-if value="{{p.canPostpone}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{p.postpone}}" style="min-height: 36px; padding: 0 12px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">Demain</button></sc-if>
+</span>
+</li>
+</sc-for>
+</ul>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{isPipeline}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="pipe" style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">{{openDeals}} projets en cours</span>
+<h1 id="pipe" style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 48px; line-height: 1.05">Pipeline</h1>
+<p class="hide-phone" style="margin: 0; color: #6B6B66">Les projets en cours, prospects et clients. Un projet signé reste en « Signé » jusqu’à ce que tu le marques terminé. Glisse une carte pour changer son étape ; au clavier, les flèches.</p>
+</div>
+<div class="tools" style="display: flex; flex-wrap: wrap; gap: 8px">
+<div role="group" aria-label="Afficher" style="display: flex">
+<sc-for list="{{pipeFilters}}" as="f" hint-placeholder-count="3">
+<button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="min-height: 40px; padding: 0 14px; border: 1px solid rgba(26,26,26,.3); margin-left: -1px; background: {{f.bg}}; color: {{f.fg}}">{{f.label}}</button>
+</sc-for>
+</div>
+<button type="button" class="sort-btn" onClick="{{toggleSort}}" style="min-height: 40px; padding: 0 14px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">Tri : {{sortLabel}} ⇅</button>
+</div>
+</header>
+<div class="only-phone" role="tablist" aria-label="Étapes" style="grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{pipeTabs}}" as="pt" hint-placeholder-count="4">
+<button type="button" role="tab" aria-selected="{{pt.on}}" onClick="{{pt.pick}}" style="display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; min-height: 48px; padding: 6px 4px; border: 0; border-bottom: 3px solid {{pt.line}}; background: {{pt.bg}}; text-align: left; color: {{pt.fg}}"><span style="display: block; min-height: 2.4em; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: .02em; text-transform: uppercase; line-height: 1.2; overflow-wrap: anywhere">{{pt.label}}</span></button>
+</sc-for>
+</div>
+<sc-if value="{{pipeTabSummary}}" hint-placeholder-val="{{ false }}"><p class="only-phone" style="margin: -16px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6B6B66">{{pipeTabSummary}}</p></sc-if>
+<div class="cols" style="display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 16px; overflow-x: auto; padding-bottom: 8px">
+<sc-for list="{{columns}}" as="c" hint-placeholder-count="4">
+<div data-active="{{c.active}}" onDragOver="{{c.over}}" onDrop="{{c.drop}}" style="display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 240px; background: {{c.bg}}">
+<h2 class="colhead" style="margin: 0; padding-bottom: 8px; border-bottom: 2px solid {{c.ink}}; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: {{c.ink}}"><span class="col-title">{{c.title}}</span><span class="col-meta"><span class="col-count">{{c.count}}</span><span class="col-total">{{c.totalLabel}}</span></span></h2>
+<sc-if value="{{c.empty}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 16px 0; font-size: 13px; color: #6B6B66">{{c.emptyText}}</p></sc-if>
+<sc-for list="{{c.cards}}" as="k" hint-placeholder-count="2">
+<article class="card" draggable="true" onClick="{{k.open}}" onDragStart="{{k.drag}}" onDragEnd="{{k.end}}" style="cursor: pointer; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid rgba(26,26,26,.14); background: #FFFFFF">
+<button type="button" class="card-head" onClick="{{k.open}}" style="display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; text-align: left; color: inherit">
+<span class="card-ini" aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #1A1A1A; display: grid; place-items: center; font-family: 'Newsreader', Georgia, serif; font-style: italic; font-size: 13px">{{k.initials}}</span>
+<span style="min-width: 0; flex: 1; display: flex; flex-direction: column"><span class="card-name" style="font-family: 'Newsreader', Georgia, serif; font-size: 18px; line-height: 1.15">{{k.name}}</span><span style="font-size: 12px; color: #6B6B66">{{k.companyLabel}}</span></span>
+<span style="font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid {{k.tagBorder}}; background: {{k.tagBg}}; color: {{k.tagFg}}">{{k.tag}}</span>
+</button>
+<sc-if value="{{k.hasAmount}}" hint-placeholder-val="{{ true }}"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500">{{k.amountLabel}}</span></sc-if>
+<span class="card-reason" style="font-size: 12px">{{k.reason}} · <span style="font-family: 'IBM Plex Mono', monospace; color: {{k.dueColor}}">{{k.dueLabel}}</span></span>
+<span style="display: flex; gap: 6px">
+<button type="button" onClick="{{k.back}}" disabled="{{k.noBack}}" aria-label="Étape précédente pour {{k.name}}" style="flex: 1; min-height: 32px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF; opacity: {{k.backOpacity}}">←</button>
+<button type="button" onClick="{{k.next}}" disabled="{{k.noNext}}" aria-label="Étape suivante pour {{k.name}}" style="flex: 1; min-height: 32px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF; opacity: {{k.nextOpacity}}">→</button>
+</span>
+</article>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isDash}}" hint-placeholder-val="{{ false }}">
+<section class="dash" data-variant="{{dashVariant}}" aria-labelledby="dash" style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 720px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">Décembre 2026</span>
+<h1 id="dash" style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 48px; line-height: 1.05">Tableau de bord</h1>
+<p style="margin: 0; color: #6B6B66">{{dash.why}}</p>
+<p style="margin: 0; font-size: 12px; color: #6B6B66">Maquette : l’historique de janvier à novembre est inventé ; décembre suit ce que tu fais dans le canvas.</p>
+</div>
+<div role="group" class="dash-tabs" aria-label="Vue du tableau de bord" style="display: flex">
+<sc-for list="{{dashTabs}}" as="t" hint-placeholder-count="3">
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="min-height: 40px; padding: 0 14px; border: 1px solid rgba(26,26,26,.3); margin-left: -1px; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button>
+</sc-for>
+</div>
+</header>
+<sc-if value="{{dash.hasHero}}" hint-placeholder-val="{{ false }}">
+<div class="dash-card hero-card" style="display: flex; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid rgba(26,26,26,.14); background: #FFFFFF">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">Chiffre d’affaires signé</span>
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px"><span class="hero-val" style="font-family: 'Newsreader', Georgia, serif; font-size: 64px; line-height: 1">{{dash.hero.value}}</span><span style="color: #6B6B66">{{dash.hero.sub}}</span></span>
+<span style="font-size: 13px; color: #6B6B66">{{dash.hero.rest}}</span>
+</div>
+</sc-if>
+<sc-if value="{{dash.hasTiles}}" hint-placeholder-val="{{ true }}">
+<div class="tiles" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px">
+<sc-for list="{{dash.tiles}}" as="tl" hint-placeholder-count="4">
+<div class="tile" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid rgba(26,26,26,.14); background: #FFFFFF">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">{{tl.label}}</span>
+<span class="tile-val" style="font-family: 'Newsreader', Georgia, serif; font-size: 34px; line-height: 1.1; color: {{tl.color}}">{{tl.value}}</span>
+<span style="font-size: 13px; color: #6B6B66">{{tl.sub}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{dash.hasMonths}}" hint-placeholder-val="{{ false }}">
+<div class="dash-card months-card" style="display: flex; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid rgba(26,26,26,.14); background: #FFFFFF">
+<h2 style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 24px">Signé par mois, 2026</h2>
+<div role="img" class="months-grid" aria-label="{{dash.monthsAria}}" style="display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; align-items: end; height: 190px; border-bottom: 1px solid #1A1A1A">
+<sc-for list="{{dash.months}}" as="m" hint-placeholder-count="12">
+<div title="{{m.tip}}" style="display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 100%">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-align: center; white-space: nowrap">{{m.top}}</span>
+<span style="display: block; height: {{m.h}}; background: {{m.color}}"></span>
+</div>
+</sc-for>
+</div>
+<div class="months-grid" style="display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px">
+<sc-for list="{{dash.months}}" as="m" hint-placeholder-count="12"><span style="font-size: 12px; color: #6B6B66; text-align: center"><span class="m-full">{{m.label}}</span><span class="m-short">{{m.short}}</span></span></sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{dash.hasPanels}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 16px">
+<sc-for list="{{dash.panels}}" as="pn" hint-placeholder-count="2">
+<div class="dash-card" style="display: flex; flex-direction: column; gap: 14px; padding: 24px; border: 1px solid rgba(26,26,26,.14); background: #FFFFFF">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 24px">{{pn.title}}</h2><p style="margin: 0; font-size: 13px; color: #6B6B66">{{pn.note}}</p></div>
+<sc-for list="{{pn.bars}}" as="b" hint-placeholder-count="3">
+<div class="barrow" title="{{b.tip}}" style="display: grid; grid-template-columns: 130px minmax(60px, 1fr) auto; align-items: center; gap: 12px; min-height: 32px">
+<span style="font-size: 13px">{{b.label}}</span>
+<span class="bartrack" style="display: block; height: 12px; background: rgba(26,26,26,.06)"><span style="display: block; height: 100%; width: {{b.width}}; background: {{b.color}}"></span></span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: right; white-space: nowrap">{{b.value}}</span>
+</div>
+</sc-for>
+<sc-for list="{{pn.list}}" as="it" hint-placeholder-count="0">
+<button type="button" onClick="{{it.open}}" class="row bigitem" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; border: 0; border-top: 1px solid rgba(26,26,26,.14); background: transparent; text-align: left; color: inherit">
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-family: 'Newsreader', Georgia, serif; font-size: 18px">{{it.name}}</span><span style="font-size: 12px; color: #6B6B66">{{it.sub}}</span></span>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500">{{it.value}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="lst" style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<header style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">{{list.count}}</span>
+<h1 id="lst" style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 48px; line-height: 1.05">{{list.title}}</h1>
+<p style="margin: 0; color: #6B6B66">{{list.intro}}</p>
+</header>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+<label for="q" style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Rechercher
+<input id="q" value="{{query}}" onChange="{{onQuery}}" placeholder="Nom, entreprise…" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+<div role="group" aria-label="Filtrer" style="display: flex">
+<sc-for list="{{list.filters}}" as="f" hint-placeholder-count="3">
+<button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="min-height: 40px; padding: 0 14px; border: 1px solid rgba(26,26,26,.3); margin-left: -1px; background: {{f.bg}}; color: {{f.fg}}">{{f.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="overflow-x: auto">
+<table class="tbl" data-kind="{{list.kind}}" style="width: 100%; min-width: 560px; border-collapse: collapse">
+<thead><tr style="text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66"><th style="padding: 8px; font-weight: 500">Nom</th><th style="padding: 8px; font-weight: 500">{{list.h2}}</th><th style="padding: 8px; font-weight: 500">Prochaine relance</th><th style="padding: 8px; font-weight: 500">{{list.h4}}</th></tr></thead>
+<tbody>
+<sc-for list="{{list.rows}}" as="r" hint-placeholder-count="6">
+<tr class="row" onClick="{{r.select}}" style="cursor: pointer; border-top: 1px solid rgba(26,26,26,.14); background: {{r.bg}}">
+<td style="padding: 12px 8px"><button type="button" onClick="{{r.select}}" style="border: 0; background: none; padding: 0; text-align: left; color: inherit; display: flex; flex-direction: column"><span style="font-family: 'Newsreader', Georgia, serif; font-size: 18px">{{r.name}}</span><span style="font-size: 12px; color: #6B6B66">{{r.companyLabel}}</span></button></td>
+<td style="padding: 12px 8px"><span class="stage-cell" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><span style="display: inline-block; white-space: nowrap; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border: 1px solid {{r.ink}}; color: {{r.ink}}">{{r.c2}}</span><sc-if value="{{r.extra}}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6B6B66">{{r.extra}}</span></sc-if></span></td>
+<td style="padding: 12px 8px; font-size: 13px">{{r.nextLabel}}</td>
+<td style="padding: 12px 8px"><span style="display: inline-block; white-space: nowrap; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: {{r.pillBg}}; color: {{r.pillFg}}">{{r.pill}}</span></td>
+<td class="extra-cell">{{r.extra}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{list.none}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 24px 8px; color: #6B6B66">Aucune personne ne correspond.</p></sc-if>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{showPanel}}" hint-placeholder-val="{{ true }}">
+<aside class="panel" data-open="{{panelState}}" aria-labelledby="who" style="flex: 2 1 340px; min-width: 0; box-sizing: border-box; border: 1px solid rgba(26,26,26,.14); background: #FFFFFF; padding: 28px; display: flex; flex-direction: column; gap: 24px">
+<button type="button" class="only-small" onClick="{{closePanel}}" style="align-self: flex-start; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">← Retour</button>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; align-items: center; gap: 8px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">{{sel.typeLabel}}</span><sc-if value="{{sel.isClient}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #2F7A45; color: #FFFFFF">{{sel.sinceLabel}}</span></sc-if></span>
+<h2 id="who" style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 32px; line-height: 1.1">{{sel.name}}</h2>
+<span style="color: #6B6B66">{{sel.role}} · {{sel.companyLabel}}</span>
+<span style="font-size: 13px; color: #6B6B66">Source : {{sel.sourceLabel}}</span>
+<button type="button" onClick="{{openEdit}}" style="align-self: flex-start; min-height: 32px; padding: 0 12px; margin-top: 4px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF; font-size: 13px">Modifier</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+<a href="tel:{{sel.phoneHref}}" onClick="{{noop}}" style="text-decoration: none">{{sel.phone}}</a>
+<a href="mailto:{{sel.email}}" onClick="{{noop}}" style="text-decoration: none">{{sel.email}}</a>
+</div>
+<ol aria-label="Étape" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{sel.steps}}" as="s" hint-placeholder-count="4">
+<li><button type="button" onClick="{{s.pick}}" aria-label="Choisir l'étape {{s.label}}" style="width: 100%; border: 0; background: none; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: {{s.fg}}"><span style="width: 100%; height: 4px; background: {{s.bar}}"></span>{{s.label}}</button></li>
+</sc-for>
+</ol>
+<sc-if value="{{hasPending}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #6B6B66">
+<span>Nouvelle étape : <strong style="color: {{pendingInk}}">{{pendingLabel}}</strong>, validée avec Enregistrer.</span>
+<button type="button" onClick="{{cancelStep}}" style="min-height: 32px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">Annuler</button>
+</p>
+</sc-if>
+<sc-if value="{{showAmount}}" hint-placeholder-val="{{ true }}">
+<label for="amount" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Montant estimé du projet
+<span style="display: flex; align-items: center; gap: 8px; font-weight: 400"><input id="amount" type="number" min="0" step="100" value="{{amountValue}}" onChange="{{onAmount}}" style="font: inherit; width: 160px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">€</span>
+</label>
+</sc-if>
+<sc-if value="{{sel.active}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; background: #FBEDE6">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #9A3412">Prochaine action</span>
+<span style="font-size: 15px">{{sel.reason}}</span>
+<span style="font-size: 13px; color: #6B6B66">{{sel.dueLabel}}</span>
+<sc-if value="{{hasNext}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{togglePlan}}" style="align-self: flex-start; min-height: 32px; padding: 0 12px; border: 1px solid #9A3412; background: transparent; color: #9A3412">Modifier</button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{sel.archived}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border: 1px solid rgba(26,26,26,.3); background: #F8F8F6">
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">Archivé · {{sel.archivedOn}}</span><span style="font-size: 14px">Masqué d’Aujourd’hui, du Pipeline et des listes.</span></span>
+<button type="button" onClick="{{restore}}" style="min-height: 40px; padding: 0 14px; border: 1px solid #1A1A1A; background: #FFFFFF">Restaurer</button>
+</div>
+</sc-if>
+<sc-if value="{{sel.refused}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid #B42318">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #B42318">Pas intéressé · {{sel.refusedOn}}</span>
+<span style="font-size: 14px">Motif : {{sel.refusedReasonLabel}}</span>
+<span style="font-size: 14px">Sorti du pipeline. Choisis une étape ci-dessus puis Enregistrer pour le relancer.</span>
+</div>
+</sc-if>
+<label for="about" style="display: flex; flex-direction: column; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">À savoir
+<textarea id="about" rows="2" value="{{aboutValue}}" onChange="{{onAbout}}" placeholder="Ce qui reste vrai d’un appel à l’autre : horaires, décideur, préférences…" style="font: inherit; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; letter-spacing: 0; text-transform: none; color: #1A1A1A; padding: 10px; border: 1px solid rgba(26,26,26,.3); background: #F8F8F6; resize: vertical"></textarea>
+</label>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">Historique</span>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; border-left: 1px solid rgba(26,26,26,.2); padding-left: 16px">
+<sc-for list="{{sel.history}}" as="h" hint-placeholder-count="3">
+<li style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6B6B66">{{h.date}}</span><span>{{h.text}}</span></li>
+</sc-for>
+</ol>
+</div>
+<label for="note" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Compte rendu de l'appel
+<textarea id="note" rows="3" value="{{note}}" onChange="{{onNote}}" placeholder="Ce qui s'est dit…" style="font: inherit; font-weight: 400; padding: 10px; border: 1px solid rgba(26,26,26,.3); resize: vertical"></textarea>
+</label>
+<sc-if value="{{planning}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid #1A1A1A">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6B6B66">Prochaine relance</span>
+<label for="reason" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Motif
+<input id="reason" value="{{planReason}}" onChange="{{onPlanReason}}" placeholder="Ex. appel pour valider le devis" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+<div role="group" aria-label="Échéance rapide" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{dueChoices}}" as="d" hint-placeholder-count="4"><button type="button" onClick="{{d.pick}}" aria-pressed="{{d.on}}" style="min-height: 36px; padding: 0 12px; border: 1px solid rgba(26,26,26,.3); background: {{d.bg}}; color: {{d.fg}}">{{d.label}}</button></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label for="pdate" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Ou une date
+<input id="pdate" type="date" min="2026-12-04" value="{{planDate}}" onChange="{{onPlanDate}}" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+<label for="ptime" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Heure (facultatif)
+<input id="ptime" type="time" value="{{planTime}}" onChange="{{onPlanTime}}" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{dropping}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid #B42318">
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #B42318">{{dropTitle}}</span>
+<div role="group" aria-label="Motif" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{dropReasons}}" as="r" hint-placeholder-count="6"><button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="min-height: 36px; padding: 0 12px; border: 1px solid rgba(26,26,26,.3); background: {{r.bg}}; color: {{r.fg}}">{{r.label}}</button></sc-for>
+</div>
+<div style="display: flex; gap: 8px">
+<button type="button" onClick="{{confirmDrop}}" disabled="{{cannotDrop}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #B42318; background: #B42318; color: #FFFFFF; opacity: {{dropOpacity}}">Confirmer</button>
+<button type="button" onClick="{{cancelDrop}}" style="min-height: 44px; padding: 0 16px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">Annuler</button>
+</div>
+</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{save}}" disabled="{{cannotSave}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #1A1A1A; background: #1A1A1A; color: #FCFCFA; opacity: {{saveOpacity}}">Enregistrer</button>
+<sc-if value="{{canOfferPlan}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{togglePlan}}" aria-expanded="{{planning}}" style="min-height: 44px; padding: 0 16px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">{{planToggleLabel}}</button>
+</sc-if>
+<sc-if value="{{sel.canDrop}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{startDrop}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #B42318; background: #FFFFFF; color: #B42318">{{sel.dropLabel}}</button>
+</sc-if>
+<sc-if value="{{sel.canFinish}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{finish}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #2F7A45; background: #FFFFFF; color: #2F7A45">Projet terminé</button>
+</sc-if>
+</div>
+<sc-if value="{{sel.canArchive}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{archive}}" style="align-self: flex-start; min-height: 36px; padding: 0; border: 0; background: none; font-size: 13px; color: #6B6B66; text-decoration: underline">Archiver cette fiche</button>
+</sc-if>
+</aside>
+</sc-if>
+
+</main>
+
+<sc-if value="{{modal}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 20; background: rgba(26,26,26,.4); display: grid; place-items: center; padding: 16px">
+<form role="dialog" aria-modal="true" aria-labelledby="new" onSubmit="{{submit}}" style="width: 100%; max-width: 460px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #1A1A1A; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="new" style="margin: 0; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-size: 32px">{{modalTitle}}</h2>
+<sc-if value="{{isCreate}}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Type" style="display: flex">
+<sc-for list="{{typeChoices}}" as="t" hint-placeholder-count="2">
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="flex: 1; min-height: 40px; padding: 0 12px; border: 1px solid rgba(26,26,26,.3); margin-left: -1px; background: {{t.bg}}; color: {{t.fg}}">{{t.label}}</button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: #6B6B66">{{typeHint}}</p>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{fields}}" as="x" hint-placeholder-count="5">
+<label for="{{x.id}}" style="grid-column: {{x.span}}; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">{{x.label}}
+<input id="{{x.id}}" value="{{x.value}}" onChange="{{x.change}}" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+</sc-for>
+</div>
+<sc-if value="{{hasDup}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid #8A5A00; background: #FBF3E3; font-size: 13px">
+<span><strong style="font-weight: 600">Doublon possible :</strong> {{dupText}}</span>
+<button type="button" onClick="{{openDup}}" style="min-height: 32px; padding: 0 10px; border: 1px solid #8A5A00; background: #FFFFFF; color: #8A5A00">Voir sa fiche</button>
+</div>
+</sc-if>
+<sc-if value="{{showSince}}" hint-placeholder-val="{{ false }}">
+<label for="since" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Client depuis (facultatif)
+<input id="since" type="month" value="{{formSince}}" onChange="{{onFormSince}}" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+</sc-if>
+<sc-if value="{{isCreate}}" hint-placeholder-val="{{ true }}">
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px">
+<legend style="padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 500"><label for="nextWhen">Première relance</label></legend>
+<select id="nextWhen" value="{{nextWhen}}" onChange="{{onNextWhen}}" style="font: inherit; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">
+<option value="none">Pas de relance</option>
+<option value="today">Aujourd'hui</option>
+<option value="tomorrow">Demain</option>
+<option value="date">Choisir une date…</option>
+</select>
+<sc-if value="{{nextIsDate}}" hint-placeholder-val="{{ false }}">
+<label for="nextDate" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Date
+<input id="nextDate" type="date" value="{{nextDate}}" onChange="{{onNextDate}}" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+</sc-if>
+<sc-if value="{{nextHasReason}}" hint-placeholder-val="{{ false }}">
+<label for="nextReason" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Motif (facultatif)
+<input id="nextReason" value="{{nextReason}}" onChange="{{onNextReason}}" placeholder="{{nextReasonPlaceholder}}" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+</sc-if>
+<p style="margin: 0; font-size: 13px; color: #6B6B66">{{nextHint}}</p>
+</fieldset>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label for="source" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">D’où vient la personne ?
+<select id="source" value="{{formSource}}" onChange="{{onFormSource}}" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">
+<option value="">Choisir…</option>
+<option value="LinkedIn">LinkedIn</option>
+<option value="Recommandation">Recommandation</option>
+<option value="Salon">Salon</option>
+<option value="Site web">Site web</option>
+<option value="Bouche-à-oreille">Bouche-à-oreille</option>
+<option value="Autre">Autre</option>
+</select>
+</label>
+<sc-if value="{{isReferral}}" hint-placeholder-val="{{ false }}">
+<label for="ref" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Recommandé par
+<input id="ref" value="{{formRef}}" onChange="{{onFormRef}}" placeholder="Ex. Hugo Faure" style="font: inherit; font-weight: 400; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26,26,26,.3)">
+</label>
+</sc-if>
+</div>
+<sc-if value="{{formError}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: #B42318">{{formError}}</p></sc-if>
+<div style="display: flex; justify-content: flex-end; gap: 8px">
+<button type="button" onClick="{{closeModal}}" style="min-height: 44px; padding: 0 16px; border: 1px solid rgba(26,26,26,.3); background: #FFFFFF">Annuler</button>
+<button type="submit" style="min-height: 44px; padding: 0 16px; border: 1px solid #1A1A1A; background: #1A1A1A; color: #FCFCFA">{{submitLabel}}</button>
+</div>
+</form>
+</div>
+</sc-if>
+
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div role="status" class="toast" style="position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; padding: 12px 18px; background: #1A1A1A; color: #FCFCFA; font-size: 13px">{{toast}}</div>
+</sc-if>
+
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const P = (id, type, stage, name, company, role, reason, due, dueLabel, phone, email, history, extra) => ({ id, type, stage, name, company, role, reason, due, dueLabel, phone, email, history, doneToday: false, refused: false, refusedOn: '', clientSince: '', wonThisMonth: false, ...extra });
+    this.emptyForm = { firstName: '', lastName: '', company: '', phone: '', email: '', source: '', referredBy: '', since: '', nextWhen: 'none', nextDate: '', nextReason: '' };
+    const EXTRA = {
+      cm: { source: 'Site web', about: 'Préfère les échanges par email. Shooting chaque printemps.' },
+      hf: { source: 'Bouche-à-oreille', about: 'Très bon ambassadeur, a déjà recommandé deux personnes.' },
+      lm: { amount: 3500, source: 'Salon', about: 'Boutique fermée le lundi, appeler le mardi matin.' },
+      ec: { amount: 7200, source: 'LinkedIn', about: 'Décide avec son associé, Me Garnier.' },
+      cr: { amount: 5600, source: 'Recommandation', referredBy: 'Claire Martin' },
+      nb: { source: 'LinkedIn', refusedReason: 'Timing', about: 'Budget gelé jusqu’en 2027 : relancer en janvier 2027.' },
+      ap: { amount: 2400, source: 'Site web' },
+      mb: { amount: 4800, source: 'Recommandation', referredBy: 'Hugo Faure', about: 'Décide seule. Sensible aux délais plus qu’au prix.' },
+      kd: { amount: 1800, source: 'Bouche-à-oreille' },
+      sl: { source: 'Salon' },
+      tn: { amount: 3200, source: 'LinkedIn', about: 'Joignable après le service de midi, vers 14 h 30.' },
+      jr: { source: 'LinkedIn' }
+    };
+    this.archive = {
+      signed: [[0, 'Recommandation', 2400], [2, 'Bouche-à-oreille', 4100], [3, 'Site web', 1800], [4, 'Recommandation', 6200], [5, 'Salon', 3000], [8, 'Site web', 3200], [9, 'Recommandation', 2600], [10, 'LinkedIn', 4500]].map(([m, source, amount]) => ({ m, source, amount })),
+      refused: [['LinkedIn', 'Sans réponse'], ['LinkedIn', 'Prix'], ['Salon', 'Pas le besoin'], ['LinkedIn', 'Sans réponse'], ['Site web', 'Prix'], ['Site web', 'Prix'], ['LinkedIn', 'Concurrent'], ['Salon', 'Timing'], ['LinkedIn', 'Sans réponse'], ['Bouche-à-oreille', 'Prix'], ['Recommandation', 'Timing']].map(([source, reason]) => ({ source, reason }))
+    };
+    this.state = {
+      dashVariant: 'A',
+      device: 'desktop', authOn: false, loggedIn: false, loginEmail: '', loginPassword: '', loginError: '', panelOpen: false,
+      pipeStage: 'En discussion',
+      editId: '',
+      view: 'today', selected: 'mb', note: '', query: '', filter: 'all', pipeFilter: 'all', newest: true, modal: false, formType: 'prospect', formError: '', toast: '', seq: 1,
+      pending: '', planning: false, planReason: '', planDue: '', planDate: '', planTime: '', over: '', amountDraft: null, aboutDraft: null, dropping: false, dropReason: '',
+      form: this.emptyForm,
+      people: [
+        P('cm', 'client', null, 'Claire Martin', 'Studio Martin', 'Photographe', 'Point à 3 mois', 'later', '12 janv.', '06 22 71 48 05', 'claire@studio-martin.fr', [{ date: '20 nov.', text: 'Site livré, facture réglée' }, { date: '3 sept.', text: 'Contrat signé : 3 200 €' }], { clientSince: 'sept. 2026' }),
+        P('hf', 'client', null, 'Hugo Faure', 'Faure Ébénisterie', 'Artisan', 'Demander un avis Google', 'today', "aujourd'hui", '06 71 09 54 28', 'hugo@faure-ebenisterie.fr', [{ date: '15 oct.', text: 'A recommandé Margaux Besson' }, { date: '2 juin', text: 'Boutique en ligne livrée' }], { clientSince: 'mars 2025' }),
+        P('lm', 'client', 'En discussion', 'Lucie Moreau', 'Moreau Fleurs', 'Fleuriste', 'Chiffrer la refonte de la boutique', 'later', 'mar. 9 déc.', '06 33 82 15 40', 'lucie@moreau-fleurs.fr', [{ date: '1 déc.', text: 'Nouveau projet : refonte de la boutique' }, { date: '12 févr.', text: 'Site vitrine livré' }], { clientSince: 'janv. 2025' }),
+        P('ec', 'client', 'Négociation', 'Élise Carpentier', 'Cabinet Carpentier & Associés', 'Avocate', 'Valider le planning de livraison', 'today', "aujourd'hui", '01 44 20 18 76', 'e.carpentier@carpentier-avocats.fr', [{ date: '30 nov.', text: 'Devis espace client accepté sous réserve des délais' }], { clientSince: 'mai 2024' }),
+        P('cr', 'client', 'Signé', 'Camille Robin', 'Robin Architecture', 'Architecte', 'Réunion de lancement', 'later', 'lun. 8 déc.', '06 44 58 71 26', 'camille@robin-archi.fr', [{ date: '2 déc.', text: 'Signé, devient client : 5 600 €' }], { clientSince: 'déc. 2026', wonThisMonth: true }),
+        P('nb', 'prospect', 'En discussion', 'Nadia Benali', 'Benali Conseil', 'Consultante', 'Premier appel', 'later', '—', '06 47 19 33 82', 'nadia@benali-conseil.fr', [{ date: '25 nov.', text: 'Pas intéressée : budget gelé jusqu’en 2027' }], { refused: true, refusedOn: '25 nov.' }),
+        P('ap', 'prospect', 'En discussion', 'Antoine Petit', 'Petit Menuiserie', 'Gérant', 'Envoyer la proposition', 'later', 'mar. 9 déc.', '06 58 30 12 47', 'antoine@petit-menuiserie.fr', [{ date: '3 déc.', text: 'Appel, demande une proposition écrite' }]),
+        P('mb', 'prospect', 'Négociation', 'Margaux Besson', 'Atelier Besson', 'Gérante', 'Relancer le devis du site vitrine', 'late', 'il y a 3 j', '06 12 48 90 33', 'margaux@atelier-besson.fr', [{ date: '1 déc.', text: 'Devis envoyé : 4 800 €' }, { date: '24 nov.', text: 'Rendez-vous découverte, 45 min' }, { date: '18 nov.', text: 'Premier appel, recommandée par Hugo Faure' }]),
+        P('kd', 'prospect', 'En discussion', 'Karim Daoudi', 'Daoudi Plomberie', 'Artisan', 'Rappeler, absent mardi', 'late', 'hier', '07 81 22 05 64', 'contact@daoudi-plomberie.fr', [{ date: '2 déc.', text: 'Messagerie, message laissé' }]),
+        P('sl', 'prospect', 'À contacter', 'Sophie Lemaire', '', 'Kinésithérapeute', 'Premier appel : prise de rendez-vous en ligne', 'today', "aujourd'hui", '06 54 17 72 08', 'sophie.lemaire@gmail.com', [{ date: '28 nov.', text: 'Ajoutée depuis un salon local' }]),
+        P('tn', 'prospect', 'En discussion', 'Thomas Nguyen', 'Brasserie du Port', 'Associé', 'Envoyer les exemples de menus en ligne', 'today', 'à 14:30', '06 90 31 44 17', 'thomas@brasserieduport.fr', [{ date: '27 nov.', text: 'Intéressé, veut voir des exemples' }]),
+        P('jr', 'prospect', 'À contacter', 'Julien Roux', 'Roux Paysage', 'Gérant', 'Premier appel', 'today', "aujourd'hui", '06 03 58 21 90', 'julien@roux-paysage.fr', [{ date: '3 déc.', text: 'Ajouté depuis LinkedIn' }])
+      ].map((p) => ({ amount: null, source: '', referredBy: '', about: '', refusedReason: '', archived: false, archivedOn: '', ...p, ...EXTRA[p.id] }))
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  flash(toast) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.setState({ toast: '' }), 2600);
+    return toast;
+  }
+  update(id, fn, toast) {
+    this.setState({ people: this.state.people.map((p) => (p.id === id ? fn(p) : p)), toast: this.flash(toast) });
+  }
+  stop(e) { if (e && e.stopPropagation) e.stopPropagation(); }
+  log(history, text) { return [{ date: '4 déc.', text }, ...history]; }
+  withStage(q, label) {
+    if (label === 'Pas de projet') return { ...q, stage: null, amount: null, refused: false, history: this.log(q.history, 'Projet clos') };
+    if (label === 'Signé') return { ...q, stage: 'Signé', type: 'client', refused: false, wonThisMonth: true, clientSince: q.clientSince || 'déc. 2026', history: this.log(q.history, q.type === 'client' ? 'Projet signé' : 'Signé, devient client') };
+    return { ...q, stage: label, refused: false, history: this.log(q.history, (q.refused ? 'Relancé, passé en ' : 'Passé en ') + label) };
+  }
+  renderVals() {
+    const STAGES = ['À contacter', 'En discussion', 'Négociation', 'Signé'];
+    const INK = { 'À contacter': '#6B6B66', 'En discussion': '#22707C', 'Négociation': '#8A5A00', 'Signé': '#2F7A45', Client: '#2F7A45', 'Pas de projet': '#6B6B66' };
+    const st = this.state;
+    const everyone = st.people;
+    const people = everyone.filter((p) => !p.archived);
+    const initials = (n) => n.split(' ').map((w) => w[0]).join('');
+    const reset = { panelOpen: true, note: '', pending: '', planning: false, amountDraft: null, aboutDraft: null, dropping: false, dropReason: '' };
+    const select = (id) => () => this.setState({ selected: id, ...reset });
+    const go = (view) => (e) => { if (e) e.preventDefault(); this.setState({ view, filter: 'all', query: '', panelOpen: false }); };
+    const stampOf = (p) => p.stage || 'Client';
+    const moveTo = (p, label) => this.update(p.id, (q) => this.withStage(q, label), p.name + ' → ' + (label === 'Signé' && p.type === 'prospect' ? 'Signé, devient client' : label));
+    const dueColor = (p) => (p.due === 'late' ? '#B42318' : '#6B6B66');
+    const choice = (on, label, pick) => ({ label, on, pick, bg: on ? '#1A1A1A' : '#FFFFFF', fg: on ? '#FCFCFA' : '#1A1A1A' });
+    const fmt = (n) => (n ? Number(n).toLocaleString('fr-FR') + ' €' : '');
+
+    const todays = people.filter((p) => !p.refused && (p.due === 'late' || p.due === 'today' || p.doneToday));
+    const remaining = todays.filter((p) => !p.doneToday).length;
+    const doneCount = todays.length - remaining;
+    const row = (p) => ({
+      ...p,
+      initials: initials(p.name),
+      phoneHref: (p.phone || '').replace(/\s/g, ''),
+      reason: p.reason || 'Aucune relance prévue',
+      stamp: stampOf(p), ink: INK[stampOf(p)],
+      tag: p.type === 'client' ? 'Client' : 'Prospect', tagBg: p.type === 'client' ? '#2F7A45' : '#3F4FA8', hasStage: !!p.stage,
+      dueColor: dueColor(p),
+      bg: st.selected === p.id ? '#FBEDE6' : 'transparent',
+      opacity: p.doneToday ? 0.45 : 1,
+      doneLabel: p.doneToday ? 'Fait ✓' : 'Fait',
+      doneBg: p.doneToday ? '#1A1A1A' : '#FFFFFF',
+      doneFg: p.doneToday ? '#FCFCFA' : '#1A1A1A',
+      select: select(p.id),
+      toggle: (e) => this.stop(e) || this.update(p.id, (q) => ({ ...q, doneToday: !q.doneToday, history: q.doneToday ? q.history.slice(1) : this.log(q.history, 'Appel passé · relance clôturée') }), p.doneToday ? p.name + ' : remis à faire' : p.name + ' : appel fait, relance clôturée'),
+      canPostpone: !p.doneToday,
+      postpone: (e) => this.stop(e) || this.update(p.id, (q) => ({ ...q, due: 'later', dueLabel: 'demain', doneToday: false }), p.name + ' reporté à demain')
+    });
+    const late = todays.filter((p) => p.due === 'late').map(row);
+    const today = todays.filter((p) => p.due !== 'late').map(row);
+    const groups = [
+      { label: 'En retard', count: late.length, color: '#B42318', items: late },
+      { label: "Aujourd'hui", count: today.length, color: '#6B6B66', items: today }
+    ].filter((g) => g.count > 0);
+
+    const deals = people.filter((p) => !p.refused && p.stage)
+      .filter((p) => st.pipeFilter === 'all' || st.pipeFilter === p.type);
+    const sorted = st.newest ? [...deals].reverse() : deals;
+    const columns = STAGES.map((label, i) => {
+      const cards = sorted.filter((p) => p.stage === label).map((p) => {
+        const minIndex = p.type === 'client' ? 1 : 0;
+        return {
+          ...p,
+          initials: initials(p.name),
+          companyLabel: p.company || p.role,
+          reason: p.reason || 'Aucune relance',
+          hasAmount: !!p.amount, amountLabel: fmt(p.amount),
+          tag: p.type === 'client' ? 'Client' : 'Prospect',
+          tagBg: p.type === 'client' ? '#2F7A45' : '#3F4FA8', tagFg: '#FFFFFF', tagBorder: p.type === 'client' ? '#2F7A45' : '#3F4FA8',
+          dueColor: dueColor(p),
+          noBack: i <= minIndex, noNext: i === STAGES.length - 1,
+          backOpacity: i <= minIndex ? 0.35 : 1, nextOpacity: i === STAGES.length - 1 ? 0.35 : 1,
+          open: () => this.setState({ view: p.type === 'client' ? 'clients' : 'prospects', selected: p.id, ...reset }),
+          drag: (e) => { this.dragId = p.id; if (e && e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', p.id); } },
+          end: () => this.setState({ over: '' }),
+          back: (e) => this.stop(e) || moveTo(p, STAGES[i - 1]),
+          next: (e) => this.stop(e) || moveTo(p, STAGES[i + 1])
+        };
+      });
+      const total = cards.reduce((sum, p) => sum + (p.amount || 0), 0);
+      return {
+        summary: cards.length + (total ? ' · ' + fmt(total) : ''),
+        active: st.pipeStage === label ? 'true' : 'false',
+        totalLabel: fmt(total),
+        title: label,
+        ink: INK[label], count: cards.length, empty: cards.length === 0, cards,
+        emptyText: label === 'Signé' ? 'Glisse ici un projet signé. Il y reste jusqu’à « Projet terminé ».' : 'Aucun projet à cette étape.',
+        bg: st.over === label ? 'rgba(26,26,26,.05)' : 'transparent',
+        over: (e) => { e.preventDefault(); if (st.over !== label) this.setState({ over: label }); },
+        drop: (e) => {
+          e.preventDefault();
+          const p = people.find((x) => x.id === this.dragId);
+          this.dragId = null;
+          if (p && p.type === 'client' && label === 'À contacter') { this.setState({ over: '', toast: this.flash('Un client ne repasse pas en À contacter') }); return; }
+          this.setState({ over: '' });
+          if (p && p.stage !== label) moveTo(p, label);
+        }
+      };
+    });
+    const pipeTabs = columns.map((c, i) => ({ label: STAGES[i], count: c.count, on: st.pipeStage === STAGES[i], line: st.pipeStage === STAGES[i] ? INK[STAGES[i]] : 'rgba(26,26,26,.12)', fg: st.pipeStage === STAGES[i] ? INK[STAGES[i]] : '#6B6B66', bg: st.pipeStage === STAGES[i] ? '#FFFFFF' : 'transparent', pick: () => this.setState({ pipeStage: STAGES[i] }) }));
+    const activeCol = columns[STAGES.indexOf(st.pipeStage)];
+    const pipeTabSummary = activeCol ? activeCol.title + ' · ' + activeCol.count + (activeCol.totalLabel ? ' · ' + activeCol.totalLabel : '') : '';
+    const pipeFilters = [['all', 'Tout'], ['prospect', 'Prospects'], ['client', 'Clients']].map(([id, label]) => choice(st.pipeFilter === id, label, () => this.setState({ pipeFilter: id })));
+
+    const q = st.query.trim().toLowerCase();
+    const match = (p) => !q || (p.name + ' ' + p.company).toLowerCase().includes(q);
+    const nextLabel = (p) => (p.refused || !p.reason ? '—' : p.reason + ' · ' + p.dueLabel);
+    let list = null;
+    if (st.view === 'prospects') {
+      const all = (st.filter === 'archived' ? everyone.filter((p) => p.archived) : people).filter((p) => p.type === 'prospect');
+      const rows = all.filter((p) => st.filter === 'all' || st.filter === 'archived' || (st.filter === 'refused') === p.refused).filter(match).map((p) => ({
+        ...p, companyLabel: p.company || p.role, c2: p.stage, extra: p.amount && !p.refused ? fmt(p.amount) : '', ink: INK[p.stage], nextLabel: nextLabel(p),
+        pill: p.refused ? 'Pas intéressé · ' + (p.refusedReason || 'motif ?') : 'En cours', pillBg: p.refused ? '#FDECEA' : '#ECEEF8', pillFg: p.refused ? '#B42318' : '#3F4FA8',
+        bg: st.selected === p.id ? '#FBEDE6' : 'transparent', select: select(p.id)
+      }));
+      list = {
+        kind: 'prospect', title: 'Prospects', count: all.length + ' prospects', intro: 'Les personnes avec qui tu n’as pas encore travaillé.', h2: 'Étape', h4: 'État', rows, none: rows.length === 0,
+        filters: [['all', 'Tous'], ['active', 'En cours'], ['refused', 'Pas intéressés'], ['archived', 'Archivés']].map(([id, label]) => choice(st.filter === id, label, () => this.setState({ filter: id })))
+      };
+    }
+    if (st.view === 'clients') {
+      const all = (st.filter === 'archived' ? everyone.filter((p) => p.archived) : people).filter((p) => p.type === 'client');
+      const rows = all.filter((p) => st.filter === 'all' || st.filter === 'archived' || (st.filter === 'project') === !!p.stage).filter(match).map((p) => ({
+        ...p, companyLabel: p.company || p.role, c2: p.stage || 'Pas de projet', extra: p.stage && p.amount ? fmt(p.amount) : '', ink: p.stage ? INK[p.stage] : '#6B6B66', nextLabel: nextLabel(p),
+        pill: p.clientSince ? 'Client depuis ' + p.clientSince : 'Client existant', pillBg: '#2F7A45', pillFg: '#FFFFFF',
+        bg: st.selected === p.id ? '#FBEDE6' : 'transparent', select: select(p.id)
+      }));
+      list = {
+        kind: 'client', title: 'Clients', count: all.length + ' clients', intro: 'Les personnes avec qui tu as déjà travaillé. Un nouveau projet les remet dans le pipeline.', h2: 'Projet', h4: 'Client', rows, none: rows.length === 0,
+        filters: [['all', 'Tous'], ['project', 'Avec projet'], ['none', 'Sans projet'], ['archived', 'Archivés']].map(([id, label]) => choice(st.filter === id, label, () => this.setState({ filter: id })))
+      };
+    }
+
+    const s = everyone.find((p) => p.id === st.selected) || people[0];
+    const isClient = s.type === 'client';
+    const options = isClient ? ['Pas de projet', 'En discussion', 'Négociation', 'Signé'] : STAGES;
+    const current = isClient && !s.stage ? 'Pas de projet' : s.stage;
+    const step = options.indexOf(current);
+
+    const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    const SOURCES = ['Recommandation', 'Bouche-à-oreille', 'LinkedIn', 'Site web', 'Salon'];
+    const REASONS = ['Prix', 'Timing', 'Concurrent', 'Pas le besoin', 'Sans réponse', 'Autre'];
+    const sum = (xs) => xs.reduce((t, x) => t + (x.amount || 0), 0);
+    const pct = (v, max) => (max && v ? Math.max(2, Math.min(100, Math.round((v / max) * 100))) : 0) + '%';
+    const bar = (label, v, max, color, value, tip) => ({ label, width: pct(v, max), color, value, tip: tip || label + ' : ' + value });
+    const signedNow = everyone.filter((p) => p.wonThisMonth).map((p) => ({ m: 11, source: p.source, amount: (p.stage === 'Signé' ? p.amount : p.signedAmount) || 0 }));
+    const signedAll = [...this.archive.signed, ...signedNow];
+    const refusedAll = [...this.archive.refused, ...everyone.filter((p) => p.refused).map((p) => ({ source: p.source, reason: p.refusedReason || 'Autre' }))];
+    const openDeals = people.filter((p) => !p.refused && p.stage && p.stage !== 'Signé');
+    const lateN = people.filter((p) => !p.refused && p.due === 'late' && !p.doneToday).length;
+    const rate = Math.round((signedAll.length / Math.max(1, signedAll.length + refusedAll.length)) * 100);
+    const tile = (label, value, sub, color) => ({ label, value, sub, color: color || '#1A1A1A' });
+    const openPerson = (p) => () => this.setState({ view: p.type === 'client' ? 'clients' : 'prospects', selected: p.id, ...reset });
+    const noHero = { value: '', sub: '', width: '0%', rest: '', aria: '' };
+    const parts = {};
+    {
+      const stages = ['À contacter', 'En discussion', 'Négociation'].map((stage) => ({ stage, xs: openDeals.filter((p) => p.stage === stage) }));
+      const maxStage = Math.max(...stages.map((x) => sum(x.xs)));
+      parts.A = {
+        letter: 'A', tagline: 'Le mois en cours',
+        why: 'Le point du lundi : combien tu as signé, combien est en jeu, ce qui est en retard. Se lit en dix secondes, sans filtre.',
+        tiles: [
+          tile('Signé en décembre', fmt(sum(signedNow)) || '0 €', signedNow.length + (signedNow.length > 1 ? ' projets signés' : ' projet signé')),
+          tile('En jeu', fmt(sum(openDeals)) || '0 €', openDeals.length + ' projets en cours, prospects et clients'),
+          tile('Relances en retard', String(lateN), lateN ? 'à rattraper aujourd’hui' : 'rien en retard', lateN ? '#B42318' : ''),
+          tile('Taux de signature 2026', rate + ' %', signedAll.length + ' signés, ' + refusedAll.length + ' refus')
+        ],
+        panels: [
+          { title: 'En jeu par étape', note: 'Montant estimé des projets en cours, hors projets signés. Survole une barre pour le détail.', list: [],
+            bars: stages.map((x) => bar(x.stage, sum(x.xs), maxStage, INK[x.stage], (fmt(sum(x.xs)) || '0 €') + ' · ' + x.xs.length, x.stage + ' : ' + x.xs.length + ' projets, ' + (fmt(sum(x.xs)) || '0 €'))) },
+          { title: 'Les plus gros projets en cours', note: 'Les quatre montants les plus élevés : ceux à ne pas laisser refroidir.', bars: [],
+            list: openDeals.filter((p) => p.amount).sort((a, b) => b.amount - a.amount).slice(0, 4).map((p) => ({ name: p.name, sub: p.stage + ' · ' + (p.reason || 'Aucune relance') + (p.reason ? ' · ' + p.dueLabel : ''), value: fmt(p.amount), open: openPerson(p) })) }
+        ]
+      };
+    }
+    {
+      const srcStats = SOURCES.map((src) => {
+        const won = signedAll.filter((x) => x.source === src);
+        const lost = refusedAll.filter((x) => x.source === src).length;
+        const decided = won.length + lost;
+        return { src, n: won.length, lost, amount: sum(won), decided, open: people.filter((p) => p.source === src && p.type === 'prospect' && !p.refused).length, rate: decided ? Math.round((won.length / decided) * 100) : 0 };
+      }).sort((a, b) => b.amount - a.amount);
+      const bestRate = [...srcStats].filter((x) => x.decided).sort((a, b) => b.rate - a.rate)[0];
+      const worstRate = [...srcStats].filter((x) => x.decided).sort((a, b) => a.rate - b.rate)[0];
+      const reasons = REASONS.map((reason) => ({ reason, n: refusedAll.filter((x) => x.reason === reason).length })).filter((r) => r.n).sort((a, b) => b.n - a.n);
+      const maxSrc = srcStats[0].amount;
+      const maxR = reasons.length ? reasons[0].n : 0;
+      parts.B = {
+        letter: 'B', tagline: 'Ce qui marche',
+        why: 'Où prospecter : quelles sources rapportent, et pourquoi tu perds. Utilise la source et le motif saisis sur chaque fiche.',
+        tiles: [
+          tile('Source qui rapporte le plus', srcStats[0].src, fmt(srcStats[0].amount) + ' signés en 2026'),
+          tile('Signe le mieux', bestRate.src, bestRate.rate + ' % des réponses sont des signatures'),
+          tile('Signe le moins', worstRate.src, worstRate.n + ' signé sur ' + worstRate.decided + ' réponses'),
+          tile('Premier motif de refus', reasons.length ? reasons[0].reason : '—', reasons.length ? reasons[0].n + ' refus sur ' + refusedAll.length : 'aucun refus')
+        ],
+        panels: [
+          { title: 'Chiffre signé par source', note: 'Depuis janvier 2026. Signés / réponses (signés + refus), puis le taux.', list: [],
+            bars: srcStats.map((x) => bar(x.src, x.amount, maxSrc, '#2F7A45', (fmt(x.amount) || '0 €') + ' · ' + x.n + '/' + x.decided + ' · ' + x.rate + ' %', x.src + ' : ' + x.n + ' signés, ' + x.lost + ' refus, ' + x.open + ' prospects en cours')) },
+          { title: 'Pourquoi ça ne signe pas', note: 'Les motifs choisis avec « Pas intéressé », depuis janvier 2026.', list: [],
+            bars: reasons.map((r) => bar(r.reason, r.n, maxR, '#B42318', String(r.n), r.reason + ' : ' + r.n + ' refus')) }
+        ]
+      };
+    }
+    {
+      const byMonth = MONTHS.map((label, i) => sum(signedAll.filter((x) => x.m === i)));
+      const total = sum(signedAll);
+      const maxM = Math.max(...byMonth);
+      const best = byMonth.indexOf(maxM);
+      parts.C = {
+        why: 'Ton chiffre d’affaires mois par mois : régularité, mois creux, meilleur mois.',
+        hero: { value: fmt(total), sub: 'signés en 2026', width: '0%', rest: (fmt(sum(openDeals)) || '0 €') + ' encore en jeu dans le pipeline.', aria: '' },
+        tiles: [
+          tile('Moyenne par mois', fmt(Math.round(total / 12)), 'sur 12 mois'),
+          tile('Meilleur mois', MONTHS[best], fmt(maxM)),
+          tile('Projets signés', String(signedAll.length), 'panier moyen ' + fmt(Math.round(total / Math.max(1, signedAll.length)))),
+          tile('Mois sans signature', String(byMonth.filter((v) => !v).length), MONTHS.filter((m, i) => !byMonth[i]).join(', ') || 'aucun')
+        ],
+        months: byMonth.map((v, i) => ({ label: MONTHS[i], short: 'JFMAMJJASOND'[i], h: (maxM ? Math.round((v / maxM) * 120) : 0) + 'px', color: i === 11 ? '#C2410C' : '#1A1A1A', top: v && (i === 11 || i === best) ? fmt(v) : '', tip: MONTHS[i] + ' 2026 : ' + (fmt(v) || 'rien signé') })),
+        monthsAria: 'Chiffre signé par mois en 2026 : ' + byMonth.map((v, i) => MONTHS[i] + ' ' + (fmt(v) || '0 €')).join(', '),
+        panels: []
+      };
+    }
+    let dash = parts[st.dashVariant];
+    dash = { hero: noHero, months: [], monthsAria: '', ...dash };
+    const dashTabs = [['A', 'Le mois'], ['B', 'Ce qui marche'], ['C', 'L’année']].map(([id, label]) => choice(st.dashVariant === id, label, () => this.setState({ dashVariant: id })));
+    dash.hasHero = !!dash.hero.value; dash.hasMonths = dash.months.length > 0; dash.hasTiles = dash.tiles.length > 0; dash.hasPanels = dash.panels.length > 0;
+
+    const digits = (v) => (v || '').replace(/\D/g, '');
+    const ff = st.form;
+    const ffName = (ff.firstName.trim() + ' ' + ff.lastName.trim()).toLowerCase();
+    const dupOf = (p) => (digits(ff.phone).length >= 10 && digits(p.phone) === digits(ff.phone) ? 'même téléphone'
+      : ff.email.trim() && p.email.toLowerCase() === ff.email.trim().toLowerCase() ? 'même email'
+      : ff.firstName.trim() && ff.lastName.trim() && p.name.toLowerCase() === ffName ? 'même nom' : '');
+    const dup = st.modal ? everyone.find((p) => p.id !== st.editId && dupOf(p)) : null;
+    const dupWhy = dup ? dupOf(dup) + (dup.archived ? ', archivé' : '') : '';
+
+    const navDefs = [['today', "Aujourd'hui", String(remaining), '#C2410C'], ['pipeline', 'Pipeline', String(deals.filter((p) => p.stage !== 'Signé').length), '#6B6B66'], ['prospects', 'Prospects', String(people.filter((p) => p.type === 'prospect' && !p.refused).length), '#6B6B66'], ['clients', 'Clients', String(people.filter((p) => p.type === 'client').length), '#6B6B66'], ['dashboard', 'Tableau de bord', '', '#6B6B66']];
+    const fieldDefs = [['firstName', 'Prénom', 'span 1'], ['lastName', 'Nom', 'span 1'], ['company', 'Entreprise (facultatif)', 'span 2'], ['phone', 'Téléphone', 'span 1'], ['email', 'Email', 'span 1']];
+    const formatDate = (v) => new Date(v + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+    const planReady = !!(st.planReason.trim() && (st.planDue || st.planDate));
+    const canSave = (st.planning ? planReady : true) && !!(st.note.trim() || st.pending || st.planning || st.amountDraft !== null || st.aboutDraft !== null);
+    const shownStage = st.pending || current;
+
+    return {
+      nav: navDefs.map(([id, label, badge, badgeColor]) => ({
+        label, badge, badgeColor, current: st.view === id ? 'page' : 'false',
+        bg: st.view === id ? '#FBEDE6' : 'transparent', weight: st.view === id ? 500 : 400, go: go(id)
+      })),
+      isToday: st.view === 'today', isPipeline: st.view === 'pipeline', isList: !!list, list: list || { rows: [], filters: [] },
+      showPanel: st.view !== 'pipeline' && st.view !== 'dashboard',
+      isDash: st.view === 'dashboard', dash, dashTabs, dashVariant: st.dashVariant,
+      total: todays.length, doneCount, remaining, lateCount: late.filter((p) => !p.doneToday).length,
+      bars: todays.map((p, i) => ({ color: i < doneCount ? '#C2410C' : 'rgba(26,26,26,.12)' })),
+      groups, noneToday: groups.length === 0,
+      openDeals: deals.filter((p) => p.stage !== 'Signé').length, sortLabel: st.newest ? 'plus récents' : 'plus anciens',
+      toggleSort: () => this.setState({ newest: !st.newest }),
+      columns, pipeFilters, pipeTabs, pipeTabSummary,
+      query: st.query, onQuery: (e) => this.setState({ query: e.target.value }),
+      sel: {
+        ...s,
+        phoneHref: (s.phone || '').replace(/\s/g, ''),
+        sinceLabel: s.clientSince ? 'Client depuis ' + s.clientSince : 'Client existant',
+        isClient,
+        typeLabel: isClient ? 'Client' : 'Prospect',
+        companyLabel: s.company || 'Indépendant',
+        active: !s.refused,
+        sourceLabel: s.source ? (s.source === 'Recommandation' && s.referredBy ? 'Recommandation de ' + s.referredBy : s.source) : 'Non renseignée',
+        refusedReasonLabel: s.refusedReason || 'non précisé',
+        reason: s.reason || 'Aucune relance prévue',
+        dueLabel: s.reason ? s.dueLabel : 'Ajoute-en une avec « Planifier une relance » si besoin.',
+        canDrop: !s.refused && !!s.stage && s.stage !== 'Signé',
+        canFinish: s.stage === 'Signé' && !st.pending,
+        canArchive: !s.archived,
+        dropLabel: isClient ? 'Projet abandonné' : 'Pas intéressé',
+        steps: options.map((label, i) => ({
+          label,
+          bar: (st.pending ? st.pending === label : !s.refused && i === step) ? INK[label] : 'rgba(26,26,26,.12)',
+          fg: (st.pending ? st.pending === label : !s.refused && i === step) ? INK[label] : '#6B6B66',
+          pick: () => this.setState({ pending: s.refused || label !== current ? label : '' })
+        }))
+      },
+      showAmount: !s.refused && !!shownStage && shownStage !== 'Pas de projet',
+      amountValue: st.amountDraft !== null ? st.amountDraft : s.amount || '', onAmount: (e) => this.setState({ amountDraft: e.target.value }),
+      aboutValue: st.aboutDraft !== null ? st.aboutDraft : s.about, onAbout: (e) => this.setState({ aboutDraft: e.target.value }),
+      hasPending: !!st.pending, pendingLabel: st.pending, pendingInk: INK[st.pending] || '#1A1A1A',
+      cancelStep: () => this.setState({ pending: '' }),
+      device: st.device,
+      devices: [['desktop', 'Ordinateur'], ['tablet', 'Tablette'], ['phone', 'Téléphone']].map(([id, label]) => ({ label, on: st.device === id, bg: st.device === id ? '#FCFCFA' : 'transparent', fg: st.device === id ? '#1A1A1A' : '#FCFCFA', pick: () => this.setState({ device: id }) })),
+      authOn: st.authOn, authLabel: st.authOn ? 'Authentification : activée' : 'Authentification : désactivée',
+      toggleAuth: () => this.setState({ authOn: !st.authOn, loggedIn: false, loginError: '' }),
+      showLogin: st.authOn && !st.loggedIn, showApp: !st.authOn || st.loggedIn,
+      loginEmail: st.loginEmail, loginPassword: st.loginPassword, loginError: st.loginError,
+      onLoginEmail: (e) => this.setState({ loginEmail: e.target.value, loginError: '' }),
+      onLoginPassword: (e) => this.setState({ loginPassword: e.target.value, loginError: '' }),
+      login: (e) => { e.preventDefault(); if (!st.loginEmail.trim() || !st.loginPassword) { this.setState({ loginError: 'Email et mot de passe obligatoires.' }); return; } this.setState({ loggedIn: true, loginPassword: '', loginError: '' }); },
+      logout: () => this.setState({ loggedIn: false, loginPassword: '' }),
+      panelState: st.panelOpen ? 'open' : 'closed', closePanel: () => this.setState({ panelOpen: false }),
+      noop: (e) => { this.stop(e); if (e) e.preventDefault(); this.setState({ toast: this.flash('Appel ou email lancé (simulation)') }); },
+      note: st.note, onNote: (e) => this.setState({ note: e.target.value }),
+      planning: st.planning,
+      togglePlan: () => this.setState(st.planning ? { planning: false } : { planning: true, planReason: s.reason || '', planDue: s.reason && s.due !== 'late' ? s.dueLabel.split(' à ')[0] : '', planDate: '', planTime: s.reason ? s.dueLabel.split(' à ')[1] || '' : '' }),
+      planToggleLabel: st.planning ? (s.reason ? 'Garder la relance actuelle' : 'Sans relance') : s.reason ? 'Modifier la relance' : '+ Planifier une relance',
+      hasNext: !!s.reason && !st.planning,
+      canOfferPlan: (st.pending || current) !== 'Signé' || st.planning,
+      finish: () => { this.setState({ ...reset }); this.update(s.id, (q) => ({ ...q, stage: null, amount: null, signedAmount: q.amount, history: this.log(q.history, 'Projet terminé' + (q.amount ? ' · ' + fmt(q.amount) : '')) }), s.name + ' : projet terminé, repasse sans projet'); },
+      planReason: st.planReason, onPlanReason: (e) => this.setState({ planReason: e.target.value }),
+      dueChoices: [['Demain', 'demain'], ['Lun. 8 déc.', 'lun. 8 déc.'], ['Jeu. 11 déc.', 'jeu. 11 déc.'], ['Dans 2 semaines', 'jeu. 18 déc.']].map(([label, value]) => choice(st.planDue === value, label, () => this.setState({ planDue: value, planDate: '' }))),
+      planDate: st.planDate, onPlanDate: (e) => this.setState({ planDate: e.target.value, planDue: '' }),
+      planTime: st.planTime, onPlanTime: (e) => this.setState({ planTime: e.target.value }),
+      cannotSave: !canSave, saveOpacity: canSave ? 1 : 0.4,
+      save: () => {
+        if (!canSave) return;
+        const label = st.pending;
+        const plan = st.planning && planReady;
+        const day = st.planDate ? formatDate(st.planDate) : st.planDue;
+        const dueLabel = st.planTime ? day + ' à ' + st.planTime : day;
+        this.setState({ ...reset });
+        this.update(s.id, (q) => {
+          const staged = label ? this.withStage(q, label) : q;
+          const history = st.note.trim() ? this.log(staged.history, st.note.trim()) : staged.history;
+          const wasDue = q.due === 'late' || q.due === 'today' || q.doneToday;
+          const next = plan ? { due: 'later', dueLabel, reason: st.planReason.trim() } : label === 'Signé' || wasDue ? { due: 'none', dueLabel: '', reason: '' } : {};
+          const edits = { ...(st.amountDraft !== null ? { amount: Number(st.amountDraft) || null } : {}), ...(st.aboutDraft !== null ? { about: st.aboutDraft.trim() } : {}) };
+          return { ...staged, ...next, ...edits, doneToday: wasDue, history };
+        }, [label ? s.name + ' → ' + label : 'Enregistré', plan ? 'prochaine relance : ' + dueLabel : ''].filter(Boolean).join(', '));
+      },
+      dropping: st.dropping,
+      startDrop: () => this.setState({ dropping: true, dropReason: '', planning: false }),
+      cancelDrop: () => this.setState({ dropping: false }),
+      dropTitle: isClient ? 'Pourquoi le projet est abandonné ?' : 'Pourquoi pas intéressé ?',
+      dropReasons: ['Prix', 'Timing', 'Concurrent', 'Pas le besoin', 'Sans réponse', 'Autre'].map((r) => choice(st.dropReason === r, r, () => this.setState({ dropReason: r }))),
+      cannotDrop: !st.dropReason, dropOpacity: st.dropReason ? 1 : 0.4,
+      confirmDrop: () => {
+        if (!st.dropReason) return;
+        const r = st.dropReason;
+        this.setState({ ...reset });
+        this.update(s.id, (q) => (isClient
+          ? { ...q, stage: null, amount: null, history: this.log(q.history, 'Projet abandonné · ' + r) }
+          : { ...q, refused: true, refusedOn: '4 déc.', refusedReason: r, doneToday: false, history: this.log(q.history, 'Pas intéressé · ' + r) }), isClient ? s.name + ' : projet abandonné (' + r + '), reste client' : s.name + ' : pas intéressé (' + r + '), sorti du pipeline');
+      },
+      modal: st.modal, formError: st.formError,
+      openModal: () => this.setState({ modal: true, editId: '', form: this.emptyForm, formError: '', formType: st.view === 'clients' ? 'client' : 'prospect' }),
+      closeModal: () => this.setState({ modal: false }),
+      typeChoices: [['prospect', 'Prospect'], ['client', 'Client existant']].map(([id, label]) => choice(st.formType === id, label, () => this.setState({ formType: id }))),
+      typeHint: st.formType === 'client' ? 'Quelqu’un avec qui tu as déjà travaillé. Il n’entre pas dans le pipeline.' : 'Quelqu’un à démarcher. Il entre dans le pipeline en À contacter.',
+      formSource: st.form.source, onFormSource: (e) => this.setState({ form: { ...st.form, source: e.target.value } }),
+      isReferral: st.form.source === 'Recommandation',
+      nextWhen: st.form.nextWhen, onNextWhen: (e) => this.setState({ form: { ...st.form, nextWhen: e.target.value }, formError: '' }),
+      nextIsDate: st.form.nextWhen === 'date', nextDate: st.form.nextDate, onNextDate: (e) => this.setState({ form: { ...st.form, nextDate: e.target.value }, formError: '' }),
+      nextHasReason: st.form.nextWhen !== 'none', nextReason: st.form.nextReason, onNextReason: (e) => this.setState({ form: { ...st.form, nextReason: e.target.value } }),
+      nextReasonPlaceholder: st.formType === 'client' ? 'Prendre des nouvelles' : 'Premier appel',
+      nextHint: st.form.nextWhen === 'none' ? (st.formType === 'client' ? 'Ajouté à tes clients, sans relance. Tu pourras en planifier une depuis sa fiche.' : 'Ajouté à tes prospects et au Pipeline en « À contacter », sans date. Tu planifieras depuis sa fiche.') : st.form.nextWhen === 'today' ? 'Apparaît dans Aujourd’hui.' : 'Apparaîtra dans Aujourd’hui le jour venu.',
+      modalTitle: st.editId ? 'Modifier la personne' : 'Nouvelle personne', isCreate: !st.editId,
+      showSince: st.formType === 'client', formSince: st.form.since, onFormSince: (e) => this.setState({ form: { ...st.form, since: e.target.value } }),
+      openEdit: () => { const [firstName, ...rest] = s.name.split(' '); this.setState({ modal: true, editId: s.id, formType: s.type, formError: '', form: { ...this.emptyForm, firstName, lastName: rest.join(' '), company: s.company, phone: s.phone === '—' ? '' : s.phone, email: s.email === '—' ? '' : s.email, source: s.source, referredBy: s.referredBy } }); },
+      submitLabel: st.editId ? 'Enregistrer' : st.form.nextWhen === 'today' ? 'Ajouter et appeler aujourd’hui' : 'Ajouter',
+      formRef: st.form.referredBy, onFormRef: (e) => this.setState({ form: { ...st.form, referredBy: e.target.value } }),
+      fields: fieldDefs.map(([id, label, span]) => ({
+        id, label, span, value: st.form[id],
+        change: (e) => this.setState({ form: { ...st.form, [id]: e.target.value } })
+      })),
+      archive: () => { this.setState({ ...reset }); this.update(s.id, (q) => ({ ...q, archived: true, archivedOn: '4 déc.', history: this.log(q.history, 'Archivé') }), s.name + ' archivé : masqué partout, retrouvable dans « Archivés »'); },
+      restore: () => this.update(s.id, (q) => ({ ...q, archived: false, archivedOn: '', history: this.log(q.history, 'Restauré') }), s.name + ' restauré'),
+      hasDup: !!dup, dupText: dup ? dup.name + ' existe déjà (' + dupWhy + ').' : '',
+      openDup: () => { if (dup) this.setState({ modal: false, view: dup.type === 'client' ? 'clients' : 'prospects', filter: dup.archived ? 'archived' : 'all', query: '', selected: dup.id, ...reset }); },
+      submit: (e) => {
+        e.preventDefault();
+        const f = st.form;
+        if (!f.firstName.trim() || !f.lastName.trim()) { this.setState({ formError: 'Prénom et nom obligatoires.' }); return; }
+        if (!f.phone.trim() && !f.email.trim()) { this.setState({ formError: 'Indique au moins un téléphone ou un email.' }); return; }
+        const name = f.firstName.trim() + ' ' + f.lastName.trim();
+        const sinceLabel = f.since ? new Date(f.since + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : '';
+        if (st.editId) {
+          this.update(st.editId, (q) => ({ ...q, name, company: f.company.trim(), phone: f.phone.trim() || '—', email: f.email.trim() || '—', source: f.source, referredBy: f.source === 'Recommandation' ? f.referredBy.trim() : '', clientSince: sinceLabel || q.clientSince, history: this.log(q.history, 'Coordonnées modifiées') }), name + ' : coordonnées enregistrées');
+          this.setState({ modal: false, editId: '', form: this.emptyForm });
+          return;
+        }
+        const id = 'new' + st.seq;
+        const client = st.formType === 'client';
+        const when = f.nextWhen || 'none';
+        if (when === 'date' && !f.nextDate) { this.setState({ formError: 'Choisis une date pour la relance.' }); return; }
+        const nextReason = when === 'none' ? '' : f.nextReason.trim() || (client ? 'Prendre des nouvelles' : 'Premier appel');
+        const nextDue = { none: 'none', today: 'today', tomorrow: 'later', date: 'later' }[when];
+        const nextLabel = { none: '—', today: "aujourd'hui", tomorrow: 'demain', date: f.nextDate ? formatDate(f.nextDate) : '' }[when];
+        const person = { id, type: st.formType, stage: client ? null : 'À contacter', name, company: f.company.trim(), role: client ? 'Client' : 'Nouveau contact', reason: nextReason, due: nextDue, dueLabel: nextLabel, phone: f.phone || '—', email: f.email || '—', history: [{ date: '4 déc.', text: client ? 'Ajouté comme client existant' : 'Ajouté' }], doneToday: false, refused: false, refusedOn: '', clientSince: client ? sinceLabel : '', wonThisMonth: false, source: f.source, referredBy: f.source === 'Recommandation' ? f.referredBy.trim() : '', amount: null, about: '', refusedReason: '' };
+        this.setState({ people: [...people, person], seq: st.seq + 1, modal: false, selected: id, view: when === 'today' ? 'today' : client ? 'clients' : 'prospects', filter: 'all', query: '', form: this.emptyForm, toast: this.flash(name + ' ajouté' + { none: ', sans relance', today: ', à appeler aujourd’hui', tomorrow: ', à relancer demain', date: ', relance le ' + nextLabel }[when]) });
+      },
+      toast: st.toast
+    };
+  }
+}
+</script>
+</body>
+</html>
