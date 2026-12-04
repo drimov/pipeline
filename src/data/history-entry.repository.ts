@@ -1,3 +1,5 @@
+import { Context, DateTime, Effect, Layer } from "effect"
+
 import { historyEntrySeed } from "@/data/fakes/history-entry.seed"
 import { createInMemoryTable } from "@/data/in-memory-table"
 import type { RefusalReason } from "@/data/person.repository"
@@ -28,32 +30,38 @@ export type HistoryEntry = {
 
 export type NewHistoryEntry = Omit<HistoryEntry, "id">
 
-export interface HistoryEntryRepository {
-  list(): Promise<HistoryEntry[]>
-  listByPerson(personId: string): Promise<HistoryEntry[]>
-  create(input: NewHistoryEntry): Promise<HistoryEntry>
-  remove(id: string): Promise<void>
-}
+export class HistoryEntryRepository extends Context.Service<
+  HistoryEntryRepository,
+  {
+    list(): Effect.Effect<HistoryEntry[]>
+    listByPerson(personId: string): Effect.Effect<HistoryEntry[]>
+    create(input: NewHistoryEntry): Effect.Effect<HistoryEntry>
+    remove(id: string): Effect.Effect<void>
+  }
+>()("HistoryEntryRepository") {}
 
 export function newestFirst(entries: HistoryEntry[]): HistoryEntry[] {
   return [...entries].reverse().sort((a, b) => b.date.localeCompare(a.date))
 }
 
-export function createHistoryEntryRepository(
+export function makeHistoryEntryRepository(
   rows: readonly HistoryEntry[]
-): HistoryEntryRepository {
+): HistoryEntryRepository["Service"] {
   const table = createInMemoryTable(rows)
   return {
-    list: async () => table.all(),
-    listByPerson: async (personId) =>
-      newestFirst(table.all().filter((entry) => entry.personId === personId)),
-    create: async (input) => table.insert(input),
-    remove: async (id) => table.remove(id)
+    list: () => Effect.sync(() => table.all()),
+    listByPerson: (personId) =>
+      Effect.sync(() =>
+        newestFirst(table.all().filter((entry) => entry.personId === personId))
+      ),
+    create: (input) => Effect.sync(() => table.insert(input)),
+    remove: (id) => Effect.sync(() => table.remove(id))
   }
 }
 
-const repository = createHistoryEntryRepository(historyEntrySeed(new Date()))
-
-export function getHistoryEntryRepository(): HistoryEntryRepository {
-  return repository
-}
+export const historyEntryRepositoryLayer = Layer.effect(
+  HistoryEntryRepository,
+  Effect.map(DateTime.nowInCurrentZone, (now) =>
+    makeHistoryEntryRepository(historyEntrySeed(now))
+  )
+)

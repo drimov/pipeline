@@ -14,11 +14,8 @@ import {
   DashboardScreen,
   type DashboardView
 } from "@/routes/tableau-de-bord/-components/dashboard-screen"
-import { now, person, repositories } from "@/services/__tests__/person-fixtures"
-import {
-  createDashboardService,
-  type Dashboard
-} from "@/services/dashboard.service"
+import { person, testRuntime } from "@/services/__tests__/person-fixtures"
+import { getDashboard, type Dashboard } from "@/services/dashboard.service"
 
 const margaux = person({
   firstName: "Margaux",
@@ -55,38 +52,35 @@ const nadia = person({
 })
 
 function dashboard(): Promise<Dashboard> {
-  return createDashboardService(
-    repositories({
-      people: [margaux, elise, camille, nadia],
-      signatures: [
-        {
-          id: "s1",
-          personId: camille.id,
-          signedOn: "2026-12-02",
-          amount: 5600,
-          source: "referral"
-        },
-        {
-          id: "s2",
-          personId: "old",
-          signedOn: "2026-05-12",
-          amount: 6200,
-          source: "referral"
-        }
-      ],
-      history: [
-        {
-          id: "h1",
-          personId: nadia.id,
-          date: "2026-11-25",
-          kind: "refused",
-          text: "Pas intéressé · Timing",
-          reason: "timing"
-        }
-      ]
-    }),
-    now
-  ).getDashboard()
+  return testRuntime({
+    people: [margaux, elise, camille, nadia],
+    signatures: [
+      {
+        id: "s1",
+        personId: camille.id,
+        signedOn: "2026-12-02",
+        amount: 5600,
+        source: "referral"
+      },
+      {
+        id: "s2",
+        personId: "old",
+        signedOn: "2026-05-12",
+        amount: 6200,
+        source: "referral"
+      }
+    ],
+    history: [
+      {
+        id: "h1",
+        personId: nadia.id,
+        date: "2026-11-25",
+        kind: "refused",
+        text: "Pas intéressé · Timing",
+        reason: "timing"
+      }
+    ]
+  })(getDashboard)
 }
 
 function renderDashboard(data: Dashboard, initialView: DashboardView) {
