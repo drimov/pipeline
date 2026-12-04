@@ -47,12 +47,11 @@ Argument: the lot number ($ARGUMENTS).
 - Once everything is green, push the branch and open its PR into `dev` (`gh pr create --base dev`), or into the previous lot's branch while that one is not merged (GitHub moves the base to `dev` when it is merged and deleted). Give me the link.
 - In the body: `Closes #<issue>`, the checked criteria, the test for each criterion, then a « Tests » table for `vp test` and for `vp run test:e2e`:
 
-  | | Existing | Added | Total |
-  | --- | --- | --- | --- |
-  | Before (starting branch) | E (all pass) | — | E |
-  | Red (tests written, no code) | E pass | A fail | E + A |
-  | Green (code written) | E pass | A pass | E + A |
-
+  |                              | Existing     | Added  | Total |
+  | ---------------------------- | ------------ | ------ | ----- |
+  | Before (starting branch)     | E (all pass) | —      | E     |
+  | Red (tests written, no code) | E pass       | A fail | E + A |
+  | Green (code written)         | E pass       | A pass | E + A |
   - « Added » counts only the tests written for this lot's criteria, listed by file, each with the criterion it proves. No test unrelated to the lot. A test changed rather than added is listed apart, with why.
   - The red and green lines quote the summary line of the real output (`Tests  14 failed | 140 passed`).
 
