@@ -10,7 +10,7 @@ Argument: the lot number ($ARGUMENTS).
 
 ## 1. Prepare
 
-- Work on the `dev` branch, up to date with main: `git checkout dev && git pull origin main`, then `vp install`.
+- Work on a branch `lot-$ARGUMENTS`, created from `dev` up to date (`git checkout dev && git pull`), or from the previous lot's branch while that one is not merged yet; then `vp install`.
 - Read lot $ARGUMENTS in lots.md, then INTENT.md and the rules in .claude/rules/.
 - Find its GitHub issue: `gh issue list --label lot --search "Lot $ARGUMENTS"`.
 
@@ -41,7 +41,7 @@ Argument: the lot number ($ARGUMENTS).
 
 ## 5. Open the PR
 
-- Once everything is green, open the PR from dev to main (`gh pr create`) and give me the link.
+- Once everything is green, push the branch and open its PR into `dev` (`gh pr create --base dev`), or into the previous lot's branch while that one is not merged (GitHub moves the base to `dev` when it is merged and deleted). Give me the link.
 - In the body: `Closes #<issue>`, the checked criteria, the test for each criterion, the red then green output of `vp test` and `vp run test:e2e`.
 
 Next step: the `lot` skill on the next lot in `lots.md`.
