@@ -319,6 +319,36 @@ describe("PersonService · Listes", () => {
     ])
   })
 
+  it("trie les clients par relance la plus proche, puis par nom", async () => {
+    const later = person({
+      type: "client",
+      stage: null,
+      firstName: "Zacharie",
+      followUpReason: "B",
+      followUpDate: "2026-12-20"
+    })
+    const sooner = person({
+      type: "client",
+      stage: null,
+      firstName: "Yasmine",
+      followUpReason: "A",
+      followUpDate: "2026-12-03",
+      followUpTime: "09:00"
+    })
+    const { service } = setup({
+      people: [clientWithout, later, clientWith, sooner]
+    })
+
+    const list = await service.listPeople({ type: "client" })
+
+    expect(list.rows.map((row) => row.id)).toEqual([
+      sooner.id,
+      later.id,
+      clientWithout.id,
+      clientWith.id
+    ])
+  })
+
   it.each([
     ["active", 5],
     ["not-interested", 1],
