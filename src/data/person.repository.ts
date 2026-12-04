@@ -1,3 +1,5 @@
+import { Context, DateTime, Effect, Layer } from "effect"
+
 import { personSeed } from "@/data/fakes/person.seed"
 import { createInMemoryTable } from "@/data/in-memory-table"
 
@@ -58,27 +60,31 @@ export type Person = {
 
 export type NewPerson = Omit<Person, "id">
 
-export interface PersonRepository {
-  list(): Promise<Person[]>
-  get(id: string): Promise<Person | undefined>
-  create(input: NewPerson): Promise<Person>
-  update(id: string, patch: Partial<NewPerson>): Promise<Person>
-}
+export class PersonRepository extends Context.Service<
+  PersonRepository,
+  {
+    list(): Effect.Effect<Person[]>
+    get(id: string): Effect.Effect<Person | undefined>
+    create(input: NewPerson): Effect.Effect<Person>
+    update(id: string, patch: Partial<NewPerson>): Effect.Effect<Person>
+  }
+>()("PersonRepository") {}
 
-export function createPersonRepository(
+export function makePersonRepository(
   rows: readonly Person[]
-): PersonRepository {
+): PersonRepository["Service"] {
   const table = createInMemoryTable(rows)
   return {
-    list: async () => table.all(),
-    get: async (id) => table.get(id),
-    create: async (input) => table.insert(input),
-    update: async (id, patch) => table.update(id, patch)
+    list: () => Effect.sync(() => table.all()),
+    get: (id) => Effect.sync(() => table.get(id)),
+    create: (input) => Effect.sync(() => table.insert(input)),
+    update: (id, patch) => Effect.sync(() => table.update(id, patch))
   }
 }
 
-const repository = createPersonRepository(personSeed(new Date()))
-
-export function getPersonRepository(): PersonRepository {
-  return repository
-}
+export const personRepositoryLayer = Layer.effect(
+  PersonRepository,
+  Effect.map(DateTime.nowInCurrentZone, (now) =>
+    makePersonRepository(personSeed(now))
+  )
+)

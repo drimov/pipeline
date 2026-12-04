@@ -1,13 +1,8 @@
-import { seedIds } from "@/data/fakes/person.seed"
+import type { DateTime } from "effect"
+
+import { seedCalendar, seedIds } from "@/data/fakes/person.seed"
 import type { HistoryEntry, HistoryKind } from "@/data/history-entry.repository"
 import type { RefusalReason } from "@/data/person.repository"
-import {
-  addDays,
-  dateIn,
-  localDate,
-  monthIndexOf,
-  yearOf
-} from "@/lib/calendar-date"
 
 const reasonLabels: Record<RefusalReason, string> = {
   price: "Prix",
@@ -18,11 +13,8 @@ const reasonLabels: Record<RefusalReason, string> = {
   other: "Autre"
 }
 
-export function historyEntrySeed(now: Date): HistoryEntry[] {
-  const today = localDate(now)
-  const year = yearOf(today)
-  const currentMonth = monthIndexOf(today)
-  const day = (offset: number) => addDays(today, offset)
+export function historyEntrySeed(now: DateTime.Zoned): HistoryEntry[] {
+  const { today, currentMonth, day, dateIn } = seedCalendar(now)
 
   const entries: Array<[string, string, HistoryKind, string]> = [
     [seedIds.claire, day(-14), "note", "Site livré, facture réglée"],
@@ -72,7 +64,7 @@ export function historyEntrySeed(now: Date): HistoryEntry[] {
       .filter(([month]) => month < currentMonth)
       .map(([month, personId, reason]) => ({
         personId,
-        date: dateIn(year, month, 15),
+        date: dateIn(month, 15),
         kind: "refused" as const,
         text: `Pas intéressé · ${reasonLabels[reason]}`,
         reason

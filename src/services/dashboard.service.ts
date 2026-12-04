@@ -1,4 +1,8 @@
+import { DateTime, Effect } from "effect"
+
+import { HistoryEntryRepository } from "@/data/history-entry.repository"
 import {
+  PersonRepository,
   refusalReasons,
   sources,
   stages,
@@ -6,13 +10,12 @@ import {
   type Source,
   type Stage
 } from "@/data/person.repository"
-import { localDate, monthIndexOf, monthOf, yearOf } from "@/lib/calendar-date"
+import { SignatureRepository } from "@/data/signature.repository"
 import {
   followUpOf,
   isOpenDeal,
   summarize,
-  type PersonSummary,
-  type Repositories
+  type PersonSummary
 } from "@/services/person.service"
 
 type Total = { amount: number; count: number }
@@ -62,153 +65,156 @@ const sum = (amounts: Array<number | null>) =>
 const percent = (part: number, whole: number) =>
   whole === 0 ? null : Math.round((part / whole) * 100)
 
-export function createDashboardService(repositories: Repositories, now: Date) {
-  const today = localDate(now)
-  const year = yearOf(today)
-  const currentMonth = monthIndexOf(today)
+const partsOf = (date: string) => DateTime.toPartsUtc(DateTime.makeUnsafe(date))
 
-  return {
-    getDashboard: async (): Promise<Dashboard> => {
-      const people = await repositories.people.list()
-      const signatures = (await repositories.signatures.list()).filter(
-        (signature) => yearOf(signature.signedOn) === year
-      )
-      const refusals = (await repositories.history.list()).filter(
-        (entry) =>
-          (entry.kind === "refused" || entry.kind === "abandoned") &&
-          entry.reason !== null &&
-          yearOf(entry.date) === year
-      )
-      const sourceOf = new Map(
-        people.map((person) => [person.id, person.source])
-      )
-      const openDeals = people.filter(isOpenDeal)
-      const signedThisMonth = signatures.filter(
-        (signature) => monthOf(signature.signedOn) === monthOf(today)
-      )
+const sameMonth = (date: string, year: number, monthIndex: number) => {
+  const parts = partsOf(date)
+  return parts.year === year && parts.month === monthIndex + 1
+}
 
-      const rows = sources
-        .map((source) => {
-          const signed = signatures.filter(
-            (signature) => (signature.source ?? "other") === source
-          )
-          const refused = refusals.filter(
-            (entry) => (sourceOf.get(entry.personId) ?? "other") === source
-          ).length
-          return {
-            source,
-            amount: sum(signed.map((signature) => signature.amount)),
-            signed: signed.length,
-            refused,
-            rate: percent(signed.length, signed.length + refused),
-            open: people.filter(
-              (person) =>
-                person.type === "prospect" &&
-                (person.source ?? "other") === source &&
-                person.archivedAt === null &&
-                person.refusalReason === null
-            ).length
-          }
-        })
-        .filter((row) => row.signed + row.refused + row.open > 0)
-        .sort((a, b) => b.amount - a.amount)
-      const rated = rows
-        .filter((row): row is SourceRow & { rate: number } => row.rate !== null)
-        .sort((a, b) => b.rate - a.rate)
+export const getDashboard = Effect.gen(function* () {
+  const now = yield* DateTime.nowInCurrentZone
+  const today = DateTime.formatIsoDate(now)
+  const { year: currentYear, month } = DateTime.toParts(now)
+  const year = String(currentYear)
+  const currentMonth = month - 1
+  const people = yield* (yield* PersonRepository).list()
+  const signatures = (yield* (yield* SignatureRepository).list()).filter(
+    (signature) => partsOf(signature.signedOn).year === currentYear
+  )
+  const refusals = (yield* (yield* HistoryEntryRepository).list()).filter(
+    (entry) =>
+      (entry.kind === "refused" || entry.kind === "abandoned") &&
+      entry.reason !== null &&
+      partsOf(entry.date).year === currentYear
+  )
+  const sourceOf = new Map(people.map((person) => [person.id, person.source]))
+  const openDeals = people.filter(isOpenDeal)
+  const signedThisMonth = signatures.filter((signature) =>
+    sameMonth(signature.signedOn, currentYear, currentMonth)
+  )
 
-      const months = Array.from({ length: 12 }, (_, monthIndex) => ({
-        monthIndex,
-        amount: sum(
-          signatures
-            .filter(
-              (signature) => monthIndexOf(signature.signedOn) === monthIndex
-            )
-            .map((signature) => signature.amount)
-        )
-      }))
-      const elapsed = months.slice(0, currentMonth + 1)
-      const total = sum(signatures.map((signature) => signature.amount))
-      const best = elapsed.reduce<{
-        monthIndex: number
-        amount: number
-      } | null>(
-        (top, month) =>
-          month.amount > 0 && (!top || month.amount > top.amount) ? month : top,
-        null
+  const rows = sources
+    .map((source) => {
+      const signed = signatures.filter(
+        (signature) => (signature.source ?? "other") === source
       )
-
+      const refused = refusals.filter(
+        (entry) => (sourceOf.get(entry.personId) ?? "other") === source
+      ).length
       return {
-        month: {
-          signed: {
-            amount: sum(signedThisMonth.map((signature) => signature.amount)),
-            count: signedThisMonth.length
-          },
-          atStake: {
-            amount: sum(openDeals.map((person) => person.amount)),
-            count: openDeals.length
-          },
-          overdue: people.filter(
-            (person) =>
-              person.archivedAt === null &&
-              person.refusalReason === null &&
-              followUpOf(person, today)?.status === "overdue"
-          ).length,
-          signingRate: {
-            percent: percent(
-              signatures.length,
-              signatures.length + refusals.length
-            ),
-            signed: signatures.length,
-            refused: refusals.length
-          },
-          byStage: stages
-            .filter((stage) => stage !== "signed")
-            .map((stage) => {
-              const deals = openDeals.filter((person) => person.stage === stage)
-              return {
-                stage,
-                amount: sum(deals.map((person) => person.amount)),
-                count: deals.length
-              }
-            }),
-          biggest: openDeals
-            .filter(
-              (person): person is typeof person & { amount: number } =>
-                person.amount !== null
-            )
-            .sort((a, b) => b.amount - a.amount)
-            .slice(0, 4)
-            .map((person) => summarize(person, today))
-        },
-        sources: {
-          rows,
-          topSource: rows.find((row) => row.amount > 0) ?? null,
-          bestRate: rated[0] ?? null,
-          worstRate: rated.at(-1) ?? null,
-          reasons: refusalReasons
-            .map((reason) => ({
-              reason,
-              count: refusals.filter((entry) => entry.reason === reason).length
-            }))
-            .filter((row) => row.count > 0)
-            .sort((a, b) => b.count - a.count),
-          refusals: refusals.length
-        },
-        year: {
-          year,
-          total,
-          count: signatures.length,
-          average: Math.round(total / elapsed.length),
-          averageBasket:
-            signatures.length === 0 ? 0 : Math.round(total / signatures.length),
-          months,
-          currentMonth,
-          bestMonth: best,
-          monthsWithout: elapsed
-            .filter((month) => month.amount === 0)
-            .map((month) => month.monthIndex)
-        }
+        source,
+        amount: sum(signed.map((signature) => signature.amount)),
+        signed: signed.length,
+        refused,
+        rate: percent(signed.length, signed.length + refused),
+        open: people.filter(
+          (person) =>
+            person.type === "prospect" &&
+            (person.source ?? "other") === source &&
+            person.archivedAt === null &&
+            person.refusalReason === null
+        ).length
       }
+    })
+    .filter((row) => row.signed + row.refused + row.open > 0)
+    .sort((a, b) => b.amount - a.amount)
+  const rated = rows
+    .filter((row): row is SourceRow & { rate: number } => row.rate !== null)
+    .sort((a, b) => b.rate - a.rate)
+
+  const months = Array.from({ length: 12 }, (_, monthIndex) => ({
+    monthIndex,
+    amount: sum(
+      signatures
+        .filter(
+          (signature) => partsOf(signature.signedOn).month === monthIndex + 1
+        )
+        .map((signature) => signature.amount)
+    )
+  }))
+  const elapsed = months.slice(0, currentMonth + 1)
+  const total = sum(signatures.map((signature) => signature.amount))
+  const best = elapsed.reduce<{
+    monthIndex: number
+    amount: number
+  } | null>(
+    (top, month) =>
+      month.amount > 0 && (!top || month.amount > top.amount) ? month : top,
+    null
+  )
+
+  const dashboard: Dashboard = {
+    month: {
+      signed: {
+        amount: sum(signedThisMonth.map((signature) => signature.amount)),
+        count: signedThisMonth.length
+      },
+      atStake: {
+        amount: sum(openDeals.map((person) => person.amount)),
+        count: openDeals.length
+      },
+      overdue: people.filter(
+        (person) =>
+          person.archivedAt === null &&
+          person.refusalReason === null &&
+          followUpOf(person, today)?.status === "overdue"
+      ).length,
+      signingRate: {
+        percent: percent(
+          signatures.length,
+          signatures.length + refusals.length
+        ),
+        signed: signatures.length,
+        refused: refusals.length
+      },
+      byStage: stages
+        .filter((stage) => stage !== "signed")
+        .map((stage) => {
+          const deals = openDeals.filter((person) => person.stage === stage)
+          return {
+            stage,
+            amount: sum(deals.map((person) => person.amount)),
+            count: deals.length
+          }
+        }),
+      biggest: openDeals
+        .filter(
+          (person): person is typeof person & { amount: number } =>
+            person.amount !== null
+        )
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 4)
+        .map((person) => summarize(person, today))
+    },
+    sources: {
+      rows,
+      topSource: rows.find((row) => row.amount > 0) ?? null,
+      bestRate: rated[0] ?? null,
+      worstRate: rated.at(-1) ?? null,
+      reasons: refusalReasons
+        .map((reason) => ({
+          reason,
+          count: refusals.filter((entry) => entry.reason === reason).length
+        }))
+        .filter((row) => row.count > 0)
+        .sort((a, b) => b.count - a.count),
+      refusals: refusals.length
+    },
+    year: {
+      year,
+      total,
+      count: signatures.length,
+      average: Math.round(total / elapsed.length),
+      averageBasket:
+        signatures.length === 0 ? 0 : Math.round(total / signatures.length),
+      months,
+      currentMonth,
+      bestMonth: best,
+      monthsWithout: elapsed
+        .filter((month) => month.amount === 0)
+        .map((month) => month.monthIndex)
     }
   }
-}
+  return dashboard
+})

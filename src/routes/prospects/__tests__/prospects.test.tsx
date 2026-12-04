@@ -12,15 +12,10 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { ProspectsScreen } from "@/routes/prospects/-components/prospects-screen"
 import {
   type Person,
-  now,
   person,
-  repositories
+  testRuntime
 } from "@/services/__tests__/person-fixtures"
-import {
-  type PersonService,
-  type ProspectFilter,
-  createPersonService
-} from "@/services/person.service"
+import { type ProspectFilter, listPeople } from "@/services/person.service"
 
 vi.mock("@/services/person.functions", () => ({}))
 
@@ -56,14 +51,14 @@ const rows = [
   })
 ]
 
-let service: PersonService
+let run: ReturnType<typeof testRuntime>
 
 beforeEach(() => {
-  service = createPersonService(repositories({ people: rows }), now)
+  run = testRuntime({ people: rows })
 })
 
 async function renderScreen(filter: ProspectFilter = "all", query = "") {
-  const list = await service.listPeople({ type: "prospect", filter, query })
+  const list = await run(listPeople({ type: "prospect", filter, query }))
   const rootRoute = createRootRoute()
   const page = createRoute({
     getParentRoute: () => rootRoute,

@@ -168,7 +168,8 @@ const config = defineConfig({
             "error",
             {
               name: "Date",
-              message: "Receive the current date as a parameter."
+              message:
+                "Get the current date from Effect's clock (DateTime.now)."
             }
           ]
         }
@@ -205,9 +206,7 @@ const config = defineConfig({
                 }
               ]
             }
-          ],
-          // Server functions are where the current date is created and injected into services.
-          "no-restricted-globals": "off"
+          ]
         }
       },
       {
