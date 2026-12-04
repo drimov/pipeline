@@ -10,7 +10,7 @@ Argument: the lot number ($ARGUMENTS).
 
 ## 1. Prepare
 
-- Work on the `dev` branch, up to date with main: `git checkout dev && git pull origin main`, then `vp install`.
+- Work on a branch `lot-$ARGUMENTS`, created from `dev` up to date (`git checkout dev && git pull`), or from the previous lot's branch while that one is not merged yet; then `vp install`.
 - Read lot $ARGUMENTS in lots.md, then INTENT.md and the rules in .claude/rules/.
 - Find its GitHub issue: `gh issue list --label lot --search "Lot $ARGUMENTS"`.
 
@@ -27,7 +27,10 @@ Argument: the lot number ($ARGUMENTS).
 
 - Each entity the lot wires to real data: the `wire-entity` skill.
 - Write the tests first. They cover the three layers (service, presentation, data), plus `e2e/` for the browser → server function → browser path. The mockups' screen tests are the starting point: extend them.
-- Run `vp test` and `vp run test:e2e`: they fail. Keep this red output.
+- Count the tests before writing any: `vp test` and `vp run test:e2e` on the starting branch give the existing totals.
+- Run `vp test` and `vp run test:e2e` with the new tests: every new test fails, every existing test still passes. Keep this red output.
+  - Exception: a new contract test runs on the fake and on Drizzle; its fake side may already pass. Report both sides.
+  - A new test file that cannot load (its module does not exist yet) hides its tests from the count: add an empty export or stub for the module first, so each new test is counted and seen failing.
 - Write the code, layer by layer, until `vp test` and `vp run test:e2e` pass.
 - A single commit for the lot: `feat(lot-$ARGUMENTS): <lot title>`.
 
@@ -41,8 +44,17 @@ Argument: the lot number ($ARGUMENTS).
 
 ## 5. Open the PR
 
-- Once everything is green, open the PR from dev to main (`gh pr create`) and give me the link.
-- In the body: `Closes #<issue>`, the checked criteria, the test for each criterion, the red then green output of `vp test` and `vp run test:e2e`.
+- Once everything is green, push the branch and open its PR into `dev` (`gh pr create --base dev`), or into the previous lot's branch while that one is not merged (GitHub moves the base to `dev` when it is merged and deleted). Give me the link.
+- In the body: `Closes #<issue>`, the checked criteria, the test for each criterion, then a « Tests » table for `vp test` and for `vp run test:e2e`:
+
+  | | Existing | Added | Total |
+  | --- | --- | --- | --- |
+  | Before (starting branch) | E (all pass) | — | E |
+  | Red (tests written, no code) | E pass | A fail | E + A |
+  | Green (code written) | E pass | A pass | E + A |
+
+  - « Added » counts only the tests written for this lot's criteria, listed by file, each with the criterion it proves. No test unrelated to the lot. A test changed rather than added is listed apart, with why.
+  - The red and green lines quote the summary line of the real output (`Tests  14 failed | 140 passed`).
 
 Next step: the `lot` skill on the next lot in `lots.md`.
 

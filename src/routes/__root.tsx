@@ -8,12 +8,10 @@ import {
 } from "@tanstack/react-router"
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools"
 
+import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { AppShell } from "@/routes/-components/app-shell"
-import {
-  ThemeIconToggle,
-  themeInitScript
-} from "@/routes/-components/theme-toggle"
+import { ThemeIconToggle } from "@/routes/-components/theme-toggle"
 import { getNavigationCounts } from "@/services/person.functions"
 
 import appCss from "@/styles.css?url"
@@ -76,12 +74,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <HeadContent />
       </head>
       <body>
-        {children}
-        <Toaster position="bottom-center" />
+        <ThemeProvider defaultTheme="system" storageKey="theme">
+          {children}
+          <Toaster position="bottom-center" />
+        </ThemeProvider>
         <TanStackDevtools
           config={{
             position: "bottom-right"
