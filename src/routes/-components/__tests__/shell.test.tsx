@@ -1,0 +1,199 @@
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter
+} from "@tanstack/react-router"
+import { render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import type { ReactNode } from "react"
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test"
+
+import { AppShell } from "@/routes/-components/app-shell"
+import { PersonPanel } from "@/routes/-components/person-panel"
+import { now, repositories } from "@/services/__tests__/person-fixtures"
+import {
+  type PersonService,
+  createPersonService
+} from "@/services/person.service"
+import type {
+  DuplicateQueryInput,
+  NewPersonInput,
+  SavePersonInput
+} from "@/services/person.validator"
+
+const fns = vi.hoisted(() => ({
+  createPerson: vi.fn(),
+  editPersonDetails: vi.fn(),
+  findDuplicate: vi.fn(),
+  savePerson: vi.fn(),
+  dropProject: vi.fn(),
+  finishProject: vi.fn(),
+  setSignatureDate: vi.fn(),
+  archivePerson: vi.fn(),
+  restorePerson: vi.fn()
+}))
+
+vi.mock("@/services/person.functions", () => fns)
+
+let service: PersonService
+
+beforeEach(() => {
+  service = createPersonService(repositories(), now)
+  for (const fn of Object.values(fns)) fn.mockReset()
+  fns.createPerson.mockImplementation(
+    async ({ data }: { data: NewPersonInput }) =>
+      (await service.create(data)).id
+  )
+  fns.findDuplicate.mockImplementation(
+    ({ data }: { data: DuplicateQueryInput }) => service.findDuplicate(data)
+  )
+  fns.savePerson.mockImplementation(({ data }: { data: SavePersonInput }) =>
+    service.save(data)
+  )
+  fns.dropProject.mockImplementation(
+    ({ data }: { data: { id: string; reason: "price" } }) =>
+      service.dropProject(data.id, data.reason)
+  )
+})
+
+function renderInRouter(ui: () => ReactNode) {
+  const rootRoute = createRootRoute()
+  const page = (path: string) =>
+    createRoute({ getParentRoute: () => rootRoute, path, component: ui })
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([
+      page("/"),
+      page("/prospects"),
+      page("/clients")
+    ]),
+    history: createMemoryHistory({ initialEntries: ["/"] })
+  })
+  render(<RouterProvider router={router} />)
+  return { router, user: userEvent.setup() }
+}
+
+const counts = { todayRemaining: 3, openDeals: 7, prospects: 6, clients: 5 }
+
+describe("Coque de l'application", () => {
+  it("affiche la navigation avec ses compteurs", async () => {
+    renderInRouter(() => <AppShell counts={counts}>Contenu</AppShell>)
+
+    const nav = within(
+      await screen.findByRole("navigation", { name: "Navigation principale" })
+    )
+    expect(nav.getByRole("link", { name: /Aujourd’hui\s*3/ })).toBeTruthy()
+    expect(nav.getByRole("link", { name: /Pipeline\s*7/ })).toBeTruthy()
+    expect(nav.getByRole("link", { name: /Prospects\s*6/ })).toBeTruthy()
+    expect(nav.getByRole("link", { name: /Clients\s*5/ })).toBeTruthy()
+    expect(nav.getByRole("link", { name: "Tableau de bord" })).toBeTruthy()
+  })
+
+  it("refuse une personne sans téléphone ni email, puis l'ajoute dans Prospects", async () => {
+    const { router, user } = renderInRouter(() => (
+      <AppShell counts={counts}>Contenu</AppShell>
+    ))
+
+    await user.click(
+      await screen.findByRole("button", { name: "Nouvelle personne" })
+    )
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Nouvelle personne" })
+    )
+    await user.type(dialog.getByLabelText("Prénom"), "Léa")
+    await user.type(dialog.getByLabelText("Nom"), "Roy")
+    await user.click(dialog.getByRole("button", { name: "Ajouter" }))
+
+    expect(
+      await dialog.findByText("Indique au moins un téléphone ou un email.")
+    ).toBeTruthy()
+    expect(fns.createPerson).not.toHaveBeenCalled()
+
+    await user.type(dialog.getByLabelText("Téléphone"), "06 12 34 56 78")
+    await user.click(dialog.getByRole("button", { name: "Ajouter" }))
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/prospects")
+    )
+    const [created] = await service
+      .listPeople({ type: "prospect" })
+      .then((list) => list.rows)
+    expect(created).toMatchObject({ name: "Léa Roy", stage: "to-contact" })
+    expect(router.state.location.search).toEqual({ personne: created?.id })
+  })
+
+  it("prévient d'un doublon sans bloquer", async () => {
+    await service.create({
+      type: "prospect",
+      firstName: "Margaux",
+      lastName: "Besson",
+      phone: "06 12 48 90 33",
+      followUp: "none"
+    })
+    const { user } = renderInRouter(() => (
+      <AppShell counts={counts}>Contenu</AppShell>
+    ))
+
+    await user.click(
+      await screen.findByRole("button", { name: "Nouvelle personne" })
+    )
+    await user.type(screen.getByLabelText("Téléphone"), "0612489033")
+    await user.tab()
+
+    expect(
+      await screen.findByText(/Margaux Besson existe déjà \(même téléphone\)/)
+    ).toBeTruthy()
+  })
+})
+
+describe("Fiche d'une personne", () => {
+  async function renderPanel() {
+    const created = await service.create({
+      type: "prospect",
+      firstName: "Margaux",
+      lastName: "Besson",
+      phone: "06 12 48 90 33",
+      followUp: "none"
+    })
+    const detail = await service.getPerson(created.id)
+    const view = renderInRouter(() =>
+      detail ? <PersonPanel person={detail} /> : null
+    )
+    await screen.findByRole("heading", { name: "Margaux Besson" })
+    return { ...view, id: created.id }
+  }
+
+  it("n'applique l'étape choisie qu'avec Enregistrer", async () => {
+    const { user, id } = await renderPanel()
+
+    await user.click(screen.getByRole("button", { name: /^En discussion$/ }))
+    expect(fns.savePerson).not.toHaveBeenCalled()
+    expect(screen.getByText(/validée avec Enregistrer/)).toBeTruthy()
+
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }))
+
+    await waitFor(() =>
+      expect(fns.savePerson).toHaveBeenCalledWith({
+        data: { id, stage: "in-discussion" }
+      })
+    )
+  })
+
+  it("exige un motif avant « Pas intéressé »", async () => {
+    const { user, id } = await renderPanel()
+
+    await user.click(screen.getByRole("button", { name: "Pas intéressé" }))
+    const confirm = screen.getByRole("button", { name: "Confirmer" })
+    expect(confirm.hasAttribute("disabled")).toBe(true)
+
+    await user.click(screen.getByRole("button", { name: "Timing" }))
+    await user.click(confirm)
+
+    await waitFor(() =>
+      expect(fns.dropProject).toHaveBeenCalledWith({
+        data: { id, reason: "timing" }
+      })
+    )
+  })
+})

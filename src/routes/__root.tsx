@@ -1,10 +1,24 @@
 import { TanStackDevtools } from "@tanstack/react-devtools"
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router"
+import {
+  HeadContent,
+  Outlet,
+  Scripts,
+  createRootRoute,
+  useRouterState
+} from "@tanstack/react-router"
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools"
 
-import { ThemeToggle, themeInitScript } from "@/routes/-components/theme-toggle"
+import { Toaster } from "@/components/ui/sonner"
+import { AppShell } from "@/routes/-components/app-shell"
+import {
+  ThemeIconToggle,
+  themeInitScript
+} from "@/routes/-components/theme-toggle"
+import { getNavigationCounts } from "@/services/person.functions"
 
 import appCss from "@/styles.css?url"
+
+const pagesWithoutShell = ["/connexion", "/design-system"]
 
 export const Route = createRootRoute({
   head: () => ({
@@ -27,8 +41,36 @@ export const Route = createRootRoute({
       }
     ]
   }),
-  shellComponent: RootDocument
+  loader: () => getNavigationCounts(),
+  shellComponent: RootDocument,
+  component: RootLayout
 })
+
+function RootLayout() {
+  const counts = Route.useLoaderData()
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  })
+
+  if (pagesWithoutShell.includes(pathname))
+    return (
+      <>
+        <div className="fixed top-3 right-3 z-50">
+          <ThemeIconToggle />
+        </div>
+        <Outlet />
+      </>
+    )
+
+  return (
+    <AppShell
+      counts={counts}
+      defaultType={pathname.startsWith("/clients") ? "client" : "prospect"}
+    >
+      <Outlet />
+    </AppShell>
+  )
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
@@ -38,10 +80,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <div className="fixed top-3 right-3 z-50">
-          <ThemeToggle />
-        </div>
         {children}
+        <Toaster position="bottom-center" />
         <TanStackDevtools
           config={{
             position: "bottom-right"

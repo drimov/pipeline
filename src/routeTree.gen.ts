@@ -10,43 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
-import { Route as kanbanIndexRouteImport } from './routes/(kanban)/index'
+import { Route as todayIndexRouteImport } from './routes/(today)/index'
+import { Route as ClientsIndexRouteImport } from './routes/clients/index'
+import { Route as ConnexionIndexRouteImport } from './routes/connexion/index'
+import { Route as PipelineIndexRouteImport } from './routes/pipeline/index'
+import { Route as ProspectsIndexRouteImport } from './routes/prospects/index'
+import { Route as TableauDeBordIndexRouteImport } from './routes/tableau-de-bord/index'
 
 const DesignSystemRoute = DesignSystemRouteImport.update({
   id: '/design-system',
   path: '/design-system',
   getParentRoute: () => rootRouteImport,
 } as any)
-const kanbanIndexRoute = kanbanIndexRouteImport.update({
-  id: '/(kanban)/',
+const todayIndexRoute = todayIndexRouteImport.update({
+  id: '/(today)/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientsIndexRoute = ClientsIndexRouteImport.update({
+  id: '/clients/',
+  path: '/clients/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnexionIndexRoute = ConnexionIndexRouteImport.update({
+  id: '/connexion/',
+  path: '/connexion/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PipelineIndexRoute = PipelineIndexRouteImport.update({
+  id: '/pipeline/',
+  path: '/pipeline/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProspectsIndexRoute = ProspectsIndexRouteImport.update({
+  id: '/prospects/',
+  path: '/prospects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TableauDeBordIndexRoute = TableauDeBordIndexRouteImport.update({
+  id: '/tableau-de-bord/',
+  path: '/tableau-de-bord/',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/design-system': typeof DesignSystemRoute
-  '/': typeof kanbanIndexRoute
+  '/': typeof todayIndexRoute
+  '/clients/': typeof ClientsIndexRoute
+  '/connexion/': typeof ConnexionIndexRoute
+  '/pipeline/': typeof PipelineIndexRoute
+  '/prospects/': typeof ProspectsIndexRoute
+  '/tableau-de-bord/': typeof TableauDeBordIndexRoute
 }
 export interface FileRoutesByTo {
   '/design-system': typeof DesignSystemRoute
-  '/': typeof kanbanIndexRoute
+  '/': typeof todayIndexRoute
+  '/clients': typeof ClientsIndexRoute
+  '/connexion': typeof ConnexionIndexRoute
+  '/pipeline': typeof PipelineIndexRoute
+  '/prospects': typeof ProspectsIndexRoute
+  '/tableau-de-bord': typeof TableauDeBordIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/design-system': typeof DesignSystemRoute
-  '/(kanban)/': typeof kanbanIndexRoute
+  '/(today)/': typeof todayIndexRoute
+  '/clients/': typeof ClientsIndexRoute
+  '/connexion/': typeof ConnexionIndexRoute
+  '/pipeline/': typeof PipelineIndexRoute
+  '/prospects/': typeof ProspectsIndexRoute
+  '/tableau-de-bord/': typeof TableauDeBordIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/design-system' | '/'
+  fullPaths:
+    | '/design-system'
+    | '/'
+    | '/clients/'
+    | '/connexion/'
+    | '/pipeline/'
+    | '/prospects/'
+    | '/tableau-de-bord/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/design-system' | '/'
-  id: '__root__' | '/design-system' | '/(kanban)/'
+  to:
+    | '/design-system'
+    | '/'
+    | '/clients'
+    | '/connexion'
+    | '/pipeline'
+    | '/prospects'
+    | '/tableau-de-bord'
+  id:
+    | '__root__'
+    | '/design-system'
+    | '/(today)/'
+    | '/clients/'
+    | '/connexion/'
+    | '/pipeline/'
+    | '/prospects/'
+    | '/tableau-de-bord/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   DesignSystemRoute: typeof DesignSystemRoute
-  kanbanIndexRoute: typeof kanbanIndexRoute
+  todayIndexRoute: typeof todayIndexRoute
+  ClientsIndexRoute: typeof ClientsIndexRoute
+  ConnexionIndexRoute: typeof ConnexionIndexRoute
+  PipelineIndexRoute: typeof PipelineIndexRoute
+  ProspectsIndexRoute: typeof ProspectsIndexRoute
+  TableauDeBordIndexRoute: typeof TableauDeBordIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,11 +130,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignSystemRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(kanban)/': {
-      id: '/(kanban)/'
+    '/(today)/': {
+      id: '/(today)/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof kanbanIndexRouteImport
+      preLoaderRoute: typeof todayIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clients/': {
+      id: '/clients/'
+      path: '/clients'
+      fullPath: '/clients/'
+      preLoaderRoute: typeof ClientsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connexion/': {
+      id: '/connexion/'
+      path: '/connexion'
+      fullPath: '/connexion/'
+      preLoaderRoute: typeof ConnexionIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pipeline/': {
+      id: '/pipeline/'
+      path: '/pipeline'
+      fullPath: '/pipeline/'
+      preLoaderRoute: typeof PipelineIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prospects/': {
+      id: '/prospects/'
+      path: '/prospects'
+      fullPath: '/prospects/'
+      preLoaderRoute: typeof ProspectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tableau-de-bord/': {
+      id: '/tableau-de-bord/'
+      path: '/tableau-de-bord'
+      fullPath: '/tableau-de-bord/'
+      preLoaderRoute: typeof TableauDeBordIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -70,7 +177,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   DesignSystemRoute: DesignSystemRoute,
-  kanbanIndexRoute: kanbanIndexRoute,
+  todayIndexRoute: todayIndexRoute,
+  ClientsIndexRoute: ClientsIndexRoute,
+  ConnexionIndexRoute: ConnexionIndexRoute,
+  PipelineIndexRoute: PipelineIndexRoute,
+  ProspectsIndexRoute: ProspectsIndexRoute,
+  TableauDeBordIndexRoute: TableauDeBordIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -35,7 +35,7 @@ describe("Button (shadcn)", () => {
 
     const link = screen.getByRole("link", { name: "Fiches" })
     expect(link.getAttribute("href")).toBe("/records")
-    expect(link.classList.contains("rounded-full")).toBe(true)
+    expect(link.classList.contains("rounded-none")).toBe(true)
     expect(screen.queryByRole("button")).toBeNull()
   })
 })

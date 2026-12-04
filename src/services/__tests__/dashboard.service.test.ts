@@ -1,0 +1,196 @@
+import { describe, expect, it } from "vite-plus/test"
+
+import type { HistoryEntry } from "@/data/history-entry.repository"
+import type { Signature } from "@/data/signature.repository"
+import {
+  now,
+  person,
+  repositories,
+  today
+} from "@/services/__tests__/person-fixtures"
+import { createDashboardService } from "@/services/dashboard.service"
+
+const signature = (
+  personId: string,
+  signedOn: string,
+  amount: number | null,
+  source: Signature["source"]
+): Signature => ({
+  id: `${personId}-${signedOn}`,
+  personId,
+  signedOn,
+  amount,
+  source
+})
+
+const refusal = (
+  personId: string,
+  date: string,
+  kind: "refused" | "abandoned" | "note",
+  reason: HistoryEntry["reason"]
+): HistoryEntry => ({
+  id: `${personId}-${date}-${kind}`,
+  personId,
+  date,
+  kind,
+  text: "",
+  reason
+})
+
+describe("DashboardService", () => {
+  it("calcule les chiffres du mois, des sources et de l'année", async () => {
+    const referral = person({
+      type: "client",
+      stage: "signed",
+      amount: 5600,
+      source: "referral"
+    })
+    const linkedin = person({
+      source: "linkedin",
+      stage: "negotiation",
+      amount: 4800
+    })
+    const big = person({ stage: "in-discussion", amount: 9000, source: null })
+    const small = person({ stage: "in-discussion", amount: 100 })
+    const tiny = person({ stage: "to-contact", amount: 50 })
+    const unpriced = person({ stage: "to-contact" })
+    const late = person({
+      stage: "to-contact",
+      followUpReason: "Relancer",
+      followUpDate: "2026-12-01"
+    })
+    const lateArchived = person({
+      followUpReason: "X",
+      followUpDate: "2026-12-01",
+      archivedAt: today
+    })
+    const lateRefused = person({
+      followUpReason: "X",
+      followUpDate: "2026-12-01",
+      refusalReason: "price"
+    })
+    const { people, history, signatures } = repositories({
+      people: [
+        referral,
+        linkedin,
+        big,
+        small,
+        tiny,
+        unpriced,
+        late,
+        lateArchived,
+        lateRefused
+      ],
+      signatures: [
+        signature(referral.id, "2026-12-02", 5600, "referral"),
+        signature(referral.id, "2026-03-12", 2400, "referral"),
+        signature(linkedin.id, "2026-03-20", 1000, "linkedin"),
+        signature(linkedin.id, "2026-05-01", null, null),
+        signature(referral.id, "2025-12-12", 9999, "referral")
+      ],
+      history: [
+        refusal(linkedin.id, "2026-04-15", "refused", "price"),
+        refusal(big.id, "2026-06-15", "abandoned", "timing"),
+        refusal(linkedin.id, "2026-07-15", "refused", "price"),
+        refusal(linkedin.id, "2025-07-15", "refused", "price"),
+        refusal(linkedin.id, "2026-07-15", "note", null),
+        refusal("ghost", "2026-08-15", "refused", "no-answer")
+      ]
+    })
+
+    const dashboard = await createDashboardService(
+      { people, history, signatures },
+      now
+    ).getDashboard()
+
+    expect(dashboard.month).toMatchObject({
+      signed: { amount: 5600, count: 1 },
+      atStake: { amount: 13950, count: 6 },
+      overdue: 1,
+      signingRate: { percent: 50, signed: 4, refused: 4 },
+      byStage: [
+        { stage: "to-contact", amount: 50, count: 3 },
+        { stage: "in-discussion", amount: 9100, count: 2 },
+        { stage: "negotiation", amount: 4800, count: 1 }
+      ]
+    })
+    expect(dashboard.month.biggest.map((row) => row.id)).toEqual([
+      big.id,
+      linkedin.id,
+      small.id,
+      tiny.id
+    ])
+
+    expect(dashboard.sources.rows).toEqual([
+      {
+        source: "referral",
+        amount: 8000,
+        signed: 2,
+        refused: 0,
+        rate: 100,
+        open: 0
+      },
+      {
+        source: "linkedin",
+        amount: 1000,
+        signed: 1,
+        refused: 2,
+        rate: 33,
+        open: 1
+      },
+      {
+        source: "other",
+        amount: 0,
+        signed: 1,
+        refused: 2,
+        rate: 33,
+        open: 5
+      }
+    ])
+    expect(dashboard.sources.topSource?.source).toBe("referral")
+    expect(dashboard.sources.bestRate?.source).toBe("referral")
+    expect(dashboard.sources.worstRate?.rate).toBe(33)
+    expect(dashboard.sources.reasons).toEqual([
+      { reason: "price", count: 2 },
+      { reason: "timing", count: 1 },
+      { reason: "no-answer", count: 1 }
+    ])
+    expect(dashboard.sources.refusals).toBe(4)
+
+    expect(dashboard.year).toMatchObject({
+      year: "2026",
+      total: 9000,
+      count: 4,
+      average: 750,
+      averageBasket: 2250,
+      currentMonth: 11,
+      bestMonth: { monthIndex: 11, amount: 5600 }
+    })
+    expect(dashboard.year.months[2]).toEqual({ monthIndex: 2, amount: 3400 })
+    expect(dashboard.year.monthsWithout).toEqual([
+      0, 1, 3, 4, 5, 6, 7, 8, 9, 10
+    ])
+  })
+
+  it("reste lisible sans aucune donnée", async () => {
+    const dashboard = await createDashboardService(
+      repositories(),
+      now
+    ).getDashboard()
+
+    expect(dashboard.month.signingRate.percent).toBeNull()
+    expect(dashboard.sources).toMatchObject({
+      rows: [],
+      topSource: null,
+      bestRate: null,
+      worstRate: null,
+      reasons: []
+    })
+    expect(dashboard.year).toMatchObject({
+      total: 0,
+      average: 0,
+      averageBasket: 0,
+      bestMonth: null
+    })
+  })
+})

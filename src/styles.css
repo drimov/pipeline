@@ -26,6 +26,7 @@
   --muted-foreground: oklch(0.48 0.005 90);
   --accent: oklch(0.95 0.025 35);
   --accent-foreground: oklch(0.14 0 0);
+  --accent-ink: oklch(0.47 0.157 37.3);
   --destructive: oklch(0.58 0.22 32);
   --border: oklch(0.14 0 0 / 14%);
   --input: oklch(0.14 0 0 / 30%);
@@ -67,6 +68,7 @@
   --muted-foreground: #a6adc8; /* subtext0 */
   --accent: #313244;
   --accent-foreground: #cdd6f4;
+  --accent-ink: #fab387; /* peach */
   --destructive: #f38ba8; /* red */
   --border: #313244;
   --input: #45475a; /* surface1 */
@@ -120,6 +122,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-ink: var(--accent-ink);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);

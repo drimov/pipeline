@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 export const Route = createFileRoute("/design-system")({
   component: DesignSystem
@@ -26,6 +27,7 @@ const colors = [
   { name: "muted", className: "bg-muted" },
   { name: "muted-foreground", className: "bg-muted-foreground" },
   { name: "accent", className: "bg-accent" },
+  { name: "accent-ink", className: "bg-accent-ink" },
   { name: "destructive", className: "bg-destructive" },
   { name: "border", className: "bg-border" },
   { name: "input", className: "bg-input" },
@@ -33,17 +35,21 @@ const colors = [
 ] as const
 
 const statuses = [
-  { variant: "prospect", label: "Prospect" },
-  { variant: "contact", label: "Contact" },
+  { variant: "muted", label: "À contacter" },
+  { variant: "contact", label: "En discussion" },
   { variant: "negotiation", label: "Négociation" },
-  { variant: "won", label: "Gagné" },
-  { variant: "refused", label: "Refusé" }
+  { variant: "won", label: "Signé" },
+  { variant: "muted", label: "Pas de projet" },
+  { variant: "client", label: "Client" },
+  { variant: "lead", label: "Prospect" },
+  { variant: "lead-soft", label: "En cours" },
+  { variant: "refused-soft", label: "Pas intéressé · Prix" }
 ] as const
 
+const stageOptions = statuses.slice(0, 4)
+
 const statusItems = Object.fromEntries(
-  statuses
-    .filter((s) => s.variant !== "refused")
-    .map((s) => [s.variant, s.label])
+  stageOptions.map((s) => [s.variant, s.label])
 )
 
 const sortItems = {
@@ -89,11 +95,30 @@ function DesignSystem() {
         </div>
         <div className="flex flex-wrap gap-4 pt-2">
           {statuses.map((s) => (
-            <Badge key={s.variant} variant={s.variant}>
+            <Badge key={s.label} variant={s.variant}>
               {s.label}
             </Badge>
           ))}
         </div>
+      </Section>
+
+      <Section title="Choix">
+        <ToggleGroup
+          aria-label="Exemple de choix"
+          variant="outline"
+          spacing={0}
+          defaultValue={["all"]}
+        >
+          <ToggleGroupItem value="all" className="h-10 px-3.5">
+            Tout
+          </ToggleGroupItem>
+          <ToggleGroupItem value="prospect" className="h-10 px-3.5">
+            Prospects
+          </ToggleGroupItem>
+          <ToggleGroupItem value="client" className="h-10 px-3.5">
+            Clients
+          </ToggleGroupItem>
+        </ToggleGroup>
       </Section>
 
       <Section title="Typographie">
@@ -168,13 +193,11 @@ function DesignSystem() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {statuses
-                  .filter((s) => s.variant !== "refused")
-                  .map((s) => (
-                    <SelectItem key={s.variant} value={s.variant}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
+                {stageOptions.map((s) => (
+                  <SelectItem key={s.variant} value={s.variant}>
+                    {s.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

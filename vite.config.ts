@@ -67,6 +67,11 @@ const config = defineConfig({
               group: ["node:sqlite"],
               message:
                 "Import forbidden by the layered architecture (see .claude/rules/)."
+            },
+            {
+              group: ["@/data/*.repository.fake", "./*.repository.fake"],
+              message:
+                "In-memory fakes are for tests only (see .claude/rules/data.md)."
             }
           ]
         }
@@ -150,6 +155,11 @@ const config = defineConfig({
                   ],
                   message:
                     "Import forbidden by the layered architecture (see .claude/rules/)."
+                },
+                {
+                  group: ["@/data/*.repository.fake", "@/data/fakes/*"],
+                  message:
+                    "In-memory fakes and seeds are for tests only (see .claude/rules/data.md)."
                 }
               ]
             }
@@ -187,6 +197,11 @@ const config = defineConfig({
                   ],
                   message:
                     "Import forbidden by the layered architecture (see .claude/rules/)."
+                },
+                {
+                  group: ["@/data/*.repository.fake", "@/data/fakes/*"],
+                  message:
+                    "In-memory fakes and seeds are for tests only (see .claude/rules/data.md)."
                 }
               ]
             }
@@ -219,6 +234,11 @@ const config = defineConfig({
                   ],
                   message:
                     "Import forbidden by the layered architecture (see .claude/rules/)."
+                },
+                {
+                  group: ["@/data/*.repository.fake", "@/data/fakes/*"],
+                  message:
+                    "In-memory fakes and seeds are for tests only (see .claude/rules/data.md)."
                 }
               ]
             }
@@ -250,6 +270,11 @@ const config = defineConfig({
                   group: ["@/services/*", "@/components/*", "@/routes/*"],
                   message:
                     "Import forbidden by the layered architecture (see .claude/rules/)."
+                },
+                {
+                  group: ["@/data/*.repository.fake", "./*.repository.fake"],
+                  message:
+                    "In-memory fakes are for tests only (see .claude/rules/data.md)."
                 }
               ]
             }
@@ -266,6 +291,29 @@ const config = defineConfig({
       {
         files: ["src/data/__tests__/**"],
         rules: { "no-restricted-imports": "off" }
+      },
+      // Service tests build their repositories from the in-memory fakes.
+      {
+        files: ["src/services/__tests__/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: [
+                    "node:sqlite",
+                    "@/data/db",
+                    "@/components/*",
+                    "@/routes/*"
+                  ],
+                  message:
+                    "Import forbidden by the layered architecture (see .claude/rules/)."
+                }
+              ]
+            }
+          ]
+        }
       },
       {
         files: ["src/routes/**/__tests__/**", "src/components/**/__tests__/**"],
