@@ -1,7 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm"
 import { Context, Effect, Layer } from "effect"
 
-import { getDatabase, type Database } from "@/data/db"
+import { databaseLayer, SqliteDatabase, type Database } from "@/data/db"
 import { signatures } from "@/data/schema"
 
 export type Signature = typeof signatures.$inferSelect
@@ -64,6 +64,9 @@ export function makeSignatureRepository(
   }
 }
 
-export const signatureRepositoryLayer = Layer.sync(SignatureRepository, () =>
-  makeSignatureRepository(getDatabase())
-)
+export const signatureRepositoryLayer = Layer.effect(
+  SignatureRepository,
+  Effect.gen(function* () {
+    return makeSignatureRepository(yield* SqliteDatabase)
+  })
+).pipe(Layer.provide(databaseLayer))

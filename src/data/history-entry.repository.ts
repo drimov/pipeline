@@ -1,7 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm"
 import { Context, Effect, Layer } from "effect"
 
-import { getDatabase, type Database } from "@/data/db"
+import { databaseLayer, SqliteDatabase, type Database } from "@/data/db"
 import type { historyKinds } from "@/data/schema"
 import { historyEntries } from "@/data/schema"
 
@@ -64,7 +64,9 @@ export function makeHistoryEntryRepository(
   }
 }
 
-export const historyEntryRepositoryLayer = Layer.sync(
+export const historyEntryRepositoryLayer = Layer.effect(
   HistoryEntryRepository,
-  () => makeHistoryEntryRepository(getDatabase())
-)
+  Effect.gen(function* () {
+    return makeHistoryEntryRepository(yield* SqliteDatabase)
+  })
+).pipe(Layer.provide(databaseLayer))

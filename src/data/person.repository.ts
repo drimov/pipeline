@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm"
 import { Context, Effect, Layer } from "effect"
 
-import { getDatabase, type Database } from "@/data/db"
+import { databaseLayer, SqliteDatabase, type Database } from "@/data/db"
 import type { PersonEntry } from "@/data/history-entry.repository"
 import type {
   personTypes,
@@ -121,6 +121,9 @@ export function makePersonRepository(
   }
 }
 
-export const personRepositoryLayer = Layer.sync(PersonRepository, () =>
-  makePersonRepository(getDatabase())
-)
+export const personRepositoryLayer = Layer.effect(
+  PersonRepository,
+  Effect.gen(function* () {
+    return makePersonRepository(yield* SqliteDatabase)
+  })
+).pipe(Layer.provide(databaseLayer))

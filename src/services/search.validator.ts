@@ -4,6 +4,12 @@ import { stages } from "@/data/schema"
 
 const person = Schema.optional(Schema.String)
 
+export const searchQueryMaxLength = 200
+
+export const SearchQuery = Schema.String.check(
+  Schema.isMaxLength(searchQueryMaxLength)
+)
+
 export const prospectFilters = [
   "all",
   "active",
@@ -28,7 +34,7 @@ export const prospectsSearchValidator = Schema.toStandardSchemaV1(
   Schema.Struct({
     personne: person,
     filtre: Schema.optional(Schema.Literals(prospectFilters)),
-    q: Schema.optional(Schema.String)
+    q: Schema.optional(SearchQuery)
   })
 )
 
@@ -36,7 +42,7 @@ export const clientsSearchValidator = Schema.toStandardSchemaV1(
   Schema.Struct({
     personne: person,
     filtre: Schema.optional(Schema.Literals(clientFilters)),
-    q: Schema.optional(Schema.String)
+    q: Schema.optional(SearchQuery)
   })
 )
 

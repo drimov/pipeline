@@ -6,6 +6,7 @@ import {
   decodePersonDetailsInput,
   decodeSavePersonInput,
   newPersonInputValidator,
+  peopleQueryValidator,
   personDetailsInputValidator,
   savePersonInputValidator
 } from "@/services/person.validator"
@@ -189,5 +190,19 @@ describe("DropProjectInput", () => {
     expect(
       issues(dropProjectInputValidator, { id: "p-1", reason: "price" })
     ).toBeUndefined()
+  })
+})
+
+describe("PeopleQuery", () => {
+  it("accepte une recherche de 200 caractères", () => {
+    expect(
+      issues(peopleQueryValidator, { type: "prospect", query: "a".repeat(200) })
+    ).toBeUndefined()
+  })
+
+  it("refuse une recherche de plus de 200 caractères", () => {
+    expect(
+      issues(peopleQueryValidator, { type: "prospect", query: "a".repeat(201) })
+    ).toMatchObject([{ path: ["query"] }])
   })
 })

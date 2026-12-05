@@ -1,9 +1,14 @@
-import { ConfigProvider, Effect } from "effect"
+import { ConfigProvider, Effect, Layer } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
 import { AuthRepository } from "@/data/auth.repository"
-import { makeAuthRepositoryFake } from "@/data/auth.repository.fake"
 import {
+  authRepositoryFake,
+  makeAuthRepositoryFake
+} from "@/data/auth.repository.fake"
+import {
+  AuthConfig,
+  authLayer,
   authState,
   handleAuthRequest,
   requireSession,
@@ -13,8 +18,7 @@ import {
 const enabled = {
   AUTH_ENABLED: "true",
   AUTH_EMAIL: "moi@exemple.fr",
-  AUTH_PASSWORD: "Mot-de-passe-1",
-  BETTER_AUTH_SECRET: "secret-de-test"
+  AUTH_PASSWORD: "Mot-de-passe-1"
 }
 
 const pipelineFn = {
@@ -31,15 +35,20 @@ type Seed = Parameters<typeof makeAuthRepositoryFake>[0]
 
 function setup(env: Record<string, string>, seed: Seed = []) {
   const repository = makeAuthRepositoryFake(seed)
-  const provide = <A, E>(effect: Effect.Effect<A, E, AuthRepository>) =>
+  const provide = <A, E>(
+    effect: Effect.Effect<A, E, AuthRepository | AuthConfig>
+  ) =>
     effect.pipe(
       Effect.provideService(AuthRepository, repository),
+      Effect.provide(AuthConfig.layer),
       Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)))
     )
-  const run = <A, E>(effect: Effect.Effect<A, E, AuthRepository>) =>
-    Effect.runPromise(provide(effect))
-  const fail = <A, E>(effect: Effect.Effect<A, E, AuthRepository>) =>
-    Effect.runPromise(Effect.flip(provide(effect)))
+  const run = <A, E>(
+    effect: Effect.Effect<A, E, AuthRepository | AuthConfig>
+  ) => Effect.runPromise(provide(effect))
+  const fail = <A, E>(
+    effect: Effect.Effect<A, E, AuthRepository | AuthConfig>
+  ) => Effect.runPromise(Effect.flip(provide(effect)))
   const signIn = async (email: string, password: string) => {
     const response = await run(
       handleAuthRequest(
@@ -57,20 +66,60 @@ function setup(env: Record<string, string>, seed: Seed = []) {
         .join("; ")
     })
   }
-  return { repository, run, fail, signIn }
+  const accounts = () => Effect.runPromise(repository.accounts())
+  return { repository, run, fail, signIn, accounts }
 }
 
 describe("AuthService · accès", () => {
-  it("désactivée par défaut : ni les pages ni les server functions n'exigent de connexion", async () => {
-    const { run } = setup({})
+  it.each(["development", "test"])(
+    "en %s, désactivée par défaut : ni les pages ni les server functions n'exigent de connexion",
+    async (environment) => {
+      const { run } = setup({ NODE_ENV: environment })
+
+      expect(await run(authState(new Headers()))).toEqual({
+        required: false,
+        signedIn: false
+      })
+      await expect(
+        run(requireSession(new Headers(), pipelineFn))
+      ).resolves.toBeUndefined()
+    }
+  )
+
+  it("sans NODE_ENV ni AUTH_ENABLED : la configuration est refusée", async () => {
+    const { fail, accounts } = setup({})
+
+    const error = await fail(syncAccount)
+
+    expect(error._tag).toBe("ConfigError")
+    expect(error.message).toContain("AUTH_ENABLED")
+    expect(await accounts()).toEqual([])
+  })
+
+  it("en production sans AUTH_ENABLED : la configuration est refusée", async () => {
+    const { fail, accounts } = setup({
+      NODE_ENV: "production"
+    })
+
+    const error = await fail(syncAccount)
+
+    expect(error._tag).toBe("ConfigError")
+    expect(error.message).toContain("AUTH_ENABLED")
+    expect(await accounts()).toEqual([])
+  })
+
+  it("en production avec AUTH_ENABLED=false : désactivée explicitement", async () => {
+    const { run } = setup({
+      NODE_ENV: "production",
+      AUTH_ENABLED: "false"
+    })
+
+    await run(syncAccount)
 
     expect(await run(authState(new Headers()))).toEqual({
       required: false,
       signedIn: false
     })
-    await expect(
-      run(requireSession(new Headers(), pipelineFn))
-    ).resolves.toBeUndefined()
   })
 
   it("activée : une page sans session renvoie à la connexion", async () => {
@@ -119,7 +168,7 @@ describe("AuthService · accès", () => {
   })
 
   it("désactivée : l'API de connexion n'existe pas", async () => {
-    const { run } = setup({}, [
+    const { run } = setup({ NODE_ENV: "development" }, [
       { id: "a", email: "moi@exemple.fr", password: "Mot-de-passe-1" }
     ])
 
@@ -141,11 +190,11 @@ describe("AuthService · accès", () => {
 
 describe("AuthService · compte unique de la configuration", () => {
   it("crée le compte configuré s'il manque", async () => {
-    const { run, repository } = setup(enabled)
+    const { run, repository, accounts } = setup(enabled)
 
     await run(syncAccount)
 
-    const [account, ...others] = await run(repository.accounts())
+    const [account, ...others] = await accounts()
     expect(account?.email).toBe("moi@exemple.fr")
     expect(others).toEqual([])
     expect(
@@ -154,15 +203,13 @@ describe("AuthService · compte unique de la configuration", () => {
   })
 
   it("remet le mot de passe de la configuration s'il a changé", async () => {
-    const { run, repository } = setup(enabled, [
+    const { run, repository, accounts } = setup(enabled, [
       { id: "a", email: "moi@exemple.fr", password: "ancien" }
     ])
 
     await run(syncAccount)
 
-    expect(await run(repository.accounts())).toEqual([
-      { id: "a", email: "moi@exemple.fr" }
-    ])
+    expect(await accounts()).toEqual([{ id: "a", email: "moi@exemple.fr" }])
     expect(await run(repository.passwordMatches("a", "Mot-de-passe-1"))).toBe(
       true
     )
@@ -182,25 +229,25 @@ describe("AuthService · compte unique de la configuration", () => {
   })
 
   it("supprime tout autre compte que celui de la configuration", async () => {
-    const { run, repository } = setup(enabled, [
+    const { run, accounts } = setup(enabled, [
       { id: "old", email: "ancien@exemple.fr", password: "Mot-de-passe-1" }
     ])
 
     await run(syncAccount)
 
-    expect(
-      (await run(repository.accounts())).map((account) => account.email)
-    ).toEqual(["moi@exemple.fr"])
+    expect((await accounts()).map((account) => account.email)).toEqual([
+      "moi@exemple.fr"
+    ])
   })
 
   it("désactivée : ne touche pas aux comptes", async () => {
-    const { run, repository } = setup({}, [
+    const { run, accounts } = setup({ NODE_ENV: "development" }, [
       { id: "old", email: "ancien@exemple.fr", password: "x" }
     ])
 
     await run(syncAccount)
 
-    expect(await run(repository.accounts())).toEqual([
+    expect(await accounts()).toEqual([
       { id: "old", email: "ancien@exemple.fr" }
     ])
   })
@@ -214,7 +261,7 @@ describe("AuthService · compte unique de la configuration", () => {
   ])(
     "activée avec un mot de passe %s : la configuration est refusée",
     async (_case, password) => {
-      const { fail, repository, run } = setup({
+      const { fail, accounts } = setup({
         ...enabled,
         AUTH_PASSWORD: password
       })
@@ -225,14 +272,14 @@ describe("AuthService · compte unique de la configuration", () => {
       expect(error.message).toContain(
         "AUTH_PASSWORD doit faire au moins 8 caractères"
       )
-      expect(await run(repository.accounts())).toEqual([])
+      expect(await accounts()).toEqual([])
     }
   )
 
-  it.each(["AUTH_EMAIL", "AUTH_PASSWORD", "BETTER_AUTH_SECRET"])(
+  it.each(["AUTH_EMAIL", "AUTH_PASSWORD"])(
     "activée sans %s : la configuration est refusée",
     async (missing) => {
-      const { fail, repository, run } = setup(
+      const { fail, accounts } = setup(
         Object.fromEntries(
           Object.entries(enabled).filter(([name]) => name !== missing)
         )
@@ -241,7 +288,35 @@ describe("AuthService · compte unique de la configuration", () => {
       const error = await fail(syncAccount)
 
       expect(error._tag).toBe("ConfigError")
-      expect(await run(repository.accounts())).toEqual([])
+      expect(await accounts()).toEqual([])
     }
   )
+})
+
+describe("AuthService · couche d'authentification", () => {
+  async function requestedRepository(env: Record<string, string>) {
+    const requested: boolean[] = []
+    await Effect.runPromise(
+      Layer.build(
+        authLayer((betterAuthRequired) => {
+          requested.push(betterAuthRequired)
+          return authRepositoryFake()
+        })
+      ).pipe(
+        Effect.scoped,
+        Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)))
+      )
+    )
+    return requested
+  }
+
+  it("activée : le repository est construit avec Better Auth requis", async () => {
+    expect(await requestedRepository(enabled)).toEqual([true])
+  })
+
+  it("désactivée : le repository est construit sans exiger Better Auth", async () => {
+    expect(await requestedRepository({ NODE_ENV: "development" })).toEqual([
+      false
+    ])
+  })
 })

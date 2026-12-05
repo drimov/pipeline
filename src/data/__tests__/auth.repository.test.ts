@@ -1,7 +1,11 @@
-import { Effect } from "effect"
-import { beforeAll, describe, expect, it, vi } from "vite-plus/test"
+import { ConfigProvider, Effect, Layer, Option, Redacted } from "effect"
+import { describe, expect, it } from "vite-plus/test"
 
-import { makeAuthRepository, type AuthRepository } from "@/data/auth.repository"
+import {
+  authRepositoryLayer,
+  makeAuthRepository,
+  type AuthRepository
+} from "@/data/auth.repository"
 import { makeAuthRepositoryFake } from "@/data/auth.repository.fake"
 import { openDatabase } from "@/data/db"
 
@@ -9,10 +13,10 @@ const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
 
 const origin = "http://localhost:3000"
 
-beforeAll(() => {
-  vi.stubEnv("BETTER_AUTH_URL", origin)
-  vi.stubEnv("BETTER_AUTH_SECRET", "secret-de-test-pour-le-contrat-d-auth")
-})
+const betterAuthConfig = {
+  secret: Option.some(Redacted.make("secret-de-test-pour-le-contrat-d-auth")),
+  baseURL: Option.some(origin)
+}
 
 let client = 0
 
@@ -50,7 +54,10 @@ const withCookie = (cookie: string) => new Headers({ cookie })
 
 describe.each([
   ["fake", () => makeAuthRepositoryFake()],
-  ["Better Auth + Drizzle", () => makeAuthRepository(openDatabase(":memory:"))]
+  [
+    "Better Auth + Drizzle",
+    () => makeAuthRepository(openDatabase(":memory:"), betterAuthConfig)
+  ]
 ])("AuthRepository (%s)", (_, createRepository) => {
   async function setup() {
     const repository = createRepository()
@@ -135,5 +142,45 @@ describe.each([
     await run(repository.setPassword(account.id, "mot-de-passe-2"))
 
     expect(await run(repository.sessionOf(withCookie(cookie)))).toBeUndefined()
+  })
+})
+
+describe("AuthRepository (Better Auth, configuration)", () => {
+  const build = (required: boolean, env: Record<string, string>) =>
+    Effect.runPromise(
+      Effect.exit(
+        Layer.build(authRepositoryLayer(required)).pipe(
+          Effect.scoped,
+          Effect.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromEnvRecord({
+                DATABASE_PATH: ":memory:",
+                ...env
+              })
+            )
+          )
+        )
+      )
+    )
+
+  it("requise sans BETTER_AUTH_SECRET : la configuration est refusée", async () => {
+    const exit = await build(true, {})
+
+    expect(exit._tag).toBe("Failure")
+    expect(String(exit)).toContain("BETTER_AUTH_SECRET")
+  })
+
+  it("requise avec BETTER_AUTH_SECRET : la couche se construit", async () => {
+    const exit = await build(true, {
+      BETTER_AUTH_SECRET: "secret-de-test-pour-le-contrat-d-auth"
+    })
+
+    expect(exit._tag).toBe("Success")
+  })
+
+  it("non requise : la couche se construit sans BETTER_AUTH_SECRET", async () => {
+    const exit = await build(false, {})
+
+    expect(exit._tag).toBe("Success")
   })
 })

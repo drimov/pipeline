@@ -146,6 +146,14 @@ describe("Écran Clients", () => {
     )
   })
 
+  it("limite la recherche à 200 caractères", async () => {
+    await renderClients()
+
+    expect(
+      (screen.getByLabelText("Rechercher") as HTMLInputElement).maxLength
+    ).toBe(200)
+  })
+
   it("annonce qu'aucune personne ne correspond", async () => {
     await renderClients({ q: "zzz" })
 
