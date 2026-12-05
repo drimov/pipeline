@@ -73,4 +73,6 @@ Three layers, each importing only the one below: presentation (`src/routes/`, `s
 
 Dependabot opens its PRs to `dev` (`.github/dependabot.yml`; security updates follow the default branch, `dev`). Each one fires the `dependabot-dev` cloud task, set up with the `setup-dependabot` skill: it completes the update if a rule requires it, runs the checks and the unit tests, then the review circuit and auto-merge. On failure it comments the PR and opens a `bug` issue, without merging.
 
+Requires GitHub connected to the Claude account (`/web-setup`) and the Claude GitHub App installed on this repo: without it, GitHub delivers no PR event and the task never fires.
+
 To disable it: on claude.ai, open Code, then Routines, choose `dependabot-dev`, then switch it off or remove its GitHub trigger.

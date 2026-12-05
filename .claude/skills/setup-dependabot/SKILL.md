@@ -34,7 +34,7 @@ With the `schedule` skill:
 - Prompt, with `<owner>/<repo>`, `<branche>` (working branch) and `<branche de livraison>` (release branch) filled in. Cloud sessions reach GitHub through the REST API only (`gh pr` and `gh issue` use GraphQL, which is blocked there) and have no global `vp`:
 
   ```text
-  Dépôt <owner>/<repo>. Ce lancement suit l'ouverture d'une PR Dependabot vers <branche>. Traite une seule PR : celle de l'événement GitHub de ce lancement ; à défaut, la plus ancienne PR Dependabot ouverte vers <branche> sans commentaire de cette tâche.
+  Dépôt <owner>/<repo>. Ce lancement suit l'ouverture d'une PR Dependabot vers <branche>. Traite une seule PR : celle de l'événement GitHub de ce lancement ; à défaut, la plus ancienne PR Dependabot ouverte vers <branche> sans commentaire ni statut review-agent de cette tâche.
 
   Environnement :
   - GitHub uniquement par l'API REST (gh api repos/<owner>/<repo>/...) : gh pr et gh issue passent par GraphQL, bloqué ici. Auto-merge : gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge. Issues : gh api repos/<owner>/<repo>/issues, au format du skill backlog (corps dans un fichier).
@@ -46,6 +46,8 @@ With the `schedule` skill:
   3. Lance les vérifications et les tests unitaires du projet (CLAUDE.md). Si un échec existe déjà sur <branche> sans la mise à jour, ou si la mise à jour casse quelque chose : commente la PR avec l'erreur, crée une issue bug (sauf si une issue ouverte décrit déjà cet échec, cite-la alors), ne fusionne rien.
   4. Sinon, déroule le circuit de review de CLAUDE.md jusqu'au statut review-agent (gh api statuses), puis active l'auto-merge.
 
+  Aucune PR à traiter : vérifie l'accès (gh api repos/<owner>/<repo>), installe les dépendances, lance les vérifications et les tests unitaires sur <branche>, rapporte le résultat et arrête-toi sans rien modifier.
+
   Ne touche jamais <branche de livraison>. Termine par un résumé : PR traitée, fusionnée ou bloquée (avec la raison).
   ```
 
@@ -54,6 +56,5 @@ With the `schedule` skill:
 
 ## 5. Deliver
 
-- The `dependabot.yml` change and any rule change go through an issue (`backlog` skill) and a PR to the working branch, under the review circuit.
+- The `dependabot.yml` change, a README « Dependabot » section (how the task works, its prerequisites, how to disable it) and any rule change go through an issue (`backlog` skill) and a PR to the working branch, under the review circuit.
 - Report: settings enabled, open alerts, file added, task link (`https://claude.ai/code/routines/<id>`), the first run's result, and how to disable the task without a link: on claude.ai, Code, then Routines, choose `dependabot-<working branch>`, then switch it off or remove its GitHub trigger.
-- Add the same disabling steps to the project's README.
