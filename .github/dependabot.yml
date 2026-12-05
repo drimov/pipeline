@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "@vitest/coverage-v8"
     groups:
       vite-plus:
         patterns:
