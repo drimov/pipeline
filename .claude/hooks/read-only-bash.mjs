@@ -11,9 +11,10 @@ const allowedByAgent = {
 }
 const filter = /^(head|tail|grep|jq|wc|sort|uniq|cut)\b/
 const shellControl = ";&<>\n"
-const ghWriteMethod = /(^|\s)(-X|--method)(\s+|=)(?!GET\b)/i
-const ghBodyField = /(^|\s)(-f|-F|--field|--raw-field|--input)(\s|=)/
-const ghExplicitGet = /(^|\s)(-X|--method)(\s+|=)GET\b/i
+const ghWriteMethod = /(^|\s)(-X(?:\s+|=)?|--method(?:\s+|=))(?!\s|GET\b)/i
+const ghBodyField = /(^|\s)(-[fF]|--field|--raw-field|--input)/
+const ghExplicitGet = /(^|\s)(-X(?:\s+|=)?|--method(?:\s+|=))GET\b/i
+const sortOutput = /(^|\s)(-[A-Za-z]*o|--output)/
 const writingOption =
   /(^|\s)(--output|--open-files-in-pager|--fix)(\s|=|$)|(^|\s)-O/
 
@@ -22,6 +23,7 @@ function splitPipeline(command) {
   let quote = null
   for (let i = 0; i < command.length; i++) {
     const char = command[i]
+    if (char === "\\") return null
     const executes = char === "`" || (char === "$" && command[i + 1] === "(")
     if (quote === "'") {
       if (char === "'") quote = null
@@ -41,6 +43,18 @@ function splitPipeline(command) {
   return quote ? null : parts.map((part) => part.trim())
 }
 
+function writesThroughFilter(part) {
+  if (part.startsWith("sort")) return sortOutput.test(part)
+  if (part.startsWith("uniq"))
+    return (
+      part
+        .split(/\s+/)
+        .slice(1)
+        .filter((arg) => !arg.startsWith("-")).length > 1
+    )
+  return false
+}
+
 function refusal(agent, command) {
   const allowed = allowedByAgent[agent]
   if (!allowed) return `unknown agent "${agent}"`
@@ -51,6 +65,8 @@ function refusal(agent, command) {
     return `not allowed for ${agent}: ${first}`
   if (filters.some((part) => !filter.test(part)))
     return "pipe only into head, tail, grep, jq, wc, sort, uniq or cut"
+  if (filters.some(writesThroughFilter))
+    return "sort -o and uniq with an output file write files"
   if (writingOption.test(first))
     return "this option writes files or runs a command"
   if (first.startsWith("gh api")) {
