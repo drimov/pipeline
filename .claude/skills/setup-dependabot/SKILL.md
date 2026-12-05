@@ -26,6 +26,7 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 
 - `version: 2`; one `updates` entry per ecosystem found (`npm` covers pnpm), `directory: /`, `schedule.interval: weekly`. No `target-branch`: the default branch is the working branch, and once set, the entry's settings, groups included, no longer apply to security updates.
 - One `groups` entry per set of coupled packages, whose `patterns` list every name: the alias and its target (`vite`, `vite-plus`, `@voidzero-dev/vite-plus-core`). Write each set as two groups with the same `patterns`, `<name>` and `<name>-security` (`applies-to: security-updates`): a group applies to version updates only by default.
+- Then a last group `minor-and-patch` (`update-types: [minor, patch]`, `patterns: ["*"]`): a dependency goes to the first group it matches, so the coupled sets keep their own PR, all other minor and patch updates share one weekly PR, and each major update gets its own. Fewer PRs, fewer lockfile conflicts between them.
 
 ## 4. Cloud review task
 
@@ -35,7 +36,7 @@ Dependabot PRs go through the same chain as every PR: the `pr-review-<working br
 - Prompt, in English, with `<owner>/<repo>`, `<working branch>`, `<release branch>` and `<user's language>` filled in. Cloud sessions reach GitHub through the REST API only (`gh pr` and `gh issue` use GraphQL, which is blocked there) and have no global `vp`; installing Vite+ with `curl` is refused by the cloud proxy, and the project's package manager provides both `vp` and the pinned Node:
 
   ```text
-  Repo <owner>/<repo>. Triggered by an event on a PR to <working branch> (opened, updated or ready). Handle that PR only; if there is none, the oldest open non-draft PR to <working branch> whose head has no review-agent status.
+  Repo <owner>/<repo>. Triggered by an event on a PR to <working branch> (opened, updated, ready or merged). If that PR was merged, go to "After a merge". Otherwise handle that PR only; if there is none, the oldest open non-draft PR to <working branch> whose head has no review-agent status.
 
   Environment:
   - GitHub through the REST API only (gh api repos/<owner>/<repo>/...): gh pr and gh issue use GraphQL, which is blocked. Commit statuses cannot be written.
@@ -47,13 +48,15 @@ Dependabot PRs go through the same chain as every PR: the `pr-review-<working br
   3. Run the CLAUDE.md review circuit on the head commit. Findings in scope: push a fix(review) commit and stop. None left and the commit is still the head: post a comment whose first line is exactly `review-agent: success <full sha>`.
   4. Enable auto-merge: gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge.
 
+  After a merge: for each open PR to <working branch> that is in conflict (read mergeable from gh api; if it is null, wait a minute and read again): a Dependabot PR whose commits are all Dependabot's gets a comment @dependabot rebase; any other PR gets <working branch> merged into its branch, a pnpm-lock.yaml conflict resolved by running pnpm install, and a push (the push fires its review). A conflict outside the lockfile that needs a judgment call: comment the PR and open a bug issue. Then stop.
+
   No PR to handle: check access, install, run vp check and vp test on <working branch>, report, change nothing.
 
   Never touch <release branch>. Write comments and issues in <user's language>. End with a summary: PR, findings, fixes, sign-off or blocker.
   ```
 
 - Run the task once right away and read its log: it checks `gh`, `vp` and the project's tests in the cloud. If `gh api` fails, say so, disable the task and stop without attaching the trigger. A failure that also happens on the working branch becomes an issue to fix before relying on the task. If an open non-draft PR to the working branch has no `review-agent` status on its head, this run processes it instead of checking the branch: read which path the log took, and run the check again once no such PR is left.
-- Once that run reaches GitHub, attach a GitHub trigger: events `pull_request.opened`, `pull_request.synchronize` and `pull_request.ready_for_review`, filter `pr.base_branch` = `<working branch>` and `pr.draft` = `false`. Check that the response shows the filter: a saved trigger cannot be changed or removed with the tools, only on the task's page.
+- Once that run reaches GitHub, attach a GitHub trigger: events `pull_request.opened`, `pull_request.synchronize` and `pull_request.ready_for_review`, filter `pr.base_branch` = `<working branch>` and `pr.draft` = `false`. Attach a second one for merges, which leave the other PRs in conflict without firing any event on them: event `pull_request.closed`, filter `pr.base_branch` = `<working branch>` and `pr.merged` = `true`. Check that each response shows its filter: a saved trigger cannot be changed or removed with the tools, only on the task's page.
 - If the repo still has a `dependabot-<working branch>` task (`RemoteTrigger` `list`), disable it (`update` with `enabled: false`) once this task's trigger is attached: otherwise both fire on each Dependabot PR.
 - CLAUDE.md states that this task runs the review circuit and that local sessions only open the PR.
 - A Dependabot PR blocked by a failure on the working branch gets no new event once that failure is fixed: comment `@dependabot recreate` on it; Dependabot rebuilds the PR, which fires `synchronize` and a new run; recreate, not rebase, which Dependabot refuses once the task has pushed to the PR. Say it in the report and the README.
