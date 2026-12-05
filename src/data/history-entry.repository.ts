@@ -35,11 +35,11 @@ export function makeHistoryEntryRepository(
 ): HistoryEntryRepository["Service"] {
   return {
     list: () =>
-      Effect.sync(() =>
+      Effect.promise(() =>
         db.select().from(historyEntries).orderBy(insertionOrder).all()
       ),
     listByPerson: (personId) =>
-      Effect.sync(() =>
+      Effect.promise(() =>
         db
           .select()
           .from(historyEntries)
@@ -48,8 +48,8 @@ export function makeHistoryEntryRepository(
           .all()
       ),
     create: (input) =>
-      Effect.sync(() => {
-        const created = db
+      Effect.promise(async () => {
+        const created = await db
           .insert(historyEntries)
           .values(input)
           .returning()
@@ -58,8 +58,8 @@ export function makeHistoryEntryRepository(
         return created
       }),
     remove: (id) =>
-      Effect.sync(() => {
-        db.delete(historyEntries).where(eq(historyEntries.id, id)).run()
+      Effect.promise(async () => {
+        await db.delete(historyEntries).where(eq(historyEntries.id, id)).run()
       })
   }
 }

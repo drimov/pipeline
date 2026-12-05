@@ -32,11 +32,11 @@ export function makeSignatureRepository(
 ): SignatureRepository["Service"] {
   return {
     list: () =>
-      Effect.sync(() =>
+      Effect.promise(() =>
         db.select().from(signatures).orderBy(insertionOrder).all()
       ),
     listByPerson: (personId) =>
-      Effect.sync(() =>
+      Effect.promise(() =>
         db
           .select()
           .from(signatures)
@@ -45,14 +45,18 @@ export function makeSignatureRepository(
           .all()
       ),
     create: (input) =>
-      Effect.sync(() => {
-        const created = db.insert(signatures).values(input).returning().get()
+      Effect.promise(async () => {
+        const created = await db
+          .insert(signatures)
+          .values(input)
+          .returning()
+          .get()
         if (!created) throw new Error("Insertion de la signature sans retour")
         return created
       }),
     update: (id, patch) =>
-      Effect.sync(() => {
-        const updated = db
+      Effect.promise(async () => {
+        const updated = await db
           .update(signatures)
           .set(patch)
           .where(eq(signatures.id, id))

@@ -40,8 +40,8 @@ describe.each([
   ["fake", fakeRepositories],
   [
     "Drizzle",
-    () => {
-      const db = openDatabase(":memory:")
+    async () => {
+      const db = await openDatabase(":memory:")
       return {
         people: makePersonRepository(db),
         history: makeHistoryEntryRepository(db)
@@ -50,7 +50,7 @@ describe.each([
   ]
 ])("HistoryEntryRepository (%s)", (_, createRepositories) => {
   async function setup() {
-    const repositories = createRepositories()
+    const repositories = await createRepositories()
     const lea = await run(repositories.people.create(person))
     const hugo = await run(
       repositories.people.create({
@@ -122,7 +122,7 @@ describe.each([
 
 describe("HistoryEntryRepository (Drizzle, suppression en cascade)", () => {
   it("supprime l'historique avec sa personne", async () => {
-    const db = openDatabase(":memory:")
+    const db = await openDatabase(":memory:")
     const lea = await run(makePersonRepository(db).create(person))
     const history = makeHistoryEntryRepository(db)
     await run(
@@ -135,7 +135,7 @@ describe("HistoryEntryRepository (Drizzle, suppression en cascade)", () => {
       })
     )
 
-    db.delete(people).where(eq(people.id, lea.id)).run()
+    await db.delete(people).where(eq(people.id, lea.id)).run()
 
     expect(await run(history.list())).toEqual([])
   })

@@ -38,8 +38,8 @@ describe.each([
   ["fake", fakeRepositories],
   [
     "Drizzle",
-    () => {
-      const db = openDatabase(":memory:")
+    async () => {
+      const db = await openDatabase(":memory:")
       return {
         people: makePersonRepository(db),
         signatures: makeSignatureRepository(db)
@@ -48,7 +48,7 @@ describe.each([
   ]
 ])("SignatureRepository (%s)", (_, createRepositories) => {
   async function setup() {
-    const repositories = createRepositories()
+    const repositories = await createRepositories()
     const camille = await run(repositories.people.create(person))
     const signature = (signedOn: string): NewSignature => ({
       personId: camille.id,

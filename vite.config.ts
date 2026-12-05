@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite"
 import { devtools } from "@tanstack/devtools-vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import viteReact from "@vitejs/plugin-react"
+import { nitro } from "nitro/vite"
 import { defineConfig, lazyPlugins } from "vite-plus"
 
 const config = defineConfig({
@@ -79,7 +80,7 @@ const config = defineConfig({
           ],
           patterns: [
             {
-              group: ["node:sqlite"],
+              group: ["@libsql/client"],
               message:
                 "Import forbidden by the layered architecture (see .claude/rules/)."
             },
@@ -119,7 +120,7 @@ const config = defineConfig({
               ],
               patterns: [
                 {
-                  group: ["node:sqlite", "@/data/*"],
+                  group: ["@libsql/client", "@/data/*"],
                   message:
                     "Import forbidden by the layered architecture (see .claude/rules/)."
                 },
@@ -193,7 +194,7 @@ const config = defineConfig({
               patterns: [
                 {
                   group: [
-                    "node:sqlite",
+                    "@libsql/client",
                     "@/data/db",
                     "@/components/*",
                     "@/routes/*"
@@ -254,7 +255,7 @@ const config = defineConfig({
               patterns: [
                 {
                   group: [
-                    "node:sqlite",
+                    "@libsql/client",
                     "@/data/db",
                     "@/components/*",
                     "@/routes/*"
@@ -293,7 +294,7 @@ const config = defineConfig({
               patterns: [
                 {
                   group: [
-                    "node:sqlite",
+                    "@libsql/client",
                     "@/data/db",
                     "@/components/*",
                     "@/routes/*"
@@ -373,7 +374,7 @@ const config = defineConfig({
               patterns: [
                 {
                   group: [
-                    "node:sqlite",
+                    "@libsql/client",
                     "@/data/db",
                     "@/components/*",
                     "@/routes/*"
@@ -412,7 +413,7 @@ const config = defineConfig({
               ],
               patterns: [
                 {
-                  group: ["node:sqlite", "@/data/db", "@/data/*.repository"],
+                  group: ["@libsql/client", "@/data/db", "@/data/*.repository"],
                   message:
                     "Import forbidden by the layered architecture (see .claude/rules/)."
                 }
@@ -444,7 +445,7 @@ const config = defineConfig({
   },
   test: {
     // Tests never touch the development database: the app layers open a throwaway one.
-    env: { DATABASE_PATH: ":memory:" },
+    env: { TURSO_DATABASE_URL: ":memory:" },
     coverage: {
       provider: "v8",
       include: ["src/services/**/*.service.ts"],
@@ -455,7 +456,9 @@ const config = defineConfig({
         test: {
           name: "node",
           include: ["src/**/__tests__/**/*.test.ts"],
-          environment: "node"
+          environment: "node",
+          // libSQL's native driver keeps a closed database file locked until garbage collection, and Windows refuses to delete a locked file.
+          execArgv: ["--expose-gc"]
         }
       },
       {
@@ -479,6 +482,7 @@ const config = defineConfig({
     }),
     tailwindcss(),
     tanstackStart({ router: { routeFileIgnorePattern: "__tests__" } }),
+    nitro(),
     viteReact()
   ])
 })

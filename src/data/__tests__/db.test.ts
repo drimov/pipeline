@@ -8,7 +8,7 @@ import { describe, expect, it } from "vite-plus/test"
 import { databaseLayer, SqliteDatabase } from "@/data/db"
 
 describe("Base SQLite", () => {
-  it("ouvre la base au chemin DATABASE_PATH de la configuration", async () => {
+  it("ouvre la base au chemin TURSO_DATABASE_URL de la configuration", async () => {
     const folder = mkdtempSync(join(tmpdir(), "pipeline-"))
     const path = join(folder, "configuree.db")
     try {
@@ -20,7 +20,9 @@ describe("Base SQLite", () => {
           Effect.provide(databaseLayer),
           Effect.provide(
             ConfigProvider.layer(
-              ConfigProvider.fromEnvRecord({ DATABASE_PATH: path })
+              ConfigProvider.fromEnvRecord({
+                TURSO_DATABASE_URL: `file:${path}`
+              })
             )
           )
         )
@@ -28,6 +30,8 @@ describe("Base SQLite", () => {
 
       expect(existsSync(path)).toBe(true)
     } finally {
+      globalThis.gc?.()
+      await new Promise((resolve) => setTimeout(resolve, 0))
       rmSync(folder, { recursive: true, force: true })
     }
   })

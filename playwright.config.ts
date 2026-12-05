@@ -21,7 +21,10 @@ export default defineConfig({
     {
       command: `node e2e/reset-database.ts && vp dev --port ${port}`,
       url: `http://localhost:${port}`,
-      env: { DATABASE_PATH: "e2e/.data/e2e.db", AUTH_ENABLED: "false" },
+      env: {
+        TURSO_DATABASE_URL: "file:e2e/.data/e2e.db",
+        AUTH_ENABLED: "false"
+      },
       reuseExistingServer: false,
       timeout: 120_000
     },

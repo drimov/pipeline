@@ -7,12 +7,12 @@ import { signatureSeed } from "@/data/fakes/signature.seed"
 import { historyEntries, people, signatures } from "@/data/schema"
 
 export function seedDatabase(db: Database, now: DateTime.Zoned) {
-  db.transaction((tx) => {
-    tx.delete(signatures).run()
-    tx.delete(historyEntries).run()
-    tx.delete(people).run()
-    tx.insert(people).values(personSeed(now)).run()
-    tx.insert(historyEntries).values(historyEntrySeed(now)).run()
-    tx.insert(signatures).values(signatureSeed(now)).run()
+  return db.transaction(async (tx) => {
+    await tx.delete(signatures).run()
+    await tx.delete(historyEntries).run()
+    await tx.delete(people).run()
+    await tx.insert(people).values(personSeed(now)).run()
+    await tx.insert(historyEntries).values(historyEntrySeed(now)).run()
+    await tx.insert(signatures).values(signatureSeed(now)).run()
   })
 }

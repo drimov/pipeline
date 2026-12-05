@@ -67,11 +67,12 @@ describe.each([
   ["fake", () => makeAuthRepositoryFake()],
   [
     "Better Auth + Drizzle",
-    () => makeAuthRepository(openDatabase(":memory:"), betterAuthConfig)
+    async () =>
+      makeAuthRepository(await openDatabase(":memory:"), betterAuthConfig)
   ]
 ])("AuthRepository (%s)", (_, createRepository) => {
   async function setup() {
-    const repository = createRepository()
+    const repository = await createRepository()
     const account = await run(
       repository.createAccount("moi@exemple.fr", "mot-de-passe-1")
     )
@@ -158,7 +159,7 @@ describe.each([
 
 describe("AuthRepository (Better Auth derrière un proxy)", () => {
   async function setup(trustedProxies: Option.Option<ReadonlyArray<string>>) {
-    const repository = makeAuthRepository(openDatabase(":memory:"), {
+    const repository = makeAuthRepository(await openDatabase(":memory:"), {
       ...betterAuthConfig,
       trustedProxies
     })
@@ -203,7 +204,7 @@ describe("AuthRepository (Better Auth derrière un proxy)", () => {
 
   it("ferme les routes de gestion de compte inutiles", async () => {
     const repository = makeAuthRepository(
-      openDatabase(":memory:"),
+      await openDatabase(":memory:"),
       betterAuthConfig
     )
 
@@ -225,7 +226,7 @@ describe("AuthRepository (Better Auth, configuration)", () => {
           Effect.provide(
             ConfigProvider.layer(
               ConfigProvider.fromEnvRecord({
-                DATABASE_PATH: ":memory:",
+                TURSO_DATABASE_URL: ":memory:",
                 ...env
               })
             )
