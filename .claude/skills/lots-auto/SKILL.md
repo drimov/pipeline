@@ -48,5 +48,5 @@ On a stop: commit what is green, report the lot, the anomaly, the options and a 
   - at the top, the decisions taken alone, to review;
   - one `Closes #<issue>` line per lot;
   - one section per lot: plan path, checked criteria, then its tests in the format of the `lot` skill (§5).
-- With base `dev`, enable auto-merge (`gh pr merge --auto --merge`). Give the link. Never merge by hand.
+- Enable auto-merge (`gh pr merge --auto --merge`) as soon as the base is `dev`, at opening or once GitHub moves it there. Give the link. Never merge by hand.
 - Close the lot issues once the PR is merged into `dev` (`Closes` does not close them there).
