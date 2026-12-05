@@ -472,7 +472,11 @@ const config = defineConfig({
   server: { watch: { ignored: ["**/e2e/**"] } },
   resolve: { tsconfigPaths: true },
   plugins: lazyPlugins(() => [
-    devtools(),
+    // The devtools server bus and console pipe answered any website: a cross-site request could rewrite src/routes/__root.tsx (security audit, December 2026).
+    devtools({
+      eventBusConfig: { enabled: false },
+      consolePiping: { enabled: false }
+    }),
     tailwindcss(),
     tanstackStart({ router: { routeFileIgnorePattern: "__tests__" } }),
     viteReact()

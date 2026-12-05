@@ -25,6 +25,16 @@ export function run<A, E extends { readonly message: string }>(
   effect: Effect.Effect<A, E, Layer.Success<typeof appLayer>>
 ): Promise<A> {
   return runtime.runPromise(
-    effect.pipe(Effect.mapError((error) => new Error(error.message)))
+    effect.pipe(
+      Effect.mapError((error) => new Error(error.message)),
+      // Unexpected errors used to reach the browser with their raw message (SQL text, internal ids): the detail now stays in the server log (security audit, December 2026).
+      Effect.catchDefect((defect) =>
+        Effect.logError("Erreur inattendue", defect).pipe(
+          Effect.andThen(
+            Effect.fail(new Error("Une erreur inattendue est survenue."))
+          )
+        )
+      )
+    )
   )
 }

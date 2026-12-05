@@ -53,6 +53,24 @@ async function signOut(page: Page) {
   }).toPass()
 }
 
+type ServerFnCall = { url: string; method: string }
+
+async function captureServerFnCalls(page: Page, open: () => Promise<void>) {
+  const calls: ServerFnCall[] = []
+  page.on("request", (request) => {
+    if (request.url().includes("/_serverFn/"))
+      calls.push({ url: request.url(), method: request.method() })
+  })
+  await open()
+  return calls
+}
+
+const replay = (
+  page: Page,
+  call: ServerFnCall,
+  headers: Record<string, string>
+) => page.request.fetch(call.url, { method: call.method, headers })
+
 test("authentification désactivée : l'appli s'ouvre sans écran de connexion", async ({
   page
 }) => {
@@ -67,6 +85,38 @@ test("authentification désactivée : l'appli s'ouvre sans écran de connexion",
 
   await page.goto("/connexion")
   await expect(page).not.toHaveURL(/\/connexion/)
+})
+
+test("une server function appelée depuis un autre site est refusée", async ({
+  page,
+  baseURL
+}) => {
+  await page.goto("/")
+  // A click before hydration does a full-page load, rendered on the server with no server function call to capture.
+  await page.waitForLoadState("networkidle")
+  const calls = await captureServerFnCalls(page, async () => {
+    await page
+      .getByRole("navigation", { name: "Navigation principale" })
+      .getByRole("link", { name: /Pipeline/ })
+      .click()
+    await expect(page.getByRole("heading", { name: "Pipeline" })).toBeVisible()
+  })
+  expect(calls.length).toBeGreaterThan(0)
+
+  const crossSite = await Promise.all(
+    calls.map((call) =>
+      replay(page, call, {
+        origin: "https://autre-site.example",
+        "sec-fetch-site": "cross-site"
+      })
+    )
+  )
+  expect(crossSite.map((reply) => reply.status())).toEqual(calls.map(() => 403))
+
+  const sameOrigin = await Promise.all(
+    calls.map((call) => replay(page, call, { origin: baseURL ?? "" }))
+  )
+  expect(sameOrigin.map((reply) => reply.status())).not.toContain(403)
 })
 
 test.describe("authentification activée", () => {
@@ -119,25 +169,24 @@ test.describe("authentification activée", () => {
     page
   }) => {
     await signIn(page)
-    const calls: { url: string; method: string }[] = []
-    page.on("request", (request) => {
-      if (request.url().includes("/_serverFn/"))
-        calls.push({ url: request.url(), method: request.method() })
+    const calls = await captureServerFnCalls(page, async () => {
+      await page
+        .getByRole("navigation", { name: "Navigation principale" })
+        .getByRole("link", { name: /Pipeline/ })
+        .click()
+      await expect(
+        page.getByRole("heading", { name: "Pipeline" })
+      ).toBeVisible()
     })
-    await page
-      .getByRole("navigation", { name: "Navigation principale" })
-      .getByRole("link", { name: /Pipeline/ })
-      .click()
-    await expect(page.getByRole("heading", { name: "Pipeline" })).toBeVisible()
     const signedInReplies = await Promise.all(
-      calls.map((call) => page.request.fetch(call.url, { method: call.method }))
+      calls.map((call) => replay(page, call, { origin: authURL }))
     )
     expect(signedInReplies.map((reply) => reply.status())).not.toContain(401)
 
     await signOut(page)
 
     const replies = await Promise.all(
-      calls.map((call) => page.request.fetch(call.url, { method: call.method }))
+      calls.map((call) => replay(page, call, { origin: authURL }))
     )
     const refused = replies.filter((reply) => reply.status() === 401)
     expect(refused.length).toBeGreaterThan(0)

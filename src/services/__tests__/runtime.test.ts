@@ -1,3 +1,4 @@
+import { Effect } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
 import {
@@ -30,5 +31,13 @@ describe("Runtime des fonctions serveur", () => {
     expect(failure).toBeInstanceOf(Error)
     expect(failure).toEqual(new Error("Personne introuvable"))
     expect(failure).not.toHaveProperty("_tag")
+  })
+
+  it("remplace une erreur imprévue par un message générique, sans détail interne", async () => {
+    const failure = await run(
+      Effect.die(new Error("SQLITE_CONSTRAINT: people.id"))
+    ).catch((error: unknown) => error)
+
+    expect(failure).toEqual(new Error("Une erreur inattendue est survenue."))
   })
 })
