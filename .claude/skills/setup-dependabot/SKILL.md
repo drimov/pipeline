@@ -51,6 +51,7 @@ Dependabot PRs go through the same chain as every PR: the `pr-review-<working br
 
 - Run the task once right away and read its log: it checks `gh`, `vp` and the project's tests in the cloud. If `gh api` fails, say so, disable the task and stop without attaching the trigger. A failure that also happens on the working branch becomes an issue to fix before relying on the task.
 - Once that run reaches GitHub, attach a GitHub trigger: events `pull_request.opened`, `pull_request.synchronize` and `pull_request.ready_for_review`, filter `pr.base_branch` = `<working branch>` and `pr.draft` = `false`. Check that the response shows the filter: a saved trigger cannot be changed or removed with the tools, only on the task's page.
+- If the repo still has a `dependabot-<working branch>` task (`RemoteTrigger` `list`), disable it (`update` with `enabled: false`) once this task's trigger is attached: otherwise both fire on each Dependabot PR.
 - CLAUDE.md states that this task runs the review circuit and that local sessions only open the PR.
 - A Dependabot PR blocked by a failure on the working branch gets no new event once that failure is fixed: comment `@dependabot recreate` on it; Dependabot rebuilds the PR, which fires `synchronize` and a new run; recreate, not rebase, which Dependabot refuses once the task has pushed to the PR. Say it in the report and the README.
 
