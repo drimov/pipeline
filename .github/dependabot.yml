@@ -2,11 +2,16 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    target-branch: dev
     schedule:
       interval: weekly
     groups:
       vite-plus:
+        patterns:
+          - vite
+          - vite-plus
+          - "@voidzero-dev/vite-plus-core"
+      vite-plus-security:
+        applies-to: security-updates
         patterns:
           - vite
           - vite-plus
