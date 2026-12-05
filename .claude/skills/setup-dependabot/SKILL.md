@@ -28,7 +28,7 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 
 ## 4. Cloud review task
 
-Dependabot PRs go through the same chain as every PR: the `pr-review-<working branch>` cloud task. If the repo already has it (`RemoteTrigger` `list`), check that its prompt has the Dependabot step (otherwise update the prompt) and that its trigger has the events and filter below (a trigger can only be fixed on the task's page), then go on with the last two bullets of this section. Otherwise create it with the `schedule` skill:
+Dependabot PRs go through the same chain as every PR: the `pr-review-<working branch>` cloud task. If the repo already has it (`RemoteTrigger` `list`), check that its prompt has the Dependabot step (otherwise update the prompt) and that its trigger has the events and filter below (a trigger can only be fixed on the task's page), then go on from the bullet that disables a former `dependabot-<working branch>` task. Otherwise create it with the `schedule` skill:
 
 - Name `pr-review-<working branch>`, the repo as source, no connectors (`clear_mcp_connections: true`), the default model unless the user asks, no schedule.
 - Prompt, with `<owner>/<repo>`, `<branche>` (working branch) and `<branche de livraison>` (release branch) filled in. Cloud sessions reach GitHub through the REST API only (`gh pr` and `gh issue` use GraphQL, which is blocked there) and have no global `vp`:
