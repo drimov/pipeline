@@ -11,26 +11,26 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 ## 1. Check
 
 - Working branch: the one PRs target (`dev` if it exists, otherwise ask). Security updates always target the repo's default branch (`target-branch` does not apply to them): if the default branch is not the working branch, propose to make it so (`gh api -X PATCH repos/{owner}/{repo} -f default_branch=<branch>`) and wait for the OK.
-- Coupled packages: read `package.json` (`overrides`, `pnpm.overrides`) and `pnpm-workspace.yaml` (catalog). List the packages that must move together, with their aliases (e.g. `vite: npm:@voidzero-dev/vite-plus-core` moves with `vite-plus`).
-- Review gate: the working branch requires the `review-agent` check (`gh api repos/{owner}/{repo}/branches/<branch>/protection`) and the repo allows auto-merge (`gh api repos/{owner}/{repo} -q .allow_auto_merge`). Otherwise stop: Dependabot PRs would merge unreviewed, or never.
+- Coupled packages: read `package.json` (`overrides`, `pnpm.overrides`) and `pnpm-workspace.yaml` (`overrides`, `catalog`, `catalogs`). List the packages that must move together, with their aliases (e.g. `vite: npm:@voidzero-dev/vite-plus-core` moves with `vite-plus`).
+- Review gate: the working branch requires the `review-agent` check, in its classic protection (`gh api repos/{owner}/{repo}/branches/<branch>/protection -q .required_status_checks.contexts`) or in a ruleset (`gh api repos/{owner}/{repo}/rules/branches/<branch>`, rule `required_status_checks`), and the repo allows auto-merge (`gh api repos/{owner}/{repo} -q .allow_auto_merge`). Otherwise stop: Dependabot PRs would merge unreviewed, or never.
 - Cloud access: GitHub is connected to the user's Claude account, otherwise ask them to run `/web-setup` and wait.
 
 ## 2. Repo settings
 
 - `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`
 - `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`
-- List the open alerts (`gh api repos/{owner}/{repo}/dependabot/alerts`) for the report.
+- List the open alerts (`gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open'`) for the report.
 
 ## 3. `.github/dependabot.yml`
 
 - `version: 2`; one `updates` entry per ecosystem found (`npm` covers pnpm), `directory: /`, `target-branch: <working branch>`, `schedule.interval: weekly`.
-- One `groups` entry per set of coupled packages, whose `patterns` list every name: the alias and its target (`vite`, `vite-plus`, `@voidzero-dev/vite-plus-core`).
+- One `groups` entry per set of coupled packages, whose `patterns` list every name: the alias and its target (`vite`, `vite-plus`, `@voidzero-dev/vite-plus-core`). Write each group twice, once as is and once with `applies-to: security-updates`: a group applies to version updates only by default.
 
 ## 4. Weekly cloud task
 
 With the `schedule` skill:
 
-- Ask the day, hour and time zone; propose the day after Dependabot's weekly run (Monday by default), 8:00 in the user's time zone.
+- Ask the day, hour and time zone; propose the day after Dependabot's weekly run (Tuesday when Dependabot keeps its default Monday), 8:00 in the user's time zone.
 - Name `dependabot-<working branch>`, the repo as source, no connectors (`clear_mcp_connections: true`), the default model unless the user asks.
 - Prompt, with `<owner>/<repo>`, `<branche>` (working branch) and `<branche de livraison>` (release branch) filled in:
 
