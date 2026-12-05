@@ -6,14 +6,14 @@ paths:
 
 # Presentation layer
 
-- Calls services only (`@/services/*.functions`, types from `@/services/*.service`, schemas from `@/services/*.validator`).
-- Data through the route `loader` or a server function, never `useEffect`.
-- No business logic: sorting, filtering and computations come from the service.
-- shadcn components only, in `src/components/ui/` (`pnpm dlx shadcn@latest add <name>`). If none fits, create one there on their model (`cn`, theme tokens).
-- Custom components live next to the route that uses them, in a `-components/` folder (the `-` prefix keeps it out of routing). The index route sits in a group folder such as `(kanban)/` to get its own. Components shared by several routes go in `src/routes/-components/`.
-- Colors: theme token classes only (`bg-primary`, `text-muted-foreground`). New token in `src/styles.css`, light and dark.
-- Every field has its `<Label>`, every image its `alt`.
+- Data through the route `loader` or a server function.
+- No business logic (sorting, filtering, computing): the service returns it ready to show.
+- shadcn components only; if none fits, add one to `src/components/ui/` on their model.
+- Components used by one route in its `-components/` folder; shared ones in `src/routes/-components/`.
+- Theme token classes only; a new token goes in `src/styles.css`, light and dark.
+- UI labels in one shared module.
+- After a mutation: error → `toast.error(error.message)`, success → `toast.success`, then `router.invalidate()`.
 
 ## How to check
 
-`vp check` and `vp test`. In review: no loading `useEffect`, no business logic, no other native element shadcn could replace, no Tailwind palette color (`bg-red-500`).
+`vp check`, `vp test`. In review: no business logic, no Tailwind palette color.

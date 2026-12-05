@@ -19,7 +19,15 @@ const config = defineConfig({
   },
   lint: {
     ignorePatterns: ["src/routeTree.gen.ts"],
-    plugins: ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
+    plugins: [
+      "typescript",
+      "unicorn",
+      "oxc",
+      "import",
+      "react",
+      "jsx-a11y",
+      "node"
+    ],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
@@ -38,6 +46,8 @@ const config = defineConfig({
       "react/jsx-key": "error",
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
+      "react/set-state-in-effect": "error",
+      "react/no-deriving-state-in-effects": "error",
       "jsx-a11y/alt-text": "error",
       "jsx-a11y/label-has-associated-control": [
         "error",
@@ -52,9 +62,13 @@ const config = defineConfig({
           paths: [
             {
               name: "@tanstack/react-start",
-              importNames: ["createServerFn"],
+              importNames: [
+                "createServerFn",
+                "createMiddleware",
+                "createServerOnlyFn"
+              ],
               message:
-                "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
+                "Server functions and middleware only in *.functions.ts files (see .claude/rules/naming.md)."
             },
             {
               name: "effect",
@@ -88,9 +102,13 @@ const config = defineConfig({
               paths: [
                 {
                   name: "@tanstack/react-start",
-                  importNames: ["createServerFn"],
+                  importNames: [
+                    "createServerFn",
+                    "createMiddleware",
+                    "createServerOnlyFn"
+                  ],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
+                    "Server functions and middleware only in *.functions.ts files (see .claude/rules/naming.md)."
                 },
                 {
                   name: "effect",
@@ -104,6 +122,12 @@ const config = defineConfig({
                   group: ["node:sqlite", "@/data/*"],
                   message:
                     "Import forbidden by the layered architecture (see .claude/rules/)."
+                },
+                {
+                  group: ["@/services/*.service"],
+                  allowTypeImports: true,
+                  message:
+                    "Only types from services: call them through *.functions (see .claude/rules/presentation.md)."
                 }
               ]
             }
@@ -120,8 +144,24 @@ const config = defineConfig({
                 "select",
                 "textarea",
                 "label",
-                "dialog"
+                "dialog",
+                "progress",
+                "table"
               ]
+            }
+          ],
+          "node/no-process-env": "error",
+          "no-restricted-properties": [
+            "error",
+            {
+              object: "Effect",
+              property: "runPromise",
+              message: "Effects run through the services runtime only."
+            },
+            {
+              object: "Effect",
+              property: "runSync",
+              message: "Effects run through the services runtime only."
             }
           ]
         }
@@ -135,9 +175,13 @@ const config = defineConfig({
               paths: [
                 {
                   name: "@tanstack/react-start",
-                  importNames: ["createServerFn"],
+                  importNames: [
+                    "createServerFn",
+                    "createMiddleware",
+                    "createServerOnlyFn"
+                  ],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
+                    "Server functions and middleware only in *.functions.ts files (see .claude/rules/naming.md)."
                 },
                 {
                   name: "effect",
@@ -169,11 +213,29 @@ const config = defineConfig({
             "error",
             {
               name: "Date",
-              message:
-                "Get the current date from Effect's clock (DateTime.now)."
+              message: "Get the current date from Effect's clock (DateTime)."
+            }
+          ],
+          "node/no-process-env": "error",
+          "no-restricted-properties": [
+            "error",
+            {
+              object: "Effect",
+              property: "runPromise",
+              message: "Effects run through the services runtime only."
+            },
+            {
+              object: "Effect",
+              property: "runSync",
+              message: "Effects run through the services runtime only."
             }
           ]
         }
+      },
+      // The runtime is the one place that runs effects.
+      {
+        files: ["src/services/runtime.ts"],
+        rules: { "no-restricted-properties": "off" }
       },
       {
         files: ["src/services/*.functions.ts"],
@@ -219,9 +281,13 @@ const config = defineConfig({
               paths: [
                 {
                   name: "@tanstack/react-start",
-                  importNames: ["createServerFn"],
+                  importNames: [
+                    "createServerFn",
+                    "createMiddleware",
+                    "createServerOnlyFn"
+                  ],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
+                    "Server functions and middleware only in *.functions.ts files (see .claude/rules/naming.md)."
                 }
               ],
               patterns: [
@@ -254,9 +320,13 @@ const config = defineConfig({
               paths: [
                 {
                   name: "@tanstack/react-start",
-                  importNames: ["createServerFn"],
+                  importNames: [
+                    "createServerFn",
+                    "createMiddleware",
+                    "createServerOnlyFn"
+                  ],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
+                    "Server functions and middleware only in *.functions.ts files (see .claude/rules/naming.md)."
                 },
                 {
                   name: "effect",
@@ -285,6 +355,7 @@ const config = defineConfig({
         files: ["**/__tests__/**"],
         rules: {
           "no-restricted-globals": "off",
+          "no-restricted-properties": "off",
           "typescript/no-non-null-assertion": "off"
         }
       },
@@ -324,9 +395,13 @@ const config = defineConfig({
               paths: [
                 {
                   name: "@tanstack/react-start",
-                  importNames: ["createServerFn"],
+                  importNames: [
+                    "createServerFn",
+                    "createMiddleware",
+                    "createServerOnlyFn"
+                  ],
                   message:
-                    "createServerFn only in *.functions.ts files (see .claude/rules/naming.md)."
+                    "Server functions and middleware only in *.functions.ts files (see .claude/rules/naming.md)."
                 },
                 {
                   name: "effect",

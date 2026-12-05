@@ -4,6 +4,7 @@ import {
   createServerOnlyFn
 } from "@tanstack/react-start"
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server"
+import { Effect } from "effect"
 
 import * as AuthService from "@/services/auth.service"
 import { run } from "@/services/runtime"
@@ -15,15 +16,12 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(() =>
 export const requireSignIn = createMiddleware({ type: "function" }).server(
   async ({ next, serverFnMeta }) => {
     await run(
-      AuthService.requireSession(getRequest().headers, serverFnMeta)
-    ).catch((error: unknown) => {
-      if (
-        error instanceof Error &&
-        error.message === new AuthService.SignInRequired().message
+      AuthService.requireSession(getRequest().headers, serverFnMeta).pipe(
+        Effect.tapErrorTag("SignInRequired", () =>
+          Effect.sync(() => setResponseStatus(401))
+        )
       )
-        setResponseStatus(401)
-      throw error
-    })
+    )
     return next()
   }
 )

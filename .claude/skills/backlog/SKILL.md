@@ -29,13 +29,13 @@ Creation: `gh label create lot 2>/dev/null || true`
 ## Body
 
 - Written in French.
-- Lot: the user journey, its screens and the entities it wires to real data (as in lots.md), then the acceptance criteria as `- [ ]` checkboxes.
+- Lot: the user journey, its screens and the entities it creates (as in lots.md), then the acceptance criteria as `- [ ]` checkboxes.
 - Bug: what was observed, and how to reproduce it.
 - Link related issues: `Blocked by #3`, `Found during #5`.
 
 ## PR
 
-- A PR that addresses an issue contains `Closes #N`: the issue closes on merge.
+- Every PR has its issue: create it first if none exists. The PR contains `Closes #N`; it closes the issue on merge into the default branch only, so close it by hand after a merge into `dev`.
 
 ## Rules
 

@@ -15,7 +15,7 @@ Argument: a rule file ($ARGUMENTS); none means every file in `.claude/rules/`.
 ## 2. Find a standard rule
 
 - `vp lint --rules -f json` lists the rules of the installed Oxlint (plain `--rules` prints nothing under Vite+): pick from it only.
-- Common matches: `no-restricted-imports` (paths with `importNames`, patterns), `no-restricted-globals`, `unicorn/filename-case`, `react/forbid-dom-props`, `react/forbid-elements` (plain list of element names: no shared message, a comment above says why).
+- Common matches: `no-restricted-imports` (paths with `importNames`, patterns), `no-restricted-globals`, `no-restricted-properties`, `node/no-process-env`, `unicorn/filename-case`, `react/forbid-dom-props`, `react/forbid-elements` (plain list of element names: no shared message, a comment above says why).
 - No standard rule fits: ask the user. Never write a JS plugin or a custom rule on your own.
 
 ## 3. Configure
@@ -25,6 +25,7 @@ Argument: a rule file ($ARGUMENTS); none means every file in `.claude/rules/`.
 - Write everything inline in the `lint` block, no constants: a long but explicit file beats a short one to decode.
 - The last matching override wins: put the specific ones (`*.functions.ts`) after the general ones (`src/services/**`).
 - The `message` points to the rule file (`see .claude/rules/`).
+- A restriction that holds for the whole stack also goes into the `setup-oxc` skill, so a new project gets it.
 
 ## 4. Prove it blocks
 
@@ -32,6 +33,6 @@ Argument: a rule file ($ARGUMENTS); none means every file in `.claude/rules/`.
 
 ## 5. Update the rule
 
-- Keep the rule's bullets: they are read before writing code, so it is right the first time.
+- Remove from the rule the bullets lint now enforces: the lint error teaches it. Keep only what lint cannot check.
 - "How to check": `vp check` (lint included), then only what stays in review. No list of lint rule names: `vite.config.ts` is the source.
 - `vp check` and `vp test` pass.

@@ -6,22 +6,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Read INTENT.md before any work: it is the product spec (domain rules, acceptance criteria) and their single source of truth, so don't restate them here.
 
-Domain code doesn't exist yet.
-
 ## Architecture
 
-- Three layers, each importing only the one below: presentation (`src/routes/`, `src/components/ui/`) → service (`src/services/`) → data (`src/data/`). Rules per layer live in `.claude/rules/`.
+- Three layers, each importing only the one below: presentation (`src/routes/`, `src/components/`) → service (`src/services/`) → data (`src/data/`). Rules per layer live in `.claude/rules/`.
 - SQLite through Drizzle on Node's built-in `node:sqlite` (`src/data/`, file `pipeline.db`, gitignored; migrations generated in `drizzle/`). Server-only: the presentation layer reaches it through `createServerFn` in `src/services/*.functions.ts`.
 - TanStack Start (SSR), file-based routing. `src/routeTree.gen.ts` is generated (by `vp dev`/`vp build`): never edit it.
 - shadcn/ui: `pnpm dlx shadcn@latest add <name>` (`shadcn init` is interactive and unnecessary). `cn` comes from the `cn` package, not clsx + tailwind-merge.
-- Tests live next to the code they cover, in a `__tests__` folder (`src/routes/__tests__` is excluded from routing by `routeFileIgnorePattern` in `vite.config.ts`). Import from `vite-plus`/`vite-plus/test`, never `vite`/`vitest` (lint error).
-- End-to-end tests (Playwright) live in `e2e/`, one spec per lot, and cover what jsdom cannot: the real browser → server function → browser path. `vp run test:e2e` starts its own dev server on a throwaway database.
+- `__tests__` folders are excluded from routing by `routeFileIgnorePattern` in `vite.config.ts`. `vp run test:e2e` starts its own dev servers on throwaway databases.
 - `vite` is overridden to `@voidzero-dev/vite-plus-core` in both `pnpm-workspace.yaml` (catalog) and `package.json` (`pnpm.overrides`): bump them together.
 
 ## Conventions
 
-- Branches: `main` is stable; work happens on `dev`, features are merged into `dev`.
-- UI text and test descriptions are in French.
+- Branches: `main` is stable; work happens on `dev`. Every change reaches `dev` or `main` through a PR the user merges: never push to them. Every PR has its GitHub issue (`backlog` skill) and contains `Closes #N`.
+- Show a proposed change to rules, skills or PR formats, and wait for the OK before applying it.
+- Developer-facing text in English; UI text and test descriptions in French.
+- `.claude/rules/` holds stack-wide conventions, meant to move to `~/.claude/rules/` later: nothing specific to this project. Skip framework defaults and what lint enforces; link the docs only where the default knowledge is wrong (e.g. Effect v4).
+- Durable decisions go in `.claude/rules/`, `.claude/skills/` or this file, never only in memory.
+- Compliance tracker (Notion « Règles et skills »): https://app.notion.com/p/42bcef295eae81549d42c76e0bb42513
 - No comments: names carry the meaning. Only exception: a comment that records a decision or a past incident behind the code.
 
 <!--VITE PLUS START-->

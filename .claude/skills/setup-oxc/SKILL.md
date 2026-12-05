@@ -25,7 +25,7 @@ Everything inline, no constants: long but explicit.
 
 ## 3. Linter: generic baseline in the `lint` block
 
-- `plugins`: `typescript`, `unicorn`, `oxc`, `import`, `react`, `jsx-a11y`.
+- `plugins`: `typescript`, `unicorn`, `oxc`, `import`, `react`, `jsx-a11y`, `node`.
 - `jsPlugins`: `{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }` (shipped with Vite+).
 - `options: { typeAware: true, typeCheck: true }`.
 - `ignorePatterns`: generated files only (`src/routeTree.gen.ts`).
@@ -33,11 +33,12 @@ Everything inline, no constants: long but explicit.
   - `vite-plus/prefer-vite-plus-imports`, `eqeqeq`: `error`
   - `no-console`: `["warn", { allow: ["error"] }]`
   - `unicorn/filename-case`: `["error", { case: "kebabCase" }]`
-  - `typescript/no-explicit-any`, `typescript/no-non-null-assertion`, `typescript/consistent-type-imports`, `typescript/no-floating-promises`, `typescript/no-misused-promises`, `typescript/switch-exhaustiveness-check`: `error`
+  - `typescript/no-explicit-any`, `typescript/no-non-null-assertion`, `typescript/consistent-type-imports`, `typescript/no-floating-promises`, `typescript/no-misused-promises`, `typescript/switch-exhaustiveness-check`, `typescript/no-deprecated`: `error`
   - `import/no-cycle`, `import/no-relative-parent-imports`: `error`
   - `react/jsx-key`, `react-hooks/rules-of-hooks`, `react-hooks/exhaustive-deps`, `jsx-a11y/alt-text`: `error`
+  - `react/set-state-in-effect`, `react/no-deriving-state-in-effects`: `error` (effects only when needed)
   - `jsx-a11y/label-has-associated-control`: `["error", { labelComponents: ["Label"], controlComponents: ["Input", "Textarea", "SelectTrigger"] }]`
-- Override `**/__tests__/**`: `typescript/no-non-null-assertion` and `no-restricted-globals` off.
+- Override `**/__tests__/**`: `typescript/no-non-null-assertion`, `no-restricted-globals` and `no-restricted-properties` off.
 
 ## 4. Linter: three layers
 
@@ -45,23 +46,27 @@ All with `no-restricted-imports`. An override replaces the whole rule: each one 
 
 Forbidden everywhere (base `rules`), unless an override below lifts it:
 
-- `createServerFn` from `@tanstack/react-start` (`paths` + `importNames`): only in `*.functions.ts`.
+- `createServerFn`, `createMiddleware`, `createServerOnlyFn` from `@tanstack/react-start` (`paths` + `importNames`): only in `*.functions.ts`.
 - `Schema` from `effect`: only in `*.validator.ts`.
 - `node:sqlite` (`patterns`): only in `src/data/`.
+- `*.repository.fake` (`patterns`): only in tests; `@/data/fakes/*` also forbidden in services and routes.
 
 Per layer, in this order (the last matching override wins):
 
-| `files`                                                        | Also forbidden                                                 | Other rules                                                                                                                            |
-| -------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/routes/**`, `src/components/**`                           | `@/data/*`                                                     | `react/forbid-dom-props` `{ forbid: ["style"] }`; `react/forbid-elements` `{ forbid: [native elements that have a shadcn component] }` |
-| `src/services/**`                                              | `@/data/db`, `@/components/*`, `@/routes/*`                    | `no-restricted-globals` `Date` (the date is a parameter)                                                                               |
-| `src/services/*.functions.ts`                                  | same as services; `createServerFn` allowed                     | `no-restricted-globals` off (the date is created here)                                                                                 |
-| `src/services/*.validator.ts`                                  | same as services; `Schema` allowed                             |                                                                                                                                        |
-| `src/data/**`                                                  | `@/services/*`, `@/components/*`, `@/routes/*`                 |                                                                                                                                        |
-| `src/data/__tests__/**`                                        | `no-restricted-imports` off (contract tests open the database) |                                                                                                                                        |
-| `src/routes/**/__tests__/**`, `src/components/**/__tests__/**` | `@/data/db`, `@/data/*.repository` (fakes allowed)             |                                                                                                                                        |
-| `src/components/ui/**`                                         |                                                                | `react/forbid-elements` off (shadcn wraps the native elements)                                                                         |
-| `src/components/ui/label.tsx`                                  |                                                                | `jsx-a11y/label-has-associated-control` off (the shadcn Label is a bare `<label>`; call sites are checked through `labelComponents`)   |
+| `files`                                                        | Also forbidden                                                             | Other rules                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/routes/**`, `src/components/**`                           | `@/data/*`; `@/services/*.service` except types (`allowTypeImports: true`) | `react/forbid-dom-props` `{ forbid: ["style"] }`; `react/forbid-elements` `{ forbid: ["button", "input", "select", "textarea", "label", "dialog", "progress", "table"] }`; `node/no-process-env`; `no-restricted-properties` `Effect.runPromise`, `Effect.runSync` |
+| `src/services/**`                                              | `@/data/db`, `@/components/*`, `@/routes/*`, fakes and seeds               | `no-restricted-globals` `Date` (the date comes from Effect's clock); `node/no-process-env` (config through Effect `Config`); `no-restricted-properties` `Effect.runPromise`, `Effect.runSync`                                                                      |
+| `src/services/runtime.ts`                                      |                                                                            | `no-restricted-properties` off (the one place that runs effects)                                                                                                                                                                                                   |
+| `src/services/*.functions.ts`                                  | same as services; server functions and middleware allowed                  |                                                                                                                                                                                                                                                                    |
+| `src/services/*.validator.ts`                                  | same as services; `Schema` allowed                                         |                                                                                                                                                                                                                                                                    |
+| `src/data/**`                                                  | `@/services/*`, `@/components/*`, `@/routes/*`                             |                                                                                                                                                                                                                                                                    |
+| `src/data/__tests__/**`                                        | `no-restricted-imports` off (contract tests open the database)             |                                                                                                                                                                                                                                                                    |
+| `src/services/__tests__/**`                                    | `node:sqlite`, `@/data/db`, `@/components/*`, `@/routes/*` (fakes allowed) |                                                                                                                                                                                                                                                                    |
+| `src/routes/**/__tests__/**`, `src/components/**/__tests__/**` | `@/data/db`, `@/data/*.repository` (fakes allowed)                         |                                                                                                                                                                                                                                                                    |
+| `src/components/ui/**`                                         |                                                                            | `react/forbid-elements` off (shadcn wraps the native elements)                                                                                                                                                                                                     |
+| `src/components/ui/label.tsx`                                  |                                                                            | `jsx-a11y/label-has-associated-control` off (the shadcn Label is a bare `<label>`; call sites are checked through `labelComponents`)                                                                                                                               |
+| `src/components/ui/chart.tsx`, if added                        |                                                                            | `react/forbid-dom-props`, `eqeqeq`, `typescript/restrict-template-expressions` off (kept as shadcn generates it)                                                                                                                                                   |
 
 ## 5. Verify
 

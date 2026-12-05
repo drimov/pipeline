@@ -7,10 +7,9 @@ paths:
 
 # Validation
 
-- Effect Schema only, on the client (forms) and on the server (server function inputs).
-- Forms validate on the client before sending, then the server validates again: both use the same schema.
-- Schemas live in `src/services/<name>.validator.ts`, which also exports their Standard Schema for `.validator()`.
+- Effect Schema only. A form and its server function share one schema: checked on the client before sending, then on the server.
+- Server functions take its [Standard Schema (v4)](https://effect.website/docs/v4/schema/standard-schema).
 
 ## How to check
 
-`vp check`. In review: no validation without Effect Schema, forms validate before sending.
+`vp check`. In review: forms validate before sending.

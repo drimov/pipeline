@@ -48,5 +48,3 @@ Load the `frontend-design` skill first: each proposal must have its own clear di
 - `vp dev`, then open `/design-system` in light and dark.
 
 Next step: the `prototype` skill.
-
-Next step: the `mockups` skill.

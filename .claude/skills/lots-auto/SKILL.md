@@ -5,7 +5,7 @@ description: Chain the remaining lots of lots.md one after the other with the lo
 
 # lots-auto · several lots in a row, one PR
 
-The user delegates: no plan approval per lot, one PR at the end. Everything else follows the `lot` skill.
+The user delegates: no stop per lot, one PR at the end. Everything else follows the `lot` skill.
 Argument: an optional range ($ARGUMENTS), e.g. `8-12`.
 
 ## 1. Scope
@@ -16,16 +16,17 @@ Argument: an optional range ($ARGUMENTS), e.g. `8-12`.
 ## 2. Branch
 
 - One branch `lots/<first>-<last>`, from `dev` up to date, or from the branch of the last lot not merged yet.
+- Each lot on its own branch `lot-N`, merged into `lots/<first>-<last>` once green. Lots that do not depend on each other (per `lots.md`) run in parallel; the others in order, from the branch they depend on.
 - Never commit on `dev` or `main`.
 
 ## 3. Each lot, one after the other
 
 Apply the `lot` skill, with these differences:
 
-- Plan: write it to `doc/plans/plan-lot-N.md` and go on, without waiting for approval.
-- TDD, `wire-entity`, verification: unchanged. One commit per lot, `feat(lot-N): <lot title>`; `vp check`, `vp test` and `vp run test:e2e` green before the next lot.
+- Plan: saved to `doc/plans/plan-lot-N.md`; missing essential data is a major anomaly (below), not a question.
+- TDD, verification: unchanged. One commit per lot, `feat(lot-N): <lot title>`; `vp check`, `vp test` and `vp run test:e2e` green before the next lot.
 - No PR per lot.
-- Record, per lot, the numbers of its tests (see the PR format below) and every decision taken alone.
+- Record, per lot, the numbers of its tests (format of the `lot` skill, §5) and every decision taken alone.
 
 ## 4. Major anomaly: stop and report
 
@@ -46,17 +47,6 @@ On a stop: commit what is green, report the lot, the anomaly, the options and a 
 - Body, in French:
   - at the top, the decisions taken alone, to review;
   - one `Closes #<issue>` line per lot;
-  - one section per lot: plan path, checked criteria, then its tests exactly in this form:
-
-    **Tests ajoutés : U unitaires, E end-to-end.**
-
-    |                                               | Unitaires | End-to-end |
-    | --------------------------------------------- | --------: | ---------: |
-    | Au départ (avant l'implémentation) : en échec |     F / U |      F / E |
-    | Après l'implémentation : passent              |     P / U |      P / E |
-
-    Tests existants modifiés : M · supprimés : S. Tous les autres tests du projet restent verts.
-
-    Then each added test with the criterion it proves, why a test did not fail at the start, each modified or removed test with why.
+  - one section per lot: plan path, checked criteria, then its tests in the format of the `lot` skill (§5).
 - Give the link. Never merge.
 - Close the lot issues only after the user merged (the PR targets `dev`, so `Closes` does not close them).
