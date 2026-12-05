@@ -1,5 +1,6 @@
 import { cn } from "cn"
 
+import { Progress } from "@/components/ui/progress"
 import { TodayRow, todayColumns } from "@/routes/(today)/-components/today-row"
 import { formatLongDay } from "@/routes/-components/labels"
 import { PersonPanelSlot } from "@/routes/-components/person-panel"
@@ -84,7 +85,7 @@ export function TodayScreen({
                 {remaining} personnes restantes, dont {today.overdueRemaining}{" "}
                 en retard. Fais ta liste de haut en bas.
               </p>
-              <progress
+              <Progress
                 className="sr-only"
                 aria-label="Progression de la journée"
                 value={today.done}

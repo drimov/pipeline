@@ -22,7 +22,6 @@ describe("Button (shadcn)", () => {
     const { classList } = screen.getByRole("button", { name: "Annuler" })
     expect(classList.contains("border")).toBe(true)
     expect(classList.contains("px-10")).toBe(true)
-    // tailwind-merge (via cn) retire le padding par défaut écrasé
     expect(classList.contains("px-4")).toBe(false)
   })
 
