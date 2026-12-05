@@ -44,7 +44,7 @@ Argument: the lot number ($ARGUMENTS).
 
 ## 5. Open the PR
 
-- Once everything is green, push the branch and open its PR into `dev` (`gh pr create --base dev`), or into the previous lot's branch while that one is not merged (GitHub moves the base to `dev` when it is merged and deleted). Give me the link.
+- Once everything is green, push the branch and open its PR into `dev` (`gh pr create --base dev`), or into the previous lot's branch while that one is not merged (GitHub moves the base to `dev` when it is merged and deleted). Enable auto-merge (`gh pr merge --auto --merge`) as soon as the base is `dev`, at opening or once GitHub moves it there. Give me the link. Once merged into `dev`, close the lot issue.
 - In the body: `Closes #<issue>`, the checked criteria, the test for each criterion, then a « Tests » table for `vp test` and for `vp run test:e2e`:
 
   **Tests ajoutés : U unitaires, E end-to-end.**
@@ -67,5 +67,5 @@ Conventional Commits; a lot is `feat(lot-N): <lot title>`, a later fix to it `fi
 ## Rules
 
 - Stay within the lot. An out-of-scope idea: flag it, don't code it.
-- Never push to `dev` or `main`, never merge: merging is mine.
+- Never push to `dev` or `main`, never merge by hand: a PR into `dev` merges itself once `review-agent` passes; merging into `main` is mine.
 - If CLAUDE.md names a compliance tracker, update its rows at each step (prepare, plan, execute, verify, PR).
