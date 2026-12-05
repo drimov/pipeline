@@ -72,7 +72,7 @@ Three layers, each importing only the one below: presentation (`src/routes/`, `s
 
 ## CI
 
-The `ci` workflow (`.github/workflows/ci.yml`) runs on every PR to `dev` or `main`: job `check` (`vp check`, `vp test`) and job `e2e` (`vp run test:e2e` on Chromium). Both are required on `dev`, beside `review-agent`: a PR whose tests fail never merges, whatever the review says. Dependabot keeps the workflow's actions up to date.
+The `ci` workflow (`.github/workflows/ci.yml`) runs on every PR to `dev` or `main`: job `check` (`vp check`, `vp test`) and job `e2e` (`vp run test:e2e` on Chromium, split into 4 parallel `e2e-shard` jobs; `e2e` passes once all of them do). Both are required on `dev`, beside `review-agent`: a PR whose tests fail never merges, whatever the review says. Dependabot keeps the workflow's actions up to date.
 
 ## PR review and Dependabot
 
