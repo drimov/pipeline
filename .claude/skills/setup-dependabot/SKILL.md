@@ -10,7 +10,7 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 
 ## 1. Check
 
-- Working branch: the one PRs target (`dev` if it exists, otherwise ask). Security updates always target the repo's default branch (`target-branch` does not apply to them): if the default branch is not the working branch, propose to make it so (`gh api -X PATCH repos/{owner}/{repo} -f default_branch=<branch>`) and wait for the OK.
+- Working branch: the one PRs target (`dev` if it exists, otherwise ask). Security updates always target the repo's default branch (`target-branch` does not apply to them): if the default branch is not the working branch, propose to make it so (`gh api -X PATCH repos/{owner}/{repo} -f default_branch=<branch>`) and wait for the OK. If the user declines, enable alerts only in step 2: vulnerable packages are then bumped by the weekly version updates to the working branch, and the report says so.
 - Coupled packages: read `package.json` (`overrides`, `pnpm.overrides`) and `pnpm-workspace.yaml` (`overrides`, `catalog`, `catalogs`). List the packages that must move together, with their aliases (e.g. `vite: npm:@voidzero-dev/vite-plus-core` moves with `vite-plus`).
 - Review gate: the working branch requires the `review-agent` check, in its classic protection (`gh api repos/{owner}/{repo}/branches/<branch>/protection -q .required_status_checks.contexts`) or in a ruleset (`gh api repos/{owner}/{repo}/rules/branches/<branch>`, rule `required_status_checks`), and the repo allows auto-merge (`gh api repos/{owner}/{repo} -q .allow_auto_merge`). Otherwise stop: Dependabot PRs would merge unreviewed, or never.
 - Cloud access: GitHub is connected to the user's Claude account, otherwise ask them to run `/web-setup` and wait.
@@ -18,7 +18,7 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 ## 2. Repo settings
 
 - `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`
-- `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`
+- Only if the working branch is the default branch: `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`
 - List the open alerts (`gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open'`) for the report.
 
 ## 3. `.github/dependabot.yml`
