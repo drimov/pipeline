@@ -95,8 +95,8 @@ async function createAuth(db: Database, config: BetterAuthConfig["Service"]) {
 
 const credential = "credential"
 
-// node:sqlite runs Drizzle transactions synchronously: Better Auth's asynchronous
-// writes (user then credential account) cannot share one, as in its own sign-up.
+// Better Auth's writes (user then credential account) do not share a transaction,
+// as in its own sign-up.
 export function makeAuthRepository(
   db: Database,
   config: BetterAuthConfig["Service"]
