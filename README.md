@@ -78,3 +78,9 @@ Dependabot opens its PRs to `dev` (`.github/dependabot.yml`; security updates fo
 Requires GitHub connected to the Claude account (`/web-setup`) and the Claude GitHub App installed on this repo: without it, GitHub delivers no PR event and the task never fires.
 
 To disable it: on claude.ai, open Code, then Routines, choose `pr-review-dev`, then switch it off or remove its GitHub trigger.
+
+## Issue fixes
+
+Every issue opened with the `bug` or `review` label fires the `issue-fix-dev` cloud task: it fixes the issue in TDD on a `fix/issue-<n>` branch, runs the checks and unit tests, and opens a PR to `dev` with `Closes #<n>`; the PR then goes through the review circuit above. It leaves `lot` issues alone, and issues found while fixing another issue; when the fix needs a product decision, it asks on the issue instead. An issue labelled after it was opened does not fire it.
+
+To disable it: on claude.ai, open Code, then Routines, choose `issue-fix-dev`, then switch it off or remove its GitHub trigger.
