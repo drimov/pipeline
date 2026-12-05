@@ -19,17 +19,18 @@ The `pipeline.db` database (or the file named by `DATABASE_PATH`) is created on 
 
 Off by default in development and tests (`NODE_ENV=development` or `test`, set by `vp dev` and Vitest): the app opens without signing in. Anywhere else, including when `NODE_ENV` is unset, `AUTH_ENABLED` is required: without it every request is refused. To turn it on, copy `.env.example` to `.env.local` (git-ignored, never committed), fill in these variables and restart the server:
 
-| Variable             | Purpose                                                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_ENABLED`       | `true` turns authentication on; `false` turns it off; absent, it is off in development and tests, and every request is refused elsewhere          |
-| `AUTH_EMAIL`         | Email of the single account                                                                                                                       |
-| `AUTH_PASSWORD`      | Its password, at least 8 characters with a lowercase, an uppercase, a digit and a special character; hashed by Better Auth when the server starts |
-| `BETTER_AUTH_SECRET` | Secret that signs the session cookies, at least 32 random characters                                                                              |
-| `BETTER_AUTH_URL`    | Public URL of the app, e.g. `http://localhost:3000` (Better Auth checks request origins against it)                                               |
+| Variable                      | Purpose                                                                                                                                                  |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_ENABLED`                | `true` turns authentication on; `false` turns it off; absent, it is off in development and tests, and every request is refused elsewhere                 |
+| `AUTH_EMAIL`                  | Email of the single account                                                                                                                              |
+| `AUTH_PASSWORD`               | Its password, at least 8 characters with a lowercase, an uppercase, a digit and a special character; hashed by Better Auth when the server starts        |
+| `BETTER_AUTH_SECRET`          | Secret that signs the session cookies, at least 32 random characters                                                                                     |
+| `BETTER_AUTH_URL`             | Public URL of the app, e.g. `http://localhost:3000` (Better Auth checks request origins against it)                                                      |
+| `BETTER_AUTH_TRUSTED_PROXIES` | Comma-separated addresses of the reverse proxies in front of the app; without it, the sign-in limit trusts the `X-Forwarded-For` header the client sends |
 
 Generate the secret with `node -e "console.log(crypto.randomBytes(32).toString('base64'))"`.
 
-On, every page asks to sign in and every server function refuses a call without a session. The account is the configured one only: created when missing, its password reset when `AUTH_PASSWORD` changes (which signs out its sessions), any other account removed. No sign-up, no password reset. Sign-in attempts are rate limited by Better Auth (3 per 10 seconds per client address).
+On, every page asks to sign in and every server function refuses a call without a session. The account is the configured one only: created when missing, its password reset when `AUTH_PASSWORD` changes (which signs out its sessions), any other account removed. No sign-up, no password reset, and the account routes Better Auth would otherwise expose (change password or email, update or delete the user, revoke sessions) are closed. Sign-in attempts are rate limited by Better Auth (3 per 10 seconds per client address); behind a reverse proxy, set `BETTER_AUTH_TRUSTED_PROXIES` and have the proxy overwrite `X-Forwarded-For` with the real client address. Server functions refuse cross-site requests (TanStack Start CSRF middleware).
 
 ## Commands
 

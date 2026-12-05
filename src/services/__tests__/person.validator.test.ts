@@ -69,7 +69,10 @@ describe("NewPersonInput", () => {
     ["email", "lea@roy", "Adresse email invalide"],
     ["phone", "06 12 ab", "Numéro de téléphone invalide"],
     ["phone", "123", "Numéro de téléphone invalide"],
-    ["clientSince", "2024-5", "Mois invalide"]
+    ["clientSince", "2024-5", "Mois invalide"],
+    ["clientSince", "2024-13", "Mois invalide"],
+    ["followUpDate", "2026-99-99", "Date invalide"],
+    ["followUpDate", "2026-02-30", "Date invalide"]
   ])("rejette un %s mal formé", (field, value, message) => {
     expect(
       issues(newPersonInputValidator, { ...newPerson, [field]: value })
@@ -157,6 +160,14 @@ describe("SavePersonInput", () => {
     [{ amount: 12.5 }, "Montant entier en euros"],
     [
       { followUpReason: "A", followUpDate: "2026-12-09", followUpTime: "9h" },
+      "Heure invalide"
+    ],
+    [
+      {
+        followUpReason: "A",
+        followUpDate: "2026-12-09",
+        followUpTime: "25:00"
+      },
       "Heure invalide"
     ]
   ])("rejette %o", (patch, message) => {

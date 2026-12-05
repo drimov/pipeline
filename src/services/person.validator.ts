@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { DateTime, Option, Schema } from "effect"
 
 import { personTypes, refusalReasons, sources, stages } from "@/data/schema"
 import { SearchQuery } from "@/services/search.validator"
@@ -34,19 +34,35 @@ const Phone = Schema.optional(
   )
 )
 
+// A regex alone let 2026-99-99 through, and every read then failed on that date (security audit, December 2026).
+const isCalendarDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Option.contains(
+    DateTime.make(`${value}T00:00:00Z`).pipe(
+      Option.map(DateTime.formatIsoDateUtc)
+    ),
+    value
+  )
+
 const DateString = Schema.Trim.check(
-  Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/, { message: "Date invalide" })
+  Schema.makeFilter(isCalendarDate, { message: "Date invalide" })
 )
 
 const Month = Schema.optional(
   Schema.Trim.check(
-    emptyOr((value) => /^\d{4}-\d{2}$/.test(value), "Mois invalide")
+    emptyOr(
+      (value) => /^\d{4}-\d{2}$/.test(value) && isCalendarDate(`${value}-01`),
+      "Mois invalide"
+    )
   )
 )
 
 const Time = Schema.optional(
   Schema.Trim.check(
-    emptyOr((value) => /^\d{2}:\d{2}$/.test(value), "Heure invalide")
+    emptyOr(
+      (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
+      "Heure invalide"
+    )
   )
 )
 

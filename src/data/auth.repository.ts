@@ -25,6 +25,7 @@ export class BetterAuthConfig extends Context.Service<
   {
     readonly secret: Option.Option<Redacted.Redacted>
     readonly baseURL: Option.Option<string>
+    readonly trustedProxies: Option.Option<ReadonlyArray<string>>
   }
 >()("BetterAuthConfig") {
   // Not required with authentication off: Better Auth is then never loaded.
@@ -37,7 +38,14 @@ export class BetterAuthConfig extends Context.Service<
           secret: yield* required
             ? secret.pipe(Config.map(Option.some))
             : Config.option(secret),
-          baseURL: yield* Config.option(Config.String("BETTER_AUTH_URL"))
+          baseURL: yield* Config.option(Config.String("BETTER_AUTH_URL")),
+          trustedProxies: yield* Config.option(
+            Config.String("BETTER_AUTH_TRUSTED_PROXIES").pipe(
+              Config.map((value) =>
+                value.split(",").map((proxy) => proxy.trim())
+              )
+            )
+          )
         }
       })
     )
@@ -62,6 +70,25 @@ async function createAuth(db: Database, config: BetterAuthConfig["Service"]) {
     }),
     emailAndPassword: { enabled: true, disableSignUp: true },
     rateLimit: { enabled: true },
+    // Without trusted proxies, the sign-in limit was keyed on an X-Forwarded-For the client chose (security audit, December 2026).
+    advanced: {
+      ipAddress: {
+        trustedProxies: Option.match(config.trustedProxies, {
+          onNone: () => undefined,
+          onSome: (proxies) => [...proxies]
+        })
+      }
+    },
+    // The account is managed only through AUTH_EMAIL and AUTH_PASSWORD (INTENT.md).
+    disabledPaths: [
+      "/change-password",
+      "/change-email",
+      "/update-user",
+      "/delete-user",
+      "/revoke-session",
+      "/revoke-sessions",
+      "/revoke-other-sessions"
+    ],
     plugins: [tanstackStartCookies()]
   })
 }

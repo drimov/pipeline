@@ -1,8 +1,16 @@
-import { ConfigProvider, Effect, Layer, Option, Redacted } from "effect"
+import {
+  ConfigProvider,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted
+} from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
 import {
   authRepositoryLayer,
+  BetterAuthConfig,
   makeAuthRepository,
   type AuthRepository
 } from "@/data/auth.repository"
@@ -15,8 +23,11 @@ const origin = "http://localhost:3000"
 
 const betterAuthConfig = {
   secret: Option.some(Redacted.make("secret-de-test-pour-le-contrat-d-auth")),
-  baseURL: Option.some(origin)
+  baseURL: Option.some(origin),
+  trustedProxies: Option.none()
 }
+
+const proxy = "10.0.0.2"
 
 let client = 0
 
@@ -145,6 +156,66 @@ describe.each([
   })
 })
 
+describe("AuthRepository (Better Auth derrière un proxy)", () => {
+  async function setup(trustedProxies: Option.Option<ReadonlyArray<string>>) {
+    const repository = makeAuthRepository(openDatabase(":memory:"), {
+      ...betterAuthConfig,
+      trustedProxies
+    })
+    await run(repository.createAccount("moi@exemple.fr", "mot-de-passe-1"))
+    return (forwardedFor: string) =>
+      run(
+        repository.handle(
+          new Request(`${origin}/api/auth/sign-in/email`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              origin,
+              "x-forwarded-for": forwardedFor
+            },
+            body: JSON.stringify({ email: "moi@exemple.fr", password: "faux" })
+          })
+        )
+      )
+  }
+
+  it("avec le proxy déclaré, un client bloqué ne bloque pas les autres", async () => {
+    const signIn = await setup(Option.some([proxy]))
+
+    for (let attempt = 0; attempt < 3; attempt++)
+      await signIn(`198.51.100.9, ${proxy}`)
+
+    expect((await signIn(`198.51.100.9, ${proxy}`)).status).toBe(429)
+    expect((await signIn(`203.0.113.4, ${proxy}`)).status).toBe(401)
+  })
+
+  it("avec le proxy déclaré, changer l'adresse annoncée ne remet pas le compteur à zéro", async () => {
+    const signIn = await setup(Option.some([proxy]))
+
+    const statuses = []
+    for (let attempt = 1; attempt <= 4; attempt++)
+      statuses.push(
+        (await signIn(`192.0.2.${attempt}, 198.51.100.10, ${proxy}`)).status
+      )
+
+    expect(statuses).toEqual([401, 401, 401, 429])
+  })
+
+  it("ferme les routes de gestion de compte inutiles", async () => {
+    const repository = makeAuthRepository(
+      openDatabase(":memory:"),
+      betterAuthConfig
+    )
+
+    const response = await postAuth(repository, "/change-password", {
+      currentPassword: "mot-de-passe-1",
+      newPassword: "mot-de-passe-2"
+    })
+
+    expect(response.status).toBe(404)
+  })
+})
+
 describe("AuthRepository (Better Auth, configuration)", () => {
   const build = (required: boolean, env: Record<string, string>) =>
     Effect.runPromise(
@@ -176,6 +247,25 @@ describe("AuthRepository (Better Auth, configuration)", () => {
     })
 
     expect(exit._tag).toBe("Success")
+  })
+
+  it("lit les proxys de confiance séparés par des virgules", async () => {
+    const config = await Effect.runPromise(
+      Layer.build(BetterAuthConfig.layer(true)).pipe(
+        Effect.map((context) => Context.get(context, BetterAuthConfig)),
+        Effect.scoped,
+        Effect.provide(
+          ConfigProvider.layer(
+            ConfigProvider.fromEnvRecord({
+              BETTER_AUTH_SECRET: "secret-de-test-pour-le-contrat-d-auth",
+              BETTER_AUTH_TRUSTED_PROXIES: "10.0.0.2,10.0.0.3"
+            })
+          )
+        )
+      )
+    )
+
+    expect(config.trustedProxies).toEqual(Option.some(["10.0.0.2", "10.0.0.3"]))
   })
 
   it("non requise : la couche se construit sans BETTER_AUTH_SECRET", async () => {
