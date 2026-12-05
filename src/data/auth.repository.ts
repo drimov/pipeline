@@ -1,6 +1,6 @@
-import { Context, Effect, Layer } from "effect"
+import { Config, Context, Effect, Layer, Option, Redacted } from "effect"
 
-import { getDatabase, type Database } from "@/data/db"
+import { databaseLayer, SqliteDatabase, type Database } from "@/data/db"
 import { account, session, user, verification } from "@/data/schema"
 
 export type Account = { id: string; email: string }
@@ -20,9 +20,29 @@ export class AuthRepository extends Context.Service<
   }
 >()("AuthRepository") {}
 
-// BETTER_AUTH_SECRET and BETTER_AUTH_URL are read from the environment by Better Auth itself.
+// Optional: with authentication off, Better Auth is never loaded and needs neither.
+export class BetterAuthConfig extends Context.Service<
+  BetterAuthConfig,
+  {
+    readonly secret: Option.Option<Redacted.Redacted>
+    readonly baseURL: Option.Option<string>
+  }
+>()("BetterAuthConfig") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      return {
+        secret: yield* Config.option(Config.Redacted("BETTER_AUTH_SECRET")),
+        baseURL: yield* Config.option(Config.String("BETTER_AUTH_URL"))
+      }
+    })
+  )
+}
+
 // Imported on first use: with authentication off, the server never loads Better Auth.
-async function createAuth(db: Database) {
+async function createAuth(db: Database, config: BetterAuthConfig["Service"]) {
+  if (Option.isNone(config.secret))
+    throw new Error("BETTER_AUTH_SECRET manquant")
   const [{ betterAuth }, { drizzleAdapter }, { tanstackStartCookies }] =
     await Promise.all([
       import("better-auth"),
@@ -30,6 +50,8 @@ async function createAuth(db: Database) {
       import("better-auth/tanstack-start")
     ])
   return betterAuth({
+    secret: Redacted.value(config.secret.value),
+    baseURL: Option.getOrUndefined(config.baseURL),
     database: drizzleAdapter(db, {
       provider: "sqlite",
       schema: { user, session, account, verification }
@@ -44,9 +66,12 @@ const credential = "credential"
 
 // node:sqlite runs Drizzle transactions synchronously: Better Auth's asynchronous
 // writes (user then credential account) cannot share one, as in its own sign-up.
-export function makeAuthRepository(db: Database): AuthRepository["Service"] {
+export function makeAuthRepository(
+  db: Database,
+  config: BetterAuthConfig["Service"]
+): AuthRepository["Service"] {
   let auth: ReturnType<typeof createAuth> | undefined
-  const getAuth = () => (auth ??= createAuth(db))
+  const getAuth = () => (auth ??= createAuth(db, config))
   const context = async () => (await getAuth()).$context
 
   async function passwordHash(id: string) {
@@ -105,6 +130,9 @@ export function makeAuthRepository(db: Database): AuthRepository["Service"] {
   }
 }
 
-export const authRepositoryLayer = Layer.sync(AuthRepository, () =>
-  makeAuthRepository(getDatabase())
-)
+export const authRepositoryLayer = Layer.effect(
+  AuthRepository,
+  Effect.gen(function* () {
+    return makeAuthRepository(yield* SqliteDatabase, yield* BetterAuthConfig)
+  })
+).pipe(Layer.provide([databaseLayer, BetterAuthConfig.layer]))

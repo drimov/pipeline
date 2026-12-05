@@ -1,5 +1,5 @@
-import { Effect } from "effect"
-import { beforeAll, describe, expect, it, vi } from "vite-plus/test"
+import { Effect, Option, Redacted } from "effect"
+import { describe, expect, it } from "vite-plus/test"
 
 import { makeAuthRepository, type AuthRepository } from "@/data/auth.repository"
 import { makeAuthRepositoryFake } from "@/data/auth.repository.fake"
@@ -9,10 +9,10 @@ const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
 
 const origin = "http://localhost:3000"
 
-beforeAll(() => {
-  vi.stubEnv("BETTER_AUTH_URL", origin)
-  vi.stubEnv("BETTER_AUTH_SECRET", "secret-de-test-pour-le-contrat-d-auth")
-})
+const betterAuthConfig = {
+  secret: Option.some(Redacted.make("secret-de-test-pour-le-contrat-d-auth")),
+  baseURL: Option.some(origin)
+}
 
 let client = 0
 
@@ -50,7 +50,10 @@ const withCookie = (cookie: string) => new Headers({ cookie })
 
 describe.each([
   ["fake", () => makeAuthRepositoryFake()],
-  ["Better Auth + Drizzle", () => makeAuthRepository(openDatabase(":memory:"))]
+  [
+    "Better Auth + Drizzle",
+    () => makeAuthRepository(openDatabase(":memory:"), betterAuthConfig)
+  ]
 ])("AuthRepository (%s)", (_, createRepository) => {
   async function setup() {
     const repository = createRepository()
@@ -135,5 +138,18 @@ describe.each([
     await run(repository.setPassword(account.id, "mot-de-passe-2"))
 
     expect(await run(repository.sessionOf(withCookie(cookie)))).toBeUndefined()
+  })
+})
+
+describe("AuthRepository (Better Auth, configuration)", () => {
+  it("sans BETTER_AUTH_SECRET : Better Auth refuse de démarrer", async () => {
+    const repository = makeAuthRepository(openDatabase(":memory:"), {
+      ...betterAuthConfig,
+      secret: Option.none()
+    })
+
+    await expect(run(repository.accounts())).rejects.toThrow(
+      "BETTER_AUTH_SECRET"
+    )
   })
 })

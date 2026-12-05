@@ -13,15 +13,15 @@ vp install
 vp run dev
 ```
 
-The `pipeline.db` database is created on first run, and the migrations in `drizzle/` are applied to it.
+The `pipeline.db` database (or the file named by `DATABASE_PATH`) is created on first run, and the migrations in `drizzle/` are applied to it.
 
 ## Authentication
 
-Off by default: the app opens without signing in. To turn it on, put these variables in `.env.local` (git-ignored, never committed) and restart the server:
+Off by default in development: the app opens without signing in. In production (`NODE_ENV=production`), `AUTH_ENABLED` is required: without it the server refuses to start. To turn it on, copy `.env.example` to `.env.local` (git-ignored, never committed), fill in these variables and restart the server:
 
 | Variable             | Purpose                                                                                                                                           |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_ENABLED`       | `true` turns authentication on; absent or `false`, it is off                                                                                      |
+| `AUTH_ENABLED`       | `true` turns authentication on; `false` turns it off; absent, it is off in development and the server refuses to start in production              |
 | `AUTH_EMAIL`         | Email of the single account                                                                                                                       |
 | `AUTH_PASSWORD`      | Its password, at least 8 characters with a lowercase, an uppercase, a digit and a special character; hashed by Better Auth when the server starts |
 | `BETTER_AUTH_SECRET` | Secret that signs the session cookies, at least 32 random characters                                                                              |

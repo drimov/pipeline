@@ -24,6 +24,7 @@ import type {
   PersonDetail,
   PersonSummary
 } from "@/services/person.service"
+import { searchQueryMaxLength } from "@/services/search.validator"
 
 function NextFollowUp({ row }: { row: PersonSummary }) {
   if (!row.followUp || row.refused)
@@ -294,6 +295,7 @@ function SearchInput({
     <Input
       id={id}
       value={text}
+      maxLength={searchQueryMaxLength}
       placeholder="Nom, entreprise…"
       className="h-10"
       onChange={(event) => {

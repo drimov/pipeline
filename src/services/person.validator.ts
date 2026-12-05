@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 
 import { personTypes, refusalReasons, sources, stages } from "@/data/schema"
+import { SearchQuery } from "@/services/search.validator"
 
 const isFilled = Schema.isNonEmpty({ message: "Champ obligatoire" }).abort()
 
@@ -240,7 +241,7 @@ export const PeopleQuery = Schema.Struct({
       "archived"
     ])
   ),
-  query: Schema.optional(Schema.String)
+  query: Schema.optional(SearchQuery)
 })
 
 export const peopleQueryValidator = Schema.toStandardSchemaV1(

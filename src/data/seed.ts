@@ -1,10 +1,15 @@
 import { DateTime, Effect } from "effect"
 
-import { getDatabase } from "@/data/db"
+import { databaseLayer, SqliteDatabase } from "@/data/db"
 import { seedDatabase } from "@/data/seed-database"
 
-const now = Effect.runSync(
-  DateTime.nowInCurrentZone.pipe(Effect.provide(DateTime.layerCurrentZoneLocal))
+Effect.runSync(
+  Effect.gen(function* () {
+    const db = yield* SqliteDatabase
+    const now = yield* DateTime.nowInCurrentZone
+    seedDatabase(db, now)
+  }).pipe(
+    Effect.provide(databaseLayer),
+    Effect.provide(DateTime.layerCurrentZoneLocal)
+  )
 )
-
-seedDatabase(getDatabase(), now)
