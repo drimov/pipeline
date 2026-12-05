@@ -57,7 +57,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "9.15.4",
+      "version": "10.28.0",
       "onFail": "download"
     },
     "runtime": {
