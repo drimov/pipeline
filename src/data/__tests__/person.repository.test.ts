@@ -75,14 +75,17 @@ const hugo: NewPerson = {
 
 describe.each([
   ["fake", () => fakeRepositories().people],
-  ["Drizzle", () => repositoryOf(drizzleLayer(openDatabase(":memory:")))]
+  [
+    "Drizzle",
+    async () => repositoryOf(drizzleLayer(await openDatabase(":memory:")))
+  ]
 ])("PersonRepository (%s)", (_, createRepository) => {
   it("renvoie une liste vide sur une base neuve", async () => {
-    expect(await run(createRepository().list())).toEqual([])
+    expect(await run((await createRepository()).list())).toEqual([])
   })
 
   it("crée une personne avec un id et garde chaque champ", async () => {
-    const repository = createRepository()
+    const repository = await createRepository()
 
     const created = await run(repository.create(lea))
 
@@ -91,7 +94,7 @@ describe.each([
   })
 
   it("liste les personnes dans l'ordre d'ajout", async () => {
-    const repository = createRepository()
+    const repository = await createRepository()
     const first = await run(repository.create(lea))
     const second = await run(repository.create(hugo))
 
@@ -99,11 +102,11 @@ describe.each([
   })
 
   it("ne trouve pas une personne inconnue", async () => {
-    expect(await run(createRepository().get("inconnu"))).toBeUndefined()
+    expect(await run((await createRepository()).get("inconnu"))).toBeUndefined()
   })
 
   it("modifie une personne et renvoie la version à jour", async () => {
-    const repository = createRepository()
+    const repository = await createRepository()
     const created = await run(repository.create(lea))
 
     const updated = await run(
@@ -124,14 +127,14 @@ describe.each([
   })
 
   it("renvoie la personne inchangée pour une modification vide", async () => {
-    const repository = createRepository()
+    const repository = await createRepository()
     const created = await run(repository.create(lea))
 
     expect(await run(repository.update(created.id, {}))).toEqual(created)
   })
 
   it("refuse de modifier une personne inconnue", async () => {
-    const repository = createRepository()
+    const repository = await createRepository()
 
     await expect(
       run(repository.update("inconnu", { amount: 1 }))
@@ -140,7 +143,7 @@ describe.each([
   })
 
   it("ne laisse pas modifier ses lignes de l'extérieur", async () => {
-    const repository = createRepository()
+    const repository = await createRepository()
     const created = await run(repository.create(lea))
 
     created.firstName = "Autre"
@@ -158,8 +161,8 @@ describe.each([
   ["fake", fakeRepositories],
   [
     "Drizzle",
-    () => {
-      const db = openDatabase(":memory:")
+    async () => {
+      const db = await openDatabase(":memory:")
       return {
         people: makePersonRepository(db),
         history: makeHistoryEntryRepository(db)
@@ -168,7 +171,7 @@ describe.each([
   ]
 ])("PersonRepository avec historique (%s)", (_, createRepositories) => {
   it("crée une personne avec son entrée d'historique", async () => {
-    const { people, history } = createRepositories()
+    const { people, history } = await createRepositories()
 
     const created = await run(
       people.create(lea, {
@@ -192,7 +195,7 @@ describe.each([
   })
 
   it("modifie une personne avec son entrée d'historique", async () => {
-    const { people, history } = createRepositories()
+    const { people, history } = await createRepositories()
     const created = await run(people.create(lea))
 
     const updated = await run(
@@ -210,7 +213,7 @@ describe.each([
   })
 
   it("modifie une personne avec plusieurs entrées d'historique, la dernière en tête", async () => {
-    const { people, history } = createRepositories()
+    const { people, history } = await createRepositories()
     const created = await run(people.create(lea))
 
     await run(
@@ -231,7 +234,7 @@ describe.each([
   })
 
   it("modifie une personne et retire une de ses entrées d'historique ensemble", async () => {
-    const { people, history } = createRepositories()
+    const { people, history } = await createRepositories()
     const created = await run(people.create(lea))
     await run(
       people.update(created.id, { followUpDoneOn: "2026-12-04" }, [
@@ -262,7 +265,7 @@ describe("PersonRepository avec historique (Drizzle, transaction)", () => {
   const broken = { ...edited, date: null } as unknown as PersonEntry
 
   it("n'écrit ni la personne ni la modification si l'entrée d'historique échoue", async () => {
-    const db = openDatabase(":memory:")
+    const db = await openDatabase(":memory:")
     const people = makePersonRepository(db)
     const history = makeHistoryEntryRepository(db)
     const created = await run(people.create(lea))
@@ -282,16 +285,18 @@ describe("PersonRepository (Drizzle, fichier)", () => {
     const folder = mkdtempSync(join(tmpdir(), "pipeline-"))
     const path = join(folder, "test.db")
     try {
-      const first = openDatabase(path)
+      const first = await openDatabase(`file:${path}`)
       const created = await run(repositoryOf(drizzleLayer(first)).create(lea))
       first.$client.close()
 
-      const second = openDatabase(path)
+      const second = await openDatabase(`file:${path}`)
       expect(await run(repositoryOf(drizzleLayer(second)).list())).toEqual([
         created
       ])
       second.$client.close()
     } finally {
+      globalThis.gc?.()
+      await new Promise((resolve) => setTimeout(resolve, 0))
       rmSync(folder, { recursive: true, force: true })
     }
   })
@@ -314,8 +319,8 @@ describe.each([
   ["fake", fakeRepositories],
   [
     "Drizzle",
-    () => {
-      const db = openDatabase(":memory:")
+    async () => {
+      const db = await openDatabase(":memory:")
       return {
         people: makePersonRepository(db),
         history: makeHistoryEntryRepository(db),
@@ -325,7 +330,7 @@ describe.each([
   ]
 ])("PersonRepository avec signature (%s)", (_, createRepositories) => {
   it("écrit la personne, son entrée et sa signature ensemble", async () => {
-    const { people, history, signatures } = createRepositories()
+    const { people, history, signatures } = await createRepositories()
     const created = await run(people.create(lea))
 
     const updated = await run(
@@ -347,7 +352,7 @@ describe.each([
   })
 
   it("modifie la personne et sa signature ensemble", async () => {
-    const { people, signatures } = createRepositories()
+    const { people, signatures } = await createRepositories()
     const created = await run(people.create(lea))
     await run(people.update(created.id, {}, signedEntry, { create: signature }))
     const [current] = await run(signatures.listByPerson(created.id))
@@ -368,7 +373,7 @@ describe.each([
 
 describe("PersonRepository avec signature (Drizzle, transaction)", () => {
   it("n'écrit ni la personne ni son entrée si la signature échoue", async () => {
-    const db = openDatabase(":memory:")
+    const db = await openDatabase(":memory:")
     const people = makePersonRepository(db)
     const history = makeHistoryEntryRepository(db)
     const signatures = makeSignatureRepository(db)

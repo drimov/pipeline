@@ -45,38 +45,44 @@ export const entriesOf = (
 // SQLite rowid keeps insertion order, as the in-memory fake does: no column holds it.
 const insertionOrder = sql`rowid`
 
-// node:sqlite is synchronous: a Drizzle transaction must run synchronously, so the
-// person, its history entries and its signature are written here, in one transaction,
-// not by the service.
+// The person, its history entries and its signature are written here, in one
+// transaction, not by the service.
 export function makePersonRepository(
   db: Database
 ): PersonRepository["Service"] {
   return {
     list: () =>
-      Effect.sync(() => db.select().from(people).orderBy(insertionOrder).all()),
+      Effect.promise(() =>
+        db.select().from(people).orderBy(insertionOrder).all()
+      ),
     get: (id) =>
-      Effect.sync(() =>
+      Effect.promise(() =>
         db.select().from(people).where(eq(people.id, id)).get()
       ),
     create: (input, entry) =>
-      Effect.sync(() =>
-        db.transaction((tx) => {
-          const created = tx.insert(people).values(input).returning().get()
+      Effect.promise(() =>
+        db.transaction(async (tx) => {
+          const created = await tx
+            .insert(people)
+            .values(input)
+            .returning()
+            .get()
           if (!created) throw new Error("Insertion de la personne sans retour")
           if (entry)
-            tx.insert(historyEntries)
+            await tx
+              .insert(historyEntries)
               .values({ ...entry, personId: created.id })
               .run()
           return created
         })
       ),
     update: (id, patch, entry, signature, removedEntryId) =>
-      Effect.sync(() =>
-        db.transaction((tx) => {
+      Effect.promise(() =>
+        db.transaction(async (tx) => {
           const updated =
             Object.keys(patch).length === 0
-              ? tx.select().from(people).where(eq(people.id, id)).get()
-              : tx
+              ? await tx.select().from(people).where(eq(people.id, id)).get()
+              : await tx
                   .update(people)
                   .set(patch)
                   .where(eq(people.id, id))
@@ -84,7 +90,8 @@ export function makePersonRepository(
                   .get()
           if (!updated) throw new Error(`Personne introuvable : ${id}`)
           if (removedEntryId)
-            tx.delete(historyEntries)
+            await tx
+              .delete(historyEntries)
               .where(
                 and(
                   eq(historyEntries.id, removedEntryId),
@@ -93,15 +100,17 @@ export function makePersonRepository(
               )
               .run()
           for (const each of entriesOf(entry))
-            tx.insert(historyEntries)
+            await tx
+              .insert(historyEntries)
               .values({ ...each, personId: id })
               .run()
           if (signature && "create" in signature)
-            tx.insert(signatures)
+            await tx
+              .insert(signatures)
               .values({ ...signature.create, personId: id })
               .run()
           if (signature && "update" in signature) {
-            const signed = tx
+            const signed = await tx
               .update(signatures)
               .set(signature.patch)
               .where(

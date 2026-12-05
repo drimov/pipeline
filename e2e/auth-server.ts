@@ -11,7 +11,7 @@ export const authAccount = {
 
 // Throwaway values for the end-to-end server only: never used outside the tests.
 export const authServerEnv = {
-  DATABASE_PATH: ":memory:",
+  TURSO_DATABASE_URL: ":memory:",
   AUTH_ENABLED: "true",
   AUTH_EMAIL: authAccount.email,
   AUTH_PASSWORD: authAccount.password,

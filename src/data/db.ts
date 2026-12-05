@@ -1,18 +1,20 @@
-import { DatabaseSync } from "node:sqlite"
+import { createClient } from "@libsql/client"
+import { drizzle } from "drizzle-orm/libsql"
+import { migrate } from "drizzle-orm/libsql/migrator"
+import { Config, Context, Effect, Layer, Option, Redacted } from "effect"
 
-import { drizzle } from "drizzle-orm/node-sqlite"
-import { migrate } from "drizzle-orm/node-sqlite/migrator"
-import { Config, Context, Effect, Layer } from "effect"
+const isLocal = (url: string) => url === ":memory:" || url.startsWith("file:")
 
-export function openDatabase(path: string) {
-  const client = new DatabaseSync(path)
-  client.exec("PRAGMA foreign_keys = ON")
+export async function openDatabase(url: string, authToken?: string) {
+  const client = createClient({ url, authToken })
+  await client.execute("PRAGMA foreign_keys = ON")
   const db = drizzle({ client })
-  migrate(db, { migrationsFolder: "drizzle" })
+  // Turso is migrated at deploy time with `vp run db:migrate`: the drizzle/ folder is not shipped with the server.
+  if (isLocal(url)) await migrate(db, { migrationsFolder: "drizzle" })
   return db
 }
 
-export type Database = ReturnType<typeof openDatabase>
+export type Database = Awaited<ReturnType<typeof openDatabase>>
 
 export class SqliteDatabase extends Context.Service<SqliteDatabase, Database>()(
   "SqliteDatabase"
@@ -20,15 +22,19 @@ export class SqliteDatabase extends Context.Service<SqliteDatabase, Database>()(
 
 export class DatabaseConfig extends Context.Service<
   DatabaseConfig,
-  { readonly path: string }
+  {
+    readonly url: string
+    readonly authToken: Option.Option<Redacted.Redacted>
+  }
 >()("DatabaseConfig") {
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
       return {
-        path: yield* Config.String("DATABASE_PATH").pipe(
-          Config.withDefault("pipeline.db")
-        )
+        url: yield* Config.String("TURSO_DATABASE_URL").pipe(
+          Config.withDefault("file:pipeline.db")
+        ),
+        authToken: yield* Config.option(Config.Redacted("TURSO_AUTH_TOKEN"))
       }
     })
   )
@@ -37,7 +43,12 @@ export class DatabaseConfig extends Context.Service<
 export const databaseLayer = Layer.effect(
   SqliteDatabase,
   Effect.gen(function* () {
-    const { path } = yield* DatabaseConfig
-    return openDatabase(path)
+    const { url, authToken } = yield* DatabaseConfig
+    return yield* Effect.promise(() =>
+      openDatabase(
+        url,
+        Option.getOrUndefined(Option.map(authToken, Redacted.value))
+      )
+    )
   })
 ).pipe(Layer.provide(DatabaseConfig.layer))

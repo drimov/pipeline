@@ -1,8 +1,11 @@
 import { defineConfig } from "drizzle-kit"
 
 export default defineConfig({
-  dialect: "sqlite",
+  dialect: "turso",
   schema: "./src/data/schema.ts",
   out: "./drizzle",
-  dbCredentials: { url: process.env.DATABASE_PATH ?? "pipeline.db" }
+  dbCredentials: {
+    url: process.env.TURSO_DATABASE_URL ?? "file:pipeline.db",
+    authToken: process.env.TURSO_AUTH_TOKEN
+  }
 })

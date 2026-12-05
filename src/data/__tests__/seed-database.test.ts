@@ -22,9 +22,9 @@ const run = <A>(effect: Effect.Effect<A>) => Effect.runPromise(effect)
 
 describe("Chargement des données de démonstration", () => {
   it("charge les personnes et leur historique dans une base vide", async () => {
-    const db = openDatabase(":memory:")
+    const db = await openDatabase(":memory:")
 
-    seedDatabase(db, now)
+    await seedDatabase(db, now)
 
     expect(await run(makePersonRepository(db).list())).toEqual(personSeed(now))
     expect(
@@ -40,7 +40,7 @@ describe("Chargement des données de démonstration", () => {
   })
 
   it("remplace les données au lieu de les dupliquer", async () => {
-    const db = openDatabase(":memory:")
+    const db = await openDatabase(":memory:")
     await run(
       makePersonRepository(db).create({
         ...personSeed(now)[0]!,
@@ -48,8 +48,8 @@ describe("Chargement des données de démonstration", () => {
       })
     )
 
-    seedDatabase(db, now)
-    seedDatabase(db, now)
+    await seedDatabase(db, now)
+    await seedDatabase(db, now)
 
     expect(await run(makePersonRepository(db).list())).toHaveLength(
       personSeed(now).length
@@ -60,10 +60,10 @@ describe("Chargement des données de démonstration", () => {
   })
 
   it("charge les signatures, sans les dupliquer", async () => {
-    const db = openDatabase(":memory:")
+    const db = await openDatabase(":memory:")
 
-    seedDatabase(db, now)
-    seedDatabase(db, now)
+    await seedDatabase(db, now)
+    await seedDatabase(db, now)
 
     expect(await run(makeSignatureRepository(db).list())).toEqual(
       signatureSeed(now)

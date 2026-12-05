@@ -12,29 +12,31 @@ function earlier<Day extends string | null>(day: Day, days: number): Day {
 
 // The server clock cannot be moved: moving a person's dates back by N days
 // in the e2e database is how a test sees that person N days later.
-export function moveBack(personId: string, days: number) {
-  const db = openDatabase("e2e/.data/e2e.db")
+export async function moveBack(personId: string, days: number) {
+  const db = await openDatabase("file:e2e/.data/e2e.db")
   try {
-    db.transaction((tx) => {
-      const person = tx
+    await db.transaction(async (tx) => {
+      const person = await tx
         .select()
         .from(people)
         .where(eq(people.id, personId))
         .get()
       if (!person) throw new Error(`Personne introuvable : ${personId}`)
-      tx.update(people)
+      await tx
+        .update(people)
         .set({
           followUpDate: earlier(person.followUpDate, days),
           followUpDoneOn: earlier(person.followUpDoneOn, days)
         })
         .where(eq(people.id, personId))
         .run()
-      for (const entry of tx
+      for (const entry of await tx
         .select()
         .from(historyEntries)
         .where(eq(historyEntries.personId, personId))
         .all())
-        tx.update(historyEntries)
+        await tx
+          .update(historyEntries)
           .set({ date: earlier(entry.date, days) })
           .where(eq(historyEntries.id, entry.id))
           .run()

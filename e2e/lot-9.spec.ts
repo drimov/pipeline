@@ -90,7 +90,7 @@ test("les relances en retard viennent avant celles du jour", async ({
 }) => {
   const late = uniqueName("Margaux")
   const due = uniqueName("Thomas")
-  moveBack(await addDueToday(page, late), 2)
+  await moveBack(await addDueToday(page, late), 2)
   await addDueToday(page, due)
 
   await openToday(page)
@@ -161,8 +161,8 @@ test("le lendemain de « Fait », la personne n’est plus dans Aujourd’hui sa
   await panel.getByRole("button", { name: "Enregistrer" }).click()
   await expect(panel.getByLabel("Motif")).toHaveCount(0)
 
-  moveBack(closedId, 1)
-  moveBack(replannedId, 1)
+  await moveBack(closedId, 1)
+  await moveBack(replannedId, 1)
   await openToday(page)
 
   await expect(group(page, "Aujourd’hui").getByText(replanned)).toBeVisible()

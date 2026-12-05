@@ -4,7 +4,7 @@ Mini CRM for freelancers and sole proprietors. See [INTENT.md](./INTENT.md).
 
 ## Stack
 
-TanStack Start · React · TypeScript · Tailwind CSS · shadcn/ui · SQLite (`node:sqlite`) · Drizzle · Effect · Vite+ · pnpm
+TanStack Start · React · TypeScript · Tailwind CSS · shadcn/ui · SQLite (libSQL: local file, Turso in production) · Drizzle · Nitro · Effect · Vite+ · pnpm
 
 ## Getting started
 
@@ -13,7 +13,20 @@ vp install
 vp run dev
 ```
 
-The `pipeline.db` database (or the file named by `DATABASE_PATH`) is created on first run, and the migrations in `drizzle/` are applied to it.
+The `pipeline.db` database (or the database named by `TURSO_DATABASE_URL`) is created on first run. The migrations in `drizzle/` are applied when the server opens a local database (`file:` or `:memory:`); a Turso database is migrated with `vp run db:migrate`.
+
+## Deployment
+
+Vercel with the Nitro plugin of TanStack Start, and the database on Turso. `vp build` writes the Nitro output to `.output/` (on Vercel, Nitro switches to its Vercel preset on its own); `vp run start` serves a local build. Before a deployment that adds a migration, apply it to Turso, with the database's values in the environment:
+
+```powershell
+$env:TURSO_DATABASE_URL = "<libsql://…>"; $env:TURSO_AUTH_TOKEN = "<token>"; vp run db:migrate
+```
+
+| Variable             | Purpose                                                                     |
+| -------------------- | --------------------------------------------------------------------------- |
+| `TURSO_DATABASE_URL` | Database URL: `libsql://…` on Turso; defaults to `file:pipeline.db` locally |
+| `TURSO_AUTH_TOKEN`   | Turso database token; not needed for a local file                           |
 
 ## Authentication
 
@@ -30,7 +43,7 @@ Off by default in development and tests (`NODE_ENV=development` or `test`, set b
 
 Generate the secret with `node -e "console.log(crypto.randomBytes(32).toString('base64'))"`.
 
-On, every page asks to sign in and every server function refuses a call without a session. The account is the configured one only: created when missing, its password reset when `AUTH_PASSWORD` changes (which signs out its sessions), any other account removed. No sign-up, no password reset, and the account routes Better Auth would otherwise expose (change password or email, update or delete the user, revoke sessions) are closed. Sign-in attempts are rate limited by Better Auth (3 per 10 seconds per client address); behind a reverse proxy, set `BETTER_AUTH_TRUSTED_PROXIES` and have the proxy overwrite `X-Forwarded-For` with the real client address. Server functions refuse cross-site requests (TanStack Start CSRF middleware).
+On, every page asks to sign in and every server function refuses a call without a session. The account is the configured one only: created when missing, its password reset when `AUTH_PASSWORD` changes (which signs out its sessions), any other account removed. No sign-up, no password reset, and the account routes Better Auth would otherwise expose (change password or email, update or delete the user, revoke sessions) are closed. Sign-in attempts are rate limited by Better Auth (3 per 10 seconds per client address); behind your own reverse proxy, set `BETTER_AUTH_TRUSTED_PROXIES` and have the proxy overwrite `X-Forwarded-For` with the real client address. On Vercel, leave it unset: Vercel already overwrites `X-Forwarded-For` with the client address. Server functions refuse cross-site requests (TanStack Start CSRF middleware).
 
 ## Commands
 
@@ -42,6 +55,8 @@ On, every page asks to sign in and every server function refuses a call without 
 | `vp test --coverage` | Tests with coverage (100% required on services)                                                                                                         |
 | `vp run test:e2e`    | End-to-end tests (Playwright, `e2e/`) on two dev servers with throwaway databases: authentication off (port 3100, or `E2E_PORT`) and on (the next port) |
 | `vp run db:generate` | Generates a migration in `drizzle/` after a change to `src/data/schema.ts`                                                                              |
+| `vp run db:migrate`  | Applies the migrations of `drizzle/` to the database of `TURSO_DATABASE_URL` (Turso, before a deployment)                                               |
+| `vp run start`       | Serves the production build (`vp build` first)                                                                                                          |
 
 Before the first end-to-end run, install the browser: `vp exec playwright install chromium`.
 

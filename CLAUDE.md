@@ -9,8 +9,8 @@ Read INTENT.md before any work: it is the product spec (domain rules, acceptance
 ## Architecture
 
 - Three layers, each importing only the one below: presentation (`src/routes/`, `src/components/`) → service (`src/services/`) → data (`src/data/`). Rules per layer live in `.claude/rules/`.
-- SQLite through Drizzle on Node's built-in `node:sqlite` (`src/data/`, file `pipeline.db`, gitignored; migrations generated in `drizzle/`). Server-only: the presentation layer reaches it through `createServerFn` in `src/services/*.functions.ts`.
-- TanStack Start (SSR), file-based routing. `src/routeTree.gen.ts` is generated (by `vp dev`/`vp build`): never edit it.
+- SQLite through Drizzle on libSQL (`@libsql/client`, `src/data/`): a local file in development (`file:pipeline.db`, gitignored), `:memory:` in tests, Turso in production. Migrations are generated in `drizzle/`, applied on open for a local database and with `vp run db:migrate` on Turso. Server-only: the presentation layer reaches it through `createServerFn` in `src/services/*.functions.ts`.
+- TanStack Start (SSR), file-based routing, built with its Nitro plugin (deployed on Vercel). `src/routeTree.gen.ts` is generated (by `vp dev`/`vp build`): never edit it.
 - shadcn/ui: `pnpm dlx shadcn@latest add <name>` (`shadcn init` is interactive and unnecessary). `cn` comes from the `cn` package, not clsx + tailwind-merge.
 - `__tests__` folders are excluded from routing by `routeFileIgnorePattern` in `vite.config.ts`. `vp run test:e2e` starts its own dev servers on throwaway databases.
 - pnpm is pinned in `devEngines.packageManager` to the version cloud sessions run (10.28.0): the lockfile format follows it, and CI installs with a frozen lockfile, so a mismatch fails every PR. Bump it when the cloud's pnpm changes.
