@@ -31,14 +31,14 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 Dependabot PRs go through the same chain as every PR: the `pr-review-<working branch>` cloud task. If the repo already has it (`RemoteTrigger` `list`), check that its prompt has the Dependabot step (otherwise update the prompt) and that its trigger has the events and filter below (a trigger can only be fixed on the task's page), then go on from the bullet that disables a former `dependabot-<working branch>` task. Otherwise create it with the `schedule` skill:
 
 - Name `pr-review-<working branch>`, the repo as source, no connectors (`clear_mcp_connections: true`), the default model unless the user asks, no schedule.
-- Prompt, with `<owner>/<repo>`, `<branche>` (working branch) and `<branche de livraison>` (release branch) filled in. Cloud sessions reach GitHub through the REST API only (`gh pr` and `gh issue` use GraphQL, which is blocked there) and have no global `vp`:
+- Prompt, with `<owner>/<repo>`, `<branche>` (working branch) and `<branche de livraison>` (release branch) filled in. Cloud sessions reach GitHub through the REST API only (`gh pr` and `gh issue` use GraphQL, which is blocked there) and have no global `vp`; installing Vite+ with `curl` is refused by the cloud proxy, and the project's package manager provides both `vp` and the pinned Node:
 
   ```text
   Dépôt <owner>/<repo>. Ce lancement suit un événement sur une PR vers <branche> (ouverte, mise à jour ou prête). Traite cette seule PR : celle de l'événement ; à défaut, la plus ancienne PR ouverte vers <branche>, hors brouillon, dont le dernier commit n'a pas de statut review-agent.
 
   Environnement :
   - GitHub uniquement par l'API REST (gh api repos/<owner>/<repo>/...) : gh pr et gh issue passent par GraphQL, bloqué ici. Commentaires : issues/<n>/comments. Issues : issues (corps dans un fichier). Statut : statuses/<sha>. Auto-merge : gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge.
-  - Installe Vite+ (curl -fsSL https://vite.plus | bash), puis vp install : il prend la version de Node du projet.
+  - Installe les dépendances avec le gestionnaire du projet (pnpm install installe aussi le Node fixé par devEngines.runtime), puis lance vp par lui (pnpm exec vp). N'installe pas Vite+ par curl : le proxy du cloud le refuse.
 
   Étapes :
   1. Récupère la branche de la PR.
