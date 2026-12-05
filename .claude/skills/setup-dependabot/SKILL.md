@@ -34,15 +34,15 @@ Dependabot PRs go through the same chain as every PR: the `pr-review-<working br
 - Prompt, with `<owner>/<repo>`, `<branche>` (working branch) and `<branche de livraison>` (release branch) filled in. Cloud sessions reach GitHub through the REST API only (`gh pr` and `gh issue` use GraphQL, which is blocked there) and have no global `vp`:
 
   ```text
-  Dépôt <owner>/<repo>. Ce lancement suit un événement sur une PR vers <branche> (ouverte, mise à jour ou prête). Traite cette seule PR : celle de l'événement ; à défaut, la plus ancienne PR ouverte vers <branche> dont le dernier commit n'a pas de statut review-agent.
+  Dépôt <owner>/<repo>. Ce lancement suit un événement sur une PR vers <branche> (ouverte, mise à jour ou prête). Traite cette seule PR : celle de l'événement ; à défaut, la plus ancienne PR ouverte vers <branche>, hors brouillon, dont le dernier commit n'a pas de statut review-agent.
 
   Environnement :
-  - GitHub uniquement par l'API REST (gh api repos/<owner>/<repo>/...) : gh pr et gh issue passent par GraphQL, bloqué ici. Commentaires : issues/<n>/comments. Issues : issues (corps dans un fichier). Statut : statuses/<sha>. Auto-merge : gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge. L'agent review lit le diff avec git diff origin/<branche>...HEAD et la PR avec gh api, pas avec gh pr.
+  - GitHub uniquement par l'API REST (gh api repos/<owner>/<repo>/...) : gh pr et gh issue passent par GraphQL, bloqué ici. Commentaires : issues/<n>/comments. Issues : issues (corps dans un fichier). Statut : statuses/<sha>. Auto-merge : gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge.
   - Installe Vite+ (curl -fsSL https://vite.plus | bash), puis vp install : il prend la version de Node du projet.
 
   Étapes :
   1. Récupère la branche de la PR.
-  2. PR de Dependabot : complète la mise à jour si une règle de CLAUDE.md l'exige (paquets qui montent ensemble, commit fix(deps)), puis lance vp check et vp test. En cas d'échec : commente la PR, crée une issue bug (ou cite celle qui décrit déjà l'échec), arrête-toi sans fusionner.
+  2. PR de Dependabot : complète la mise à jour si une règle de CLAUDE.md l'exige (paquets qui montent ensemble) : commite en fix(deps), pousse et arrête-toi, le push relance la tâche. Sinon lance vp check et vp test. En cas d'échec : commente la PR, crée une issue bug (ou cite celle qui décrit déjà l'échec) qui dit de commenter @dependabot rebase sur la PR une fois l'échec corrigé, et arrête-toi sans fusionner.
   3. Déroule le circuit de review de CLAUDE.md sur le dernier commit : corrections poussées en fix(review) puis arrêt (le push relance la tâche), ou statut review-agent s'il ne reste rien dans le périmètre.
   4. Active l'auto-merge s'il ne l'est pas.
 
@@ -52,6 +52,7 @@ Dependabot PRs go through the same chain as every PR: the `pr-review-<working br
 - Run the task once right away and read its log: it checks `gh`, `vp` and the project's tests in the cloud. If `gh api` fails, say so, disable the task and stop without attaching the trigger. A failure that also happens on the working branch becomes an issue to fix before relying on the task.
 - Once that run reaches GitHub, attach a GitHub trigger: events `pull_request.opened`, `pull_request.synchronize` and `pull_request.ready_for_review`, filter `pr.base_branch` = `<working branch>` and `pr.draft` = `false`. Check that the response shows the filter: a saved trigger cannot be changed or removed with the tools, only on the task's page.
 - CLAUDE.md states that this task runs the review circuit and that local sessions only open the PR.
+- A Dependabot PR blocked by a failure on the working branch gets no new event once that failure is fixed: comment `@dependabot rebase` on it; the rebase fires `synchronize` and a new run. Say it in the report and the README.
 
 ## 5. Deliver
 
