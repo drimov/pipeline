@@ -1,4 +1,4 @@
-import { Config, Context, Data, Effect, Layer, Redacted } from "effect"
+import { Config, Context, Data, Effect, Layer, Option, Redacted } from "effect"
 
 import { AuthRepository } from "@/data/auth.repository"
 import { AuthPassword } from "@/services/auth.validator"
@@ -23,13 +23,15 @@ export class AuthConfig extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const environment = yield* Config.String("NODE_ENV").pipe(
-        Config.withDefault("development")
+      const environment = yield* Config.option(Config.String("NODE_ENV"))
+      // Fails closed: outside an explicit development or test environment, AUTH_ENABLED is required rather than defaulting to an open app.
+      const local = Option.exists(
+        environment,
+        (name) => name === "development" || name === "test"
       )
-      // Production fails closed: without AUTH_ENABLED the server refuses to start rather than open the data to anyone.
-      const enabled = yield* environment === "production"
-        ? Config.Boolean("AUTH_ENABLED")
-        : Config.Boolean("AUTH_ENABLED").pipe(Config.withDefault(false))
+      const enabled = yield* local
+        ? Config.Boolean("AUTH_ENABLED").pipe(Config.withDefault(false))
+        : Config.Boolean("AUTH_ENABLED")
       if (!enabled) return { enabled: false } as const
       return {
         enabled: true,

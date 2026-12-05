@@ -1,7 +1,11 @@
-import { Effect, Option, Redacted } from "effect"
+import { ConfigProvider, Effect, Layer, Option, Redacted } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
-import { makeAuthRepository, type AuthRepository } from "@/data/auth.repository"
+import {
+  authRepositoryLayer,
+  makeAuthRepository,
+  type AuthRepository
+} from "@/data/auth.repository"
 import { makeAuthRepositoryFake } from "@/data/auth.repository.fake"
 import { openDatabase } from "@/data/db"
 
@@ -142,14 +146,41 @@ describe.each([
 })
 
 describe("AuthRepository (Better Auth, configuration)", () => {
-  it("sans BETTER_AUTH_SECRET : Better Auth refuse de démarrer", async () => {
-    const repository = makeAuthRepository(openDatabase(":memory:"), {
-      ...betterAuthConfig,
-      secret: Option.none()
+  const build = (required: boolean, env: Record<string, string>) =>
+    Effect.runPromise(
+      Effect.exit(
+        Layer.build(authRepositoryLayer(required)).pipe(
+          Effect.scoped,
+          Effect.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromEnvRecord({
+                DATABASE_PATH: ":memory:",
+                ...env
+              })
+            )
+          )
+        )
+      )
+    )
+
+  it("requise sans BETTER_AUTH_SECRET : la configuration est refusée", async () => {
+    const exit = await build(true, {})
+
+    expect(exit._tag).toBe("Failure")
+    expect(String(exit)).toContain("BETTER_AUTH_SECRET")
+  })
+
+  it("requise avec BETTER_AUTH_SECRET : la couche se construit", async () => {
+    const exit = await build(true, {
+      BETTER_AUTH_SECRET: "secret-de-test-pour-le-contrat-d-auth"
     })
 
-    await expect(run(repository.accounts())).rejects.toThrow(
-      "BETTER_AUTH_SECRET"
-    )
+    expect(exit._tag).toBe("Success")
+  })
+
+  it("non requise : la couche se construit sans BETTER_AUTH_SECRET", async () => {
+    const exit = await build(false, {})
+
+    expect(exit._tag).toBe("Success")
   })
 })

@@ -17,11 +17,11 @@ The `pipeline.db` database (or the file named by `DATABASE_PATH`) is created on 
 
 ## Authentication
 
-Off by default in development: the app opens without signing in. In production (`NODE_ENV=production`), `AUTH_ENABLED` is required: without it the server refuses to start. To turn it on, copy `.env.example` to `.env.local` (git-ignored, never committed), fill in these variables and restart the server:
+Off by default in development and tests (`NODE_ENV=development` or `test`, set by `vp dev` and Vitest): the app opens without signing in. Anywhere else, including when `NODE_ENV` is unset, `AUTH_ENABLED` is required: without it every request is refused. To turn it on, copy `.env.example` to `.env.local` (git-ignored, never committed), fill in these variables and restart the server:
 
 | Variable             | Purpose                                                                                                                                           |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_ENABLED`       | `true` turns authentication on; `false` turns it off; absent, it is off in development and the server refuses to start in production              |
+| `AUTH_ENABLED`       | `true` turns authentication on; `false` turns it off; absent, it is off in development and tests, and every request is refused elsewhere          |
 | `AUTH_EMAIL`         | Email of the single account                                                                                                                       |
 | `AUTH_PASSWORD`      | Its password, at least 8 characters with a lowercase, an uppercase, a digit and a special character; hashed by Better Auth when the server starts |
 | `BETTER_AUTH_SECRET` | Secret that signs the session cookies, at least 32 random characters                                                                              |

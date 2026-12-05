@@ -20,7 +20,6 @@ export class AuthRepository extends Context.Service<
   }
 >()("AuthRepository") {}
 
-// Optional: with authentication off, Better Auth is never loaded and needs neither.
 export class BetterAuthConfig extends Context.Service<
   BetterAuthConfig,
   {
@@ -28,15 +27,20 @@ export class BetterAuthConfig extends Context.Service<
     readonly baseURL: Option.Option<string>
   }
 >()("BetterAuthConfig") {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      return {
-        secret: yield* Config.option(Config.Redacted("BETTER_AUTH_SECRET")),
-        baseURL: yield* Config.option(Config.String("BETTER_AUTH_URL"))
-      }
-    })
-  )
+  // Not required with authentication off: Better Auth is then never loaded.
+  static readonly layer = (required: boolean) =>
+    Layer.effect(
+      this,
+      Effect.gen(function* () {
+        const secret = Config.Redacted("BETTER_AUTH_SECRET")
+        return {
+          secret: yield* required
+            ? secret.pipe(Config.map(Option.some))
+            : Config.option(secret),
+          baseURL: yield* Config.option(Config.String("BETTER_AUTH_URL"))
+        }
+      })
+    )
 }
 
 // Imported on first use: with authentication off, the server never loads Better Auth.
@@ -130,9 +134,12 @@ export function makeAuthRepository(
   }
 }
 
-export const authRepositoryLayer = Layer.effect(
-  AuthRepository,
-  Effect.gen(function* () {
-    return makeAuthRepository(yield* SqliteDatabase, yield* BetterAuthConfig)
-  })
-).pipe(Layer.provide([databaseLayer, BetterAuthConfig.layer]))
+export const authRepositoryLayer = (betterAuthRequired: boolean) =>
+  Layer.effect(
+    AuthRepository,
+    Effect.gen(function* () {
+      return makeAuthRepository(yield* SqliteDatabase, yield* BetterAuthConfig)
+    })
+  ).pipe(
+    Layer.provide([databaseLayer, BetterAuthConfig.layer(betterAuthRequired)])
+  )

@@ -67,16 +67,29 @@ function setup(env: Record<string, string>, seed: Seed = []) {
 }
 
 describe("AuthService · accès", () => {
-  it("désactivée par défaut : ni les pages ni les server functions n'exigent de connexion", async () => {
-    const { run } = setup({})
+  it.each(["development", "test"])(
+    "en %s, désactivée par défaut : ni les pages ni les server functions n'exigent de connexion",
+    async (environment) => {
+      const { run } = setup({ NODE_ENV: environment })
 
-    expect(await run(authState(new Headers()))).toEqual({
-      required: false,
-      signedIn: false
-    })
-    await expect(
-      run(requireSession(new Headers(), pipelineFn))
-    ).resolves.toBeUndefined()
+      expect(await run(authState(new Headers()))).toEqual({
+        required: false,
+        signedIn: false
+      })
+      await expect(
+        run(requireSession(new Headers(), pipelineFn))
+      ).resolves.toBeUndefined()
+    }
+  )
+
+  it("sans NODE_ENV ni AUTH_ENABLED : la configuration est refusée", async () => {
+    const { fail, accounts } = setup({})
+
+    const error = await fail(syncAccount)
+
+    expect(error._tag).toBe("ConfigError")
+    expect(error.message).toContain("AUTH_ENABLED")
+    expect(await accounts()).toEqual([])
   })
 
   it("en production sans AUTH_ENABLED : le démarrage est refusé", async () => {
@@ -151,7 +164,7 @@ describe("AuthService · accès", () => {
   })
 
   it("désactivée : l'API de connexion n'existe pas", async () => {
-    const { run } = setup({}, [
+    const { run } = setup({ NODE_ENV: "development" }, [
       { id: "a", email: "moi@exemple.fr", password: "Mot-de-passe-1" }
     ])
 
@@ -224,7 +237,7 @@ describe("AuthService · compte unique de la configuration", () => {
   })
 
   it("désactivée : ne touche pas aux comptes", async () => {
-    const { run, accounts } = setup({}, [
+    const { run, accounts } = setup({ NODE_ENV: "development" }, [
       { id: "old", email: "ancien@exemple.fr", password: "x" }
     ])
 
