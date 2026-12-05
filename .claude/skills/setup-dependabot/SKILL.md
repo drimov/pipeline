@@ -24,7 +24,7 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 ## 3. `.github/dependabot.yml`
 
 - `version: 2`; one `updates` entry per ecosystem found (`npm` covers pnpm), `directory: /`, `target-branch: <working branch>`, `schedule.interval: weekly`.
-- One `groups` entry per set of coupled packages, whose `patterns` list every name: the alias and its target (`vite`, `vite-plus`, `@voidzero-dev/vite-plus-core`). Write each group twice, once as is and once with `applies-to: security-updates`: a group applies to version updates only by default.
+- One `groups` entry per set of coupled packages, whose `patterns` list every name: the alias and its target (`vite`, `vite-plus`, `@voidzero-dev/vite-plus-core`). Write each set as two groups with the same `patterns`, `<name>` and `<name>-security` (`applies-to: security-updates`): a group applies to version updates only by default.
 
 ## 4. Weekly cloud task
 
