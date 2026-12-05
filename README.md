@@ -66,5 +66,5 @@ Three layers, each importing only the one below: presentation (`src/routes/`, `s
 
 ## Branches
 
-- `main`: default branch, stable.
-- `dev`: working branch, ahead of `main`. Each feature is merged into `dev`.
+- `main`: stable.
+- `dev`: default and working branch, ahead of `main`. Each feature is merged into `dev`.
