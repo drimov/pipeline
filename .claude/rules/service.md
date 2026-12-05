@@ -5,11 +5,11 @@ paths:
 
 # Service layer
 
-- Holds all business rules.
-- Receives its repository and the current date as parameters.
-- `*.functions.ts` files inject `get<Name>Repository()`, with no business logic, and validate inputs with the Standard Schema exported by `*.validator.ts`: `.validator(<name>InputValidator)`.
-- Test written before the code, in isolation with the repository's fake (provided by `src/data/`), no database.
+- All business rules live here; `*.functions.ts` only call a service.
+- Dependencies (repositories, clock) injected through Effect v4 [services](https://effect.website/docs/v4/requirements-management/services) and [layers](https://effect.website/docs/v4/requirements-management/layers).
+- With authentication, a global function middleware guards server functions; `beforeLoad` only guards pages.
+- Test first, on the fake repositories, without a database.
 
 ## How to check
 
-`vp check` and `vp test --coverage` (100% on `*.service.ts`). In review: test written before the code.
+`vp check`, `vp test --coverage` (100% on `*.service.ts`). In review: test written first.
