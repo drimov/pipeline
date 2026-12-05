@@ -46,7 +46,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "5.1.1",
     "drizzle-kit": "1.0.0-rc.6",
     "jsdom": "^31.0.1",
     "tsx": "^4.23.15",
@@ -72,7 +72,7 @@
       "lightningcss"
     ],
     "overrides": {
-      "vite@*": "npm:@voidzero-dev/vite-plus-core@1.5.1"
+      "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
     },
     "peerDependencyRules": {
       "allowAny": [
