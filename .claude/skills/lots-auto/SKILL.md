@@ -1,6 +1,6 @@
 ---
 name: lots-auto
-description: Chain the remaining lots of lots.md one after the other with the lot skill, autonomously, stopping only on a major anomaly, then open one single PR for all of them; the user merges. Use when the user types "/lots-auto" or asks to chain (enchaîner) the remaining lots.
+description: Chain the remaining lots of lots.md one after the other with the lot skill, autonomously, stopping only on a major anomaly, then open one single PR for all of them, merged into `dev` once its review passes. Use when the user types "/lots-auto" or asks to chain (enchaîner) the remaining lots.
 ---
 
 # lots-auto · several lots in a row, one PR
@@ -48,5 +48,5 @@ On a stop: commit what is green, report the lot, the anomaly, the options and a 
   - at the top, the decisions taken alone, to review;
   - one `Closes #<issue>` line per lot;
   - one section per lot: plan path, checked criteria, then its tests in the format of the `lot` skill (§5).
-- Give the link. Never merge.
-- Close the lot issues only after the user merged (the PR targets `dev`, so `Closes` does not close them).
+- With base `dev`, enable auto-merge (`gh pr merge --auto --merge`). Give the link. Never merge by hand.
+- Close the lot issues once the PR is merged into `dev` (`Closes` does not close them there).
