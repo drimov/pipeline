@@ -31,7 +31,13 @@ jobs:
             echo "::error::First line must be 'review-agent: success <full sha>'"
             exit 1
           fi
-          head=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          base=$(jq -r .base.ref <<<"$pr")
+          head=$(jq -r .head.sha <<<"$pr")
+          if [ "$base" != dev ]; then
+            echo "::notice::#$PR targets $base: review-agent gates dev only"
+            exit 0
+          fi
           if [ "$head" != "$sha" ]; then
             echo "::notice::$sha is no longer the head of #$PR ($head): the run fired by the new head reviews it"
             exit 0
