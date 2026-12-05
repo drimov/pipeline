@@ -184,8 +184,12 @@ test("le filtre « Archivés » montre le prospect archivé, et « Restaurer » 
   await page.goto(`/prospects?filtre=archived&q=${encodeURIComponent(name)}`)
   await expect(listRow(page, "prospects", name)).toContainText("Archivé")
   await hideDevtools(page)
-  await listRow(page, "prospects", name).click()
   const panel = fiche(page, name)
+  // A click landing before hydration is ignored: retry until the panel opens.
+  await expect(async () => {
+    await listRow(page, "prospects", name).click()
+    await expect(panel).toBeVisible({ timeout: 1_000 })
+  }).toPass()
   await expect(panel).toContainText("Masqué d’Aujourd’hui")
   await restore(panel)
 
