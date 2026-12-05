@@ -17,7 +17,7 @@ Read INTENT.md before any work: it is the product spec (domain rules, acceptance
 
 ## Conventions
 
-- Branches: `main` is stable; work happens on `dev`. Every change reaches `dev` or `main` through a PR: never push to them. A PR to `dev` merges automatically once the required `review-agent` check passes (`gh pr merge --auto --merge`, set as soon as its base is `dev`); the user merges PRs to `main`, opened only after the `security` agent has checked `dev`. Every PR has its GitHub issue (`backlog` skill) and contains `Closes #N`.
+- Branches: `main` is stable; work happens on `dev`. Every change reaches `dev` or `main` through a PR: never push to them. A PR to `dev` merges automatically once the required `review-agent` check passes (`gh pr merge --auto --merge`, set as soon as its base is `dev`); the user merges PRs to `main`, opened only after the `security` agent has checked an up-to-date `dev` checkout. Every PR has its GitHub issue (`backlog` skill) and contains `Closes #N`.
 - PR review circuit, run by the main session (the `review` agent stays read-only and only returns findings):
   1. Verify each finding. One outside the PR's scope goes to the `backlog` agent (`review` label, `Found during #<PR>`) without asking the user first.
   2. Verified findings in the PR's scope: post them as one PR comment (`gh pr comment`), fix them on the PR's branch in a `fix(review): …` commit, push, answer with a comment listing the fixes and any out-of-scope issues, then have the new head reviewed (back to 1).
