@@ -482,7 +482,7 @@ const config = defineConfig({
     }),
     tailwindcss(),
     tanstackStart({ router: { routeFileIgnorePattern: "__tests__" } }),
-    nitro(),
+    nitro({ preset: "vercel" }),
     viteReact()
   ])
 })
