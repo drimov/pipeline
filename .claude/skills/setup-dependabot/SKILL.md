@@ -46,6 +46,8 @@ Dependabot PRs go through the same chain as every PR: the `pr-review-<working br
   3. Déroule le circuit de review de CLAUDE.md sur le dernier commit : corrections poussées en fix(review) puis arrêt (le push relance la tâche), ou statut review-agent s'il ne reste rien dans le périmètre.
   4. Active l'auto-merge s'il ne l'est pas.
 
+  Aucune PR à traiter : vérifie l'accès (gh api repos/<owner>/<repo>), installe les dépendances, lance vp check et vp test sur <branche>, rapporte le résultat et arrête-toi sans rien modifier.
+
   Ne touche jamais <branche de livraison>. Termine par un résumé : PR, constats, corrections, statut ou blocage.
   ```
 
