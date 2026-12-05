@@ -17,7 +17,7 @@ Read INTENT.md before any work: it is the product spec (domain rules, acceptance
 
 ## Conventions
 
-- Branches: `main` is stable; work happens on `dev`. Every change reaches `dev` or `main` through a PR the user merges: never push to them.
+- Branches: `main` is stable; work happens on `dev`. Every change reaches `dev` or `main` through a PR the user merges: never push to them. Every PR has its GitHub issue (`backlog` skill) and contains `Closes #N`.
 - Show a proposed change to rules, skills or PR formats, and wait for the OK before applying it.
 - Developer-facing text in English; UI text and test descriptions in French.
 - `.claude/rules/` holds stack-wide conventions, meant to move to `~/.claude/rules/` later: nothing specific to this project. Skip framework defaults and what lint enforces; link the docs only where the default knowledge is wrong (e.g. Effect v4).

@@ -35,7 +35,7 @@ Creation: `gh label create lot 2>/dev/null || true`
 
 ## PR
 
-- A PR that addresses an issue contains `Closes #N`: the issue closes on merge.
+- Every PR has its issue: create it first if none exists. The PR contains `Closes #N`; it closes the issue on merge into the default branch only, so close it by hand after a merge into `dev`.
 
 ## Rules
 
