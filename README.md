@@ -69,10 +69,12 @@ Three layers, each importing only the one below: presentation (`src/routes/`, `s
 - `main`: stable.
 - `dev`: default and working branch, ahead of `main`. Each feature is merged into `dev`.
 
-## Dependabot
+## PR review and Dependabot
 
-Dependabot opens its PRs to `dev` (`.github/dependabot.yml`; security updates follow the default branch, `dev`). Each one fires the `dependabot-dev` cloud task, set up with the `setup-dependabot` skill: it completes the update if a rule requires it, runs the checks and the unit tests, then the review circuit and auto-merge. On failure it comments the PR and opens a `bug` issue, without merging.
+Every PR to `dev` (opened, updated or marked ready, not drafts) fires the `pr-review-dev` cloud task: it runs the review circuit of `CLAUDE.md`, pushes `fix(review)` commits on the PR's branch, sets the `review-agent` status, and auto-merge lands the PR. Pull before going on with a PR you opened: the task may have pushed to it.
+
+Dependabot opens its PRs to `dev` (`.github/dependabot.yml`; security updates follow the default branch, `dev`). The same task first completes them if a rule requires it and runs the checks and unit tests; on failure it comments the PR and opens a `bug` issue, without merging. Once that issue is fixed, comment `@dependabot recreate` on the blocked PR: Dependabot rebuilds the PR, which fires a new run. Set up with the `setup-dependabot` skill.
 
 Requires GitHub connected to the Claude account (`/web-setup`) and the Claude GitHub App installed on this repo: without it, GitHub delivers no PR event and the task never fires.
 
-To disable it: on claude.ai, open Code, then Routines, choose `dependabot-dev`, then switch it off or remove its GitHub trigger.
+To disable it: on claude.ai, open Code, then Routines, choose `pr-review-dev`, then switch it off or remove its GitHub trigger.
