@@ -71,7 +71,7 @@ Three layers, each importing only the one below: presentation (`src/routes/`, `s
 
 ## PR review and Dependabot
 
-Every PR to `dev` (opened, updated or marked ready, not drafts) fires the `pr-review-dev` cloud task: it runs the review circuit of `CLAUDE.md`, pushes `fix(review)` commits on the PR's branch, sets the `review-agent` status, and auto-merge lands the PR. Pull before going on with a PR you opened: the task may have pushed to it.
+Every PR to `dev` (opened, updated or marked ready, not drafts) fires the `pr-review-dev` cloud task: it runs the review circuit of `CLAUDE.md`, pushes `fix(review)` commits on the PR's branch, then signs off with a `review-agent: success <sha>` comment; the `review-signoff` workflow (`.github/workflows/`) turns it into the required `review-agent` status, and auto-merge lands the PR. Nobody sets that status by hand: a PR the task has not signed off stays blocked. Pull before going on with a PR you opened: the task may have pushed to it.
 
 Dependabot opens its PRs to `dev` (`.github/dependabot.yml`; security updates follow the default branch, `dev`). The same task first completes them if a rule requires it and runs the checks and unit tests; on failure it comments the PR and opens a `bug` issue, without merging. Once that issue is fixed, comment `@dependabot recreate` on the blocked PR: Dependabot rebuilds the PR, which fires a new run. Set up with the `setup-dependabot` skill.
 

@@ -12,6 +12,7 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 
 - Working branch: the one PRs target (`dev` if it exists, otherwise ask). It must be the repo's default branch: Dependabot reads `.github/dependabot.yml` and opens its security updates on the default branch only. If it is not, propose to make it so (`gh api -X PATCH repos/{owner}/{repo} -f default_branch=<branch>`) and wait for the OK; if the user declines, stop and say why.
 - Coupled packages: read `package.json` (`overrides`, `pnpm.overrides`) and `pnpm-workspace.yaml` (`overrides`, `catalog`, `catalogs`). List the packages that must move together, with their aliases (e.g. `vite: npm:@voidzero-dev/vite-plus-core` moves with `vite-plus`).
+- Sign-off workflow: `.github/workflows/review-signoff.yml` exists on the working branch (otherwise add it in the delivery, step 5): cloud sessions cannot write commit statuses, so the task signs off with a `review-agent: success <sha>` comment, which the workflow turns into the status when the repo owner posted it and the sha is still the PR's head. Until it is on the working branch, no PR can merge: the delivery PR itself waits for the user, never for a status set by hand.
 - Review gate: the working branch requires the `review-agent` check, in its classic protection (`gh api repos/{owner}/{repo}/branches/<branch>/protection -q .required_status_checks.contexts`) or in a ruleset (`gh api repos/{owner}/{repo}/rules/branches/<branch>`, rule `required_status_checks`), and the repo allows auto-merge (`gh api repos/{owner}/{repo} -q .allow_auto_merge`). Otherwise stop: Dependabot PRs would merge unreviewed, or never.
 - Cloud access: GitHub is connected to the user's Claude account (otherwise ask them to run `/web-setup`), and the Claude GitHub App is installed on the repo, which GitHub needs to deliver PR events (otherwise ask them to install the Claude app, type Apps not Actions, on this repo only). Wait for both.
 
@@ -31,24 +32,24 @@ Standard GitHub settings and the documented `dependabot.yml` keys only: check th
 Dependabot PRs go through the same chain as every PR: the `pr-review-<working branch>` cloud task. If the repo already has it (`RemoteTrigger` `list`), check that its prompt has the Dependabot step (otherwise update the prompt) and that its trigger has the events and filter below (a trigger can only be fixed on the task's page), then go on from the bullet that disables a former `dependabot-<working branch>` task. Otherwise create it with the `schedule` skill:
 
 - Name `pr-review-<working branch>`, the repo as source, no connectors (`clear_mcp_connections: true`), the default model unless the user asks, no schedule.
-- Prompt, with `<owner>/<repo>`, `<branche>` (working branch) and `<branche de livraison>` (release branch) filled in. Cloud sessions reach GitHub through the REST API only (`gh pr` and `gh issue` use GraphQL, which is blocked there) and have no global `vp`; installing Vite+ with `curl` is refused by the cloud proxy, and the project's package manager provides both `vp` and the pinned Node:
+- Prompt, in English, with `<owner>/<repo>`, `<working branch>`, `<release branch>` and `<user's language>` filled in. Cloud sessions reach GitHub through the REST API only (`gh pr` and `gh issue` use GraphQL, which is blocked there) and have no global `vp`; installing Vite+ with `curl` is refused by the cloud proxy, and the project's package manager provides both `vp` and the pinned Node:
 
   ```text
-  Dépôt <owner>/<repo>. Ce lancement suit un événement sur une PR vers <branche> (ouverte, mise à jour ou prête). Traite cette seule PR : celle de l'événement ; à défaut, la plus ancienne PR ouverte vers <branche>, hors brouillon, dont le dernier commit n'a pas de statut review-agent.
+  Repo <owner>/<repo>. Triggered by an event on a PR to <working branch> (opened, updated or ready). Handle that PR only; if there is none, the oldest open non-draft PR to <working branch> whose head has no review-agent status.
 
-  Environnement :
-  - GitHub uniquement par l'API REST (gh api repos/<owner>/<repo>/...) : gh pr et gh issue passent par GraphQL, bloqué ici. Commentaires : issues/<n>/comments. Issues : issues (corps dans un fichier). Statut : statuses/<sha>. Auto-merge : gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge.
-  - Installe les dépendances avec le gestionnaire du projet (pnpm install installe aussi le Node fixé par devEngines.runtime), puis lance vp par lui (pnpm exec vp). N'installe pas Vite+ par curl : le proxy du cloud le refuse.
+  Environment:
+  - GitHub through the REST API only (gh api repos/<owner>/<repo>/...): gh pr and gh issue use GraphQL, which is blocked. Commit statuses cannot be written.
+  - Run pnpm install (it also installs the pinned Node), then pnpm exec vp. Never install Vite+ with curl.
 
-  Étapes :
-  1. Récupère la branche de la PR.
-  2. PR de Dependabot : complète la mise à jour si une règle de CLAUDE.md l'exige (paquets qui montent ensemble) : commite en fix(deps), pousse et arrête-toi, le push relance la tâche. Sinon lance vp check et vp test. En cas d'échec : commente la PR, crée une issue bug (ou cite celle qui décrit déjà l'échec) qui dit, si l'échec existe déjà sur <branche> sans la mise à jour, de commenter @dependabot recreate sur la PR une fois <branche> corrigée, et si c'est la mise à jour qui casse, de pousser l'adaptation sur la branche de la PR (le push relance la tâche). Arrête-toi sans fusionner.
-  3. Déroule le circuit de review de CLAUDE.md sur le dernier commit : corrections poussées en fix(review) puis arrêt (le push relance la tâche), ou statut review-agent s'il ne reste rien dans le périmètre.
-  4. Active l'auto-merge s'il ne l'est pas.
+  Steps:
+  1. Check out the PR's branch.
+  2. Dependabot PR: if a CLAUDE.md rule requires completing the update (coupled packages), commit fix(deps), push and stop. Otherwise run vp check and vp test. On failure, run them on <working branch> from a clean install: comment the PR and open a bug issue (or link the existing one) that says either "<working branch> fails too: fix <working branch>, then comment @dependabot recreate" or "the update breaks it: push the adaptation to this branch". Stop without merging.
+  3. Run the CLAUDE.md review circuit on the head commit. Findings in scope: push a fix(review) commit and stop. None left and the commit is still the head: post a comment whose first line is exactly `review-agent: success <full sha>`.
+  4. Enable auto-merge: gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge.
 
-  Aucune PR à traiter : vérifie l'accès (gh api repos/<owner>/<repo>), installe les dépendances, lance vp check et vp test sur <branche>, rapporte le résultat et arrête-toi sans rien modifier.
+  No PR to handle: check access, install, run vp check and vp test on <working branch>, report, change nothing.
 
-  Ne touche jamais <branche de livraison>. Termine par un résumé : PR, constats, corrections, statut ou blocage.
+  Never touch <release branch>. Write comments and issues in <user's language>. End with a summary: PR, findings, fixes, sign-off or blocker.
   ```
 
 - Run the task once right away and read its log: it checks `gh`, `vp` and the project's tests in the cloud. If `gh api` fails, say so, disable the task and stop without attaching the trigger. A failure that also happens on the working branch becomes an issue to fix before relying on the task. If an open non-draft PR to the working branch has no `review-agent` status on its head, this run processes it instead of checking the branch: read which path the log took, and run the check again once no such PR is left.
@@ -59,5 +60,5 @@ Dependabot PRs go through the same chain as every PR: the `pr-review-<working br
 
 ## 5. Deliver
 
-- The `dependabot.yml` change, a README « Dependabot » section (how the task works, its prerequisites, how to disable it) and any rule change go through an issue (`backlog` skill) and a PR to the working branch, under the review circuit.
+- The `dependabot.yml` change, the `review-signoff` workflow if missing, a README « Dependabot » section (how the task works, its prerequisites, how to disable it) and any rule change go through an issue (`backlog` skill) and a PR to the working branch, under the review circuit.
 - Report: settings enabled, open alerts, file added, task link (`https://claude.ai/code/routines/<id>`), the first run's result, and how to disable the task without a link: on claude.ai, Code, then Routines, choose `pr-review-<working branch>`, then switch it off or remove its GitHub trigger.
