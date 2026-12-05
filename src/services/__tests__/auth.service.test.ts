@@ -1,10 +1,14 @@
-import { ConfigProvider, Effect } from "effect"
+import { ConfigProvider, Effect, Layer } from "effect"
 import { describe, expect, it } from "vite-plus/test"
 
 import { AuthRepository } from "@/data/auth.repository"
-import { makeAuthRepositoryFake } from "@/data/auth.repository.fake"
+import {
+  authRepositoryFake,
+  makeAuthRepositoryFake
+} from "@/data/auth.repository.fake"
 import {
   AuthConfig,
+  authLayer,
   authState,
   handleAuthRequest,
   requireSession,
@@ -92,7 +96,7 @@ describe("AuthService · accès", () => {
     expect(await accounts()).toEqual([])
   })
 
-  it("en production sans AUTH_ENABLED : le démarrage est refusé", async () => {
+  it("en production sans AUTH_ENABLED : la configuration est refusée", async () => {
     const { fail, accounts } = setup({
       NODE_ENV: "production"
     })
@@ -287,4 +291,32 @@ describe("AuthService · compte unique de la configuration", () => {
       expect(await accounts()).toEqual([])
     }
   )
+})
+
+describe("AuthService · couche d'authentification", () => {
+  async function requestedRepository(env: Record<string, string>) {
+    const requested: boolean[] = []
+    await Effect.runPromise(
+      Layer.build(
+        authLayer((betterAuthRequired) => {
+          requested.push(betterAuthRequired)
+          return authRepositoryFake()
+        })
+      ).pipe(
+        Effect.scoped,
+        Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)))
+      )
+    )
+    return requested
+  }
+
+  it("activée : le repository est construit avec Better Auth requis", async () => {
+    expect(await requestedRepository(enabled)).toEqual([true])
+  })
+
+  it("désactivée : le repository est construit sans exiger Better Auth", async () => {
+    expect(await requestedRepository({ NODE_ENV: "development" })).toEqual([
+      false
+    ])
+  })
 })

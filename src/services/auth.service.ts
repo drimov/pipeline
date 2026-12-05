@@ -44,6 +44,18 @@ export class AuthConfig extends Context.Service<
   )
 }
 
+export const authLayer = <E, R>(
+  repositoryLayer: (
+    betterAuthRequired: boolean
+  ) => Layer.Layer<AuthRepository, E, R>
+) =>
+  Layer.unwrap(
+    Effect.gen(function* () {
+      const { enabled } = yield* AuthConfig
+      return repositoryLayer(enabled)
+    })
+  ).pipe(Layer.provideMerge(AuthConfig.layer))
+
 type AuthEffect<A, E = never> = Effect.Effect<A, E, AuthRepository | AuthConfig>
 
 // Reading the sign-in state is what lets a page send the visitor to sign in.
