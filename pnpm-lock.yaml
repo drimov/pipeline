@@ -126,9 +126,6 @@ importers:
       drizzle-kit:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@libsql/client@0.18.0)(effect@4.2.0)(zod@4.6.7))
-      drizzle-seed:
-        specifier: 1.0.0-rc.5
-        version: 1.0.0-rc.5(drizzle-orm@1.0.0-rc.6(@libsql/client@0.18.0)(effect@4.2.0)(zod@4.6.7))
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1(@noble/hashes@2.4.0)
@@ -2282,14 +2279,6 @@ packages:
       zod:
         optional: true
 
-  drizzle-seed@1.0.0-rc.5:
-    resolution: {integrity: sha512-WCQXQ6JbABsMhK+8FDJAkjdObzK4sj96MZQHXCG034vjIY+K0AijdF6Dl8SpQA4i1yxT0SGg/dxsfzMu1IcnmQ==}
-    peerDependencies:
-      drizzle-orm: '>=1.0.0-rc.5'
-    peerDependenciesMeta:
-      drizzle-orm:
-        optional: true
-
   effect@4.2.0:
     resolution: {integrity: sha512-F5lnrhVrAME4UWzeguo4Wi7PEKzWB9hLWa23FU1ZN5j3mY0EgJkLw0Oi+7Xu06IS+ek6Lyhop1lT3mN0+f6yvQ==}
 
@@ -2778,9 +2767,6 @@ packages:
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
-
-  pure-rand@6.1.0:
-    resolution: {integrity: sha512-bVWawvoZoBYpp6yIoQtQXHZjmz35RSVHnUOTefl8Vcjr8snTPY1wnpSPMWekcFwbxI6gtmT7rSYPFvz71ldiOA==}
 
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
@@ -4711,12 +4697,6 @@ snapshots:
       effect: 4.2.0
       zod: 4.6.7
 
-  drizzle-seed@1.0.0-rc.5(drizzle-orm@1.0.0-rc.6(@libsql/client@0.18.0)(effect@4.2.0)(zod@4.6.7)):
-    dependencies:
-      pure-rand: 6.1.0
-    optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(@libsql/client@0.18.0)(effect@4.2.0)(zod@4.6.7)
-
   effect@4.2.0: {}
 
   electron-to-chromium@1.5.497: {}
@@ -5110,8 +5090,6 @@ snapshots:
   promise-limit@2.7.0: {}
 
   punycode@2.3.1: {}
-
-  pure-rand@6.1.0: {}
 
   react-dom@19.3.1(react@19.3.1):
     dependencies:

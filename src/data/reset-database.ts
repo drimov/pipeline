@@ -1,8 +1,10 @@
-import { reset } from "drizzle-seed"
-
 import type { Database } from "@/data/db"
 import { historyEntries, people, signatures } from "@/data/schema"
 
 export function resetDatabase(db: Database) {
-  return reset(db, { people, historyEntries, signatures })
+  return db.transaction(async (tx) => {
+    await tx.delete(signatures).run()
+    await tx.delete(historyEntries).run()
+    await tx.delete(people).run()
+  })
 }
