@@ -11,7 +11,8 @@
     "db:migrate": "drizzle-kit migrate",
     "test": "vp test",
     "db:generate": "drizzle-kit generate",
-    "db:seed": "tsx src/data/seed.ts",
+    "db:seed": "tsx --env-file-if-exists=.env src/data/seed.ts",
+    "db:reset": "tsx --env-file-if-exists=.env src/data/reset.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -52,6 +53,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "@vitest/coverage-v8": "5.1.1",
     "drizzle-kit": "1.0.0-rc.6",
+    "drizzle-seed": "1.0.0-rc.5",
     "jsdom": "^31.0.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

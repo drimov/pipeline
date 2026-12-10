@@ -56,6 +56,8 @@ On, every page asks to sign in and every server function refuses a call without 
 | `vp run test:e2e`    | End-to-end tests (Playwright, `e2e/`) on two dev servers with throwaway databases: authentication off (port 3100, or `E2E_PORT`) and on (the next port) |
 | `vp run db:generate` | Generates a migration in `drizzle/` after a change to `src/data/schema.ts`                                                                              |
 | `vp run db:migrate`  | Applies the migrations of `drizzle/` to the database of `TURSO_DATABASE_URL` (Turso, before a deployment)                                               |
+| `vp run db:reset`    | Empties the people, history and signatures of the database of `TURSO_DATABASE_URL` (the account is kept)                                                |
+| `vp run db:seed`     | Replaces them with the demo data of `src/data/fakes/`                                                                                                   |
 | `vp run start`       | Serves the production build (`vp build` first)                                                                                                          |
 
 Before the first end-to-end run, install the browser: `vp exec playwright install chromium`.
